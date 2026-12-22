@@ -332,7 +332,7 @@ one on its daily run.
 |---|---|---|
 | New or changed command, flag or output | [recipes.md](./recipes.md) if a procedure changed | `docs/reference/commands.md`, `docs/for-ai-agents.md` and `llms.txt` if their facts change |
 | Config key or env var | `docs/architecture/08-project-config.md` if the design changes | `docs/configuration.md`, the guide that uses it |
-| Source plugin | [recipes.md](./recipes.md), `docs/architecture/04-source-plugins.md` (matrix and per-plugin table), `docs/architecture/12-multicloud-sources.md` | `docs/reference/sources.md`, `docs/guides/configure-sources.md`, `README.md` if the provider list changes |
+| Source plugin | [recipes.md](./recipes.md), `docs/architecture/04-source-plugins.md` (matrix and per-plugin table), `docs/architecture/12-multicloud-sources.md`, [live-e2e.md](./live-e2e.md) (allowlists, secrets, sources table) | `docs/reference/sources.md`, `docs/guides/configure-sources.md`, `README.md` if the provider list changes |
 | Policy, control mapping or framework | `docs/architecture/03-policy-spec.md` if the DSL changes | `docs/reference/frameworks.md` and every doc `TestDocFiguresMatchCode` names |
 | Manual evidence, catalog, fan-out | `docs/architecture/14-manual-evidence.md` | `docs/guides/manual-evidence.md`, `docs/guides/vendor-risk.md`, `docs/guides/isms-clauses.md`, `docs/reference/sources.md` §Manual evidence, `docs/how-it-works.md` and `docs/concepts.md` if they summarise what changed |
 | Signing, vault layout, `report` | `docs/architecture/05-vault-layout.md`, `SECURITY.md` (threat model owner) | `docs/guides/verify-evidence.md`, `docs/concepts.md`, `docs/how-it-works.md` |
@@ -343,6 +343,7 @@ one on its daily run.
 | Install, release, packaging | this doc | `docs/guides/install.md`, `README.md` |
 | Architecture or layer change | the owning `docs/architecture/` doc and `ARCHITECTURE.md` | `docs/concepts.md` if the model a user sees changes |
 | Test process | `docs/architecture/11-testing-strategy.md`, this doc; [live-e2e.md](./live-e2e.md) for the live tier | `CONTRIBUTING.md` |
+| A live-tier secret or test account | [live-e2e.md](./live-e2e.md) (variables table, "Test accounts and credentials"), `docs/architecture/11-testing-strategy.md` §7 for a SaaS account; the value itself changes in the GitHub E2E repo's `test-accounts/`, then `accounts.py sync` | |
 | Agent workflow or process | AGENTS.md, this doc | `CONTRIBUTING.md` |
 | Any user-visible change | | `CHANGELOG.md` under `[Unreleased]` (hand-written; GitHub Release notes are generated separately) |
 | New or renamed customer doc | | `docs/README.md`, `llms.txt`, `README.md` doc table |

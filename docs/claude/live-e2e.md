@@ -124,6 +124,26 @@ The SaaS credentials and their permissions are the ones in
 [11-testing-strategy.md](../architecture/11-testing-strategy.md) §7. Keep them as environment
 secrets only, and delete any repository-level copy: a repository secret reaches every workflow.
 
+## Test accounts and credentials
+
+- Every `live-e2e` environment secret is a copy. The one stored value is in the encrypted
+  test-account store of the private GitHub E2E repo (`sigcomply-cli-testing-project-github`,
+  `test-accounts/README.md` there), and that repo's `scripts/accounts.py sync` writes the copies
+  here.
+- Never set, change or delete a `live-e2e` secret by hand, in the GitHub UI or with `gh secret
+  set`. The next `sync` overwrites a hand edit.
+- A new secret starts as a field and a CI target in that repo's `test-accounts/registry.json`:
+  store the value with `accounts.py`, then `sync` (ask the human first). Only then add the
+  `secrets.<NAME>` line to `live-e2e.yml`.
+- Agents never see a value. A maintainer unlocks the store with the age key from the team
+  password manager.
+- Which accounts may exist, how they are isolated from company systems and what a human must do:
+  the `cross-repo-testing` skill (`.claude/skills/cross-repo-testing/SKILL.md`), "Test accounts
+  and credentials" and "Adding a service integration".
+
+The repository variables (`LIVE_E2E` and the off switches) are switches, not credentials. A
+maintainer sets them by hand.
+
 ## Sources and what the fixture accounts need
 
 Every source in the allowlist must run with zero errors in a mostly empty account. An empty
@@ -146,6 +166,75 @@ Never create expensive resources (clusters, databases, VMs) in the fixture accou
 policy pass. Their non-empty mapping is covered by cassettes. A resource you do keep is named with
 the `sigcomply-e2e-` prefix.
 
+## Add a source or vendor to the live tier
+
+Do this after the test account exists and its values are stored and synced (cross-repo-testing
+skill, "Adding a service integration", step 3). Under `LIVE_E2E_REQUIRED=1` a variable that is
+in `required` but has no secret fails the job, so the release that carries the change stays a
+prerelease.
+
+A source of AWS, GCP or Azure:
+
+1. If it runs with zero errors in a mostly empty account, add it to the provider's allowlist
+   (`liveAWSSources`, `liveGCPSources`, `liveAzureSources`) in `cmd/sigcomply/live_e2e_test.go`.
+   If it needs something the account may lack (a paid service, an organization, a tenant), add
+   it in that test's `extras` behind its own variable instead. An extra's variable is not in
+   `required`, so the source drops out silently when the variable is unset.
+2. Leave out a source no policy reads. The harness fails a source that both frameworks report as
+   `unbound-source`; this is why `aws.lambda` is not in the AWS allowlist (comment above
+   `liveAWSSources`).
+3. For a new extra variable, add it to the `env:` of the job's "Run the live E2E test" step in
+   `live-e2e.yml`, as `secrets.<NAME>` if it names an account, tenant, project, bucket or person.
+   Only a value that identifies nothing may be `vars.<NAME>`, and it must be added to the
+   `allowed` map in `TestLiveE2E_IdentifiersAreSecrets` (`scripts/release_workflows_test.go`).
+4. A new `aws.*` source also goes in `awsSourcesCommented` in `cmd/sigcomply/init.go`
+   (`TestStarterConfig_ListsEveryAWSSource`). This is the customer's starter config, not the live
+   tier, but the test fails without it.
+
+A SaaS vendor:
+
+1. In `TestLiveE2E_SaaS`, add the vendor's variables to `required` and a `liveSource` with its
+   config to `sources`. Name a token by `token_env`, never write it into the config.
+2. In the `saas` job of `live-e2e.yml`, map each secret to the variable the test reads, in both
+   steps: "Run the live E2E test" and "Run the per-source live tests". A secret name cannot start
+   with `GITHUB_` (see the `GH_TEST_*` mapping).
+3. Name the per-source live test `Test*Live*` under `internal/sources/<vendor>/`, so the second
+   step runs it. It skips when its variables are unset and reports errors with
+   `sourcetest.PublicError` ([11-testing-strategy.md](../architecture/11-testing-strategy.md) §4).
+4. Add a row to §7 of 11-testing-strategy.md (variables, CI secret, the free credential and its
+   scopes) and the source to the SaaS row of the sources table here.
+
+An off switch, when the account can be unavailable (a license, a trial, an outage):
+
+- One source inside a job, as `LIVE_E2E_ENTRA` does: the test reads the variable with
+  `strings.EqualFold(..., "off")` and drops both the source and its `required` names. The job's
+  "Run the live E2E test" step passes `LIVE_E2E_<X>: ${{ vars.LIVE_E2E_<X> }}`. Add it to
+  `liveSourceSwitches` (`TestLiveE2E_SourceSwitchesReachTheTest`).
+- A whole job, as `LIVE_E2E_AZURE` and `LIVE_E2E_SAAS` do: the job's `if:` is the ref guard plus
+  `&& vars.LIVE_E2E_<X> != 'off'`. Add it to `liveProviderSwitches`
+  (`TestLiveE2E_ProviderSwitches`).
+- Either way: add the variable to the `allowed` map in `TestLiveE2E_IdentifiersAreSecrets`, and
+  to the "Warn when a provider is not live-tested" step of the `promote` job in
+  `release-promote.yml`, as an `env:` entry `${{ vars.LIVE_E2E_<X> }}` checked with
+  `"${NAME,,}" = off` (`TestReleasePromote_WarnsWhenAProviderIsOff`). Document it in the
+  variables table and the "When a run fails" list here.
+
+A new provider job (a new cloud): copy an existing job. It runs in the `live-e2e` environment
+with the ref guard, and has a step that runs `scripts/run-live-tests.sh '^TestLiveE2E_<X>$'`
+with `LIVE_E2E_REQUIRED: '1'` and `SIGCOMPLY_E2E_BINARY`
+(`TestLiveE2E_CloudCredentialsStayInTheProtectedEnvironment`). Add its `failing` output to the
+workflow's `workflow_call` output, and pin its OIDC trust to the subject in "One-time setup".
+
+Then, for every case:
+
+1. Record the source's cassette against the same test account, inside the `env -i` wrapper
+   (AGENTS.md rule 13). GCP and Azure packages have a `record` driver
+   ([11-testing-strategy.md](../architecture/11-testing-strategy.md) §4); others follow
+   "Adding a source plugin: required tests" in `CONTRIBUTING.md`.
+2. Run `go test ./scripts/...`, `go vet -tags live ./...` and `actionlint`.
+3. The next release candidate runs the change live. Ask the human before any other live run (it
+   costs cents), such as a dispatch of `live-e2e.yml` with that `tag`, and fix what it finds.
+
 ## One-time setup
 
 Do this once per account. Pin every trust to the subject
@@ -156,8 +245,9 @@ The AWS account and GCP project can be the ones the E2E repos use (GitHub: AWS; 
 Give the tier its own role, pool, service account and bucket in them.
 
 1. GitHub: create the environment `live-e2e`. Under deployment branches and tags, allow the branch
-   `main` and tags matching `v*` (the re-release path dispatches `release.yml` from a tag). Add the
-   variables and secrets above.
+   `main` and tags matching `v*` (the re-release path dispatches `release.yml` from a tag). Write
+   its secrets with `accounts.py sync` from the GitHub E2E repo ("Test accounts and
+   credentials"), and set the variables above.
 2. AWS:
    1. Add the IAM OIDC provider `token.actions.githubusercontent.com`, audience
       `sts.amazonaws.com`, unless the account has it already. Then reuse it: an account holds

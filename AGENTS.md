@@ -44,7 +44,8 @@ overview `../AGENTS.md` exists only on maintainer machines; nothing here may dep
 Run the `task-workflow` skill (`.claude/skills/task-workflow/SKILL.md`) for every change. This
 repo's bindings (gate, test layers, real-product verification, what a push triggers, doc routing)
 are in `docs/claude/development-workflow.md`. Review skills: `self-review`, `adversarial-review`;
-lenses `review-security`, `review-testing`, `review-performance`; docs: `writing-docs`. The
+lenses `review-security`, `review-testing`, `review-performance`; docs: `writing-docs`. Adding a
+source or vendor, a test account, a CI secret or a test tier: `cross-repo-testing` first. The
 `.claude/` skills and agents are shared byte-for-byte with the other four SigComply repos
 (`.claude/README.md`); repo-specific rules go here or in the workflow doc, never in them.
 

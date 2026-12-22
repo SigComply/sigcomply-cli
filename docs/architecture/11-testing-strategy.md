@@ -49,8 +49,12 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
 ## 3. Repo split
 
 - `sigcomply-cli` owns correctness: L0 to L4a, the binary E2E tests and the goldens. L4a reads
-  permanent fixture accounts (AWS, GCP, Azure, and free SaaS accounts) set up once by hand
+  permanent fixture accounts (AWS, GCP, Azure, and free SaaS accounts), set up once
   ([live-e2e.md](../claude/live-e2e.md)).
+- Test-account credentials and cloud identifiers are stored only in the encrypted store of the
+  private GitHub E2E repo (`test-accounts/` there); this repo's `live-e2e` secrets are copies its
+  `accounts.py sync` writes. The repo map, the tiers, the isolation rules and the steps to add a
+  service: the `cross-repo-testing` skill (`.claude/skills/cross-repo-testing/SKILL.md`).
 - The E2E repos own L4b, integration on a real CI platform: install, OIDC submission and
   read-back against SigComply Cloud. They test the released binary, including the prerelease the
   GitHub one gates. The GitHub one uses the AWS test account and the GitLab one the GCP test
@@ -201,7 +205,9 @@ Each live test skips unless its variables are set. In CI they come from the `liv
 environment's secrets, mapped in `live-e2e.yml` (GitHub secrets are stored as `GH_TEST_*` because
 secret names cannot start with `GITHUB_`). When the nightly run is on (`LIVE_E2E_NIGHTLY`), a failure turns `live-e2e-nightly.yml` red and
 opens or comments on a GitHub issue labelled `live-drift`. The cloud fixture accounts, their
-variables and the live E2E tests: [live-e2e.md](../claude/live-e2e.md). The SaaS accounts:
+variables and the live E2E tests: [live-e2e.md](../claude/live-e2e.md). Every CI secret below
+is a copy synced from the GitHub E2E repo's encrypted store; never set one by hand (live-e2e.md, "Test accounts and credentials"). Each account follows the isolation rules in
+the `cross-repo-testing` skill. The SaaS accounts:
 
 | Provider | Env the test reads | CI secret | Free credential |
 |---|---|---|---|
@@ -219,7 +225,8 @@ spec-shape changes with no accounts; L4a catches behaviour a spec diff cannot se
 ## 8. System tiers
 
 The layers above sit in four tiers across the SigComply repos. Each tier runs at a different
-moment and costs a different amount.
+moment and costs a different amount. The cross-repo view of the tiers is in the
+`cross-repo-testing` skill.
 
 | Tier | When | What runs | Cost |
 |---|---|---|---|

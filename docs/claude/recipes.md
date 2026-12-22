@@ -119,14 +119,21 @@ declares via `Emits()`. It never references a policy. Live example:
    disposable server container. See the non-HTTP exemption in the
    checklist above and `11-testing-strategy.md` §4.
 
-6. **Live E2E.** An AWS, GCP, Azure or SaaS source that runs without
-   errors in a mostly empty account goes into its provider's allowlist in
-   `cmd/sigcomply/live_e2e_test.go`; one that needs a paid or
-   tenant-level service goes behind an env-gated extra. Update the
-   sources table in [`live-e2e.md`](live-e2e.md), and tell the human what
-   the fixture account needs (an API to enable, a role to grant).
+6. **Test account first.** A new vendor needs a test account before any
+   live test or cassette. Follow "Adding a service integration" in the
+   `cross-repo-testing` skill: the account and its credentials are created
+   and stored in the private GitHub E2E repo (`test-accounts/`), never
+   here.
 
-7. **No policy changes** are needed if the plugin emits an existing
+7. **Live E2E.** Wire the source into the live tier with the checklist
+   "Add a source or vendor to the live tier" in
+   [`live-e2e.md`](live-e2e.md): the allowlist or an env-gated extra, the
+   secrets in `live-e2e.yml`, an off switch if the account can be
+   unavailable, and the cassette recorded against the test account. Tell
+   the human what the fixture account needs (an API to enable, a role to
+   grant).
+
+8. **No policy changes** are needed if the plugin emits an existing
    evidence type — every policy already accepting that type can now bind
    to this source (the substitutability property).
 
