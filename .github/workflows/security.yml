@@ -47,7 +47,11 @@ jobs:
 
   supply-chain:
     name: Supply Chain Security
-    runs-on: ubuntu-latest
+    # Pinned: on ubuntu-26.04 (ubuntu-latest since 2026-11) govulncheck's
+    # whole-program analysis loses the runner ("The hosted runner lost
+    # communication with the server") about two minutes in. On 24.04 it
+    # finishes in under a minute. Unpin once a 26.04 run passes.
+    runs-on: ubuntu-24.04
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
