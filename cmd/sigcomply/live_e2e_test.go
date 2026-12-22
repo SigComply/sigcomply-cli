@@ -24,6 +24,7 @@ package cmd
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/sigcomply/sigcomply-cli/internal/spec"
@@ -33,11 +34,13 @@ import (
 // a cheap permanent fixture account. Sources that need something the
 // fixture account may not have are added by liveProvider.extras when their
 // variable is set. docs/claude/live-e2e.md lists what each one needs.
+// aws.lambda is left out: no policy consumes its serverless_function
+// evidence yet, so the harness's unbound-source check would fail it.
 var (
 	liveAWSSources = []string{
 		"aws.acm", "aws.backup", "aws.cloudtrail", "aws.cloudwatch", "aws.config",
 		"aws.dynamodb", "aws.ec2", "aws.ecr", "aws.eks", "aws.guardduty", "aws.iam",
-		"aws.iam_access_key", "aws.kms", "aws.lambda", "aws.password_policy", "aws.rds",
+		"aws.iam_access_key", "aws.kms", "aws.password_policy", "aws.rds",
 		"aws.s3", "aws.secretsmanager", "aws.security_alert", "aws.security_group",
 		"aws.security_services", "aws.vpc",
 	}
@@ -122,23 +125,36 @@ func TestLiveE2E_Azure(t *testing.T) {
 // Entra reads AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET
 // through the Azure default credential chain. SaaS has no storage of its
 // own, so the vault is local.
+// TestLiveE2E_SaaS covers the SaaS sources. LIVE_E2E_ENTRA=off (any case,
+// as Actions compares) leaves azure.entra out: its users read needs an
+// Entra ID P1/P2 license the fixture tenant may not have. GitHub, GitLab
+// and Okta still feed the same directory-user policies, so no policy goes
+// unbound. Promote warns when the switch is off.
 func TestLiveE2E_SaaS(t *testing.T) {
+	entra := !strings.EqualFold(os.Getenv("LIVE_E2E_ENTRA"), "off")
+	required := []string{
+		"GITHUB_TEST_TOKEN", "GITHUB_TEST_ORG", "GITLAB_TEST_TOKEN", "GITLAB_TEST_GROUP",
+		"OKTA_TEST_TOKEN", "OKTA_TEST_ORG_URL",
+	}
+	if entra {
+		required = append(required, "AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET")
+	}
 	runLiveE2E(t, liveProvider{
-		required: []string{
-			"GITHUB_TEST_TOKEN", "GITHUB_TEST_ORG", "GITLAB_TEST_TOKEN", "GITLAB_TEST_GROUP",
-			"OKTA_TEST_TOKEN", "OKTA_TEST_ORG_URL", "AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET",
-		},
+		required: required,
 		sources: func(env map[string]string) []liveSource {
 			gitlab := map[string]string{"group": env["GITLAB_TEST_GROUP"], "token_env": "GITLAB_TEST_TOKEN"}
 			if base := os.Getenv("GITLAB_TEST_BASE_URL"); base != "" {
 				gitlab["base_url"] = base
 			}
-			return []liveSource{
+			out := []liveSource{
 				{"github", map[string]string{"org": env["GITHUB_TEST_ORG"], "token_env": "GITHUB_TEST_TOKEN"}},
 				{"gitlab", gitlab},
 				{"okta", map[string]string{"org_url": env["OKTA_TEST_ORG_URL"], "token_env": "OKTA_TEST_TOKEN"}},
-				{"azure.entra", map[string]string{"tenant_id": env["AZURE_TENANT_ID"]}},
 			}
+			if entra {
+				out = append(out, liveSource{"azure.entra", map[string]string{"tenant_id": env["AZURE_TENANT_ID"]}})
+			}
+			return out
 		},
 	})
 }

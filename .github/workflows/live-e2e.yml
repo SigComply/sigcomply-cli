@@ -12,7 +12,8 @@ name: Live E2E
 #
 # The aws and gcp jobs always run. The azure and saas jobs run unless the
 # repository variable LIVE_E2E_AZURE or LIVE_E2E_SAAS is 'off'; a skipped
-# job does not fail the run.
+# job does not fail the run. LIVE_E2E_ENTRA = 'off' keeps the saas job but
+# leaves azure.entra out of it (its users read needs Entra ID P1/P2).
 #
 # It never runs on pull requests or pushes. Every job uses the protected
 # `live-e2e` environment, which holds the variables and secrets and allows
@@ -317,6 +318,8 @@ jobs:
       # Secret names cannot start with GITHUB_, so the GitHub token and org
       # are stored as GH_TEST_*. Entra uses an app registration's client
       # secret: Microsoft Graph application permissions need one here.
+      # LIVE_E2E_ENTRA = 'off' leaves azure.entra out; the AZURE_* secrets
+      # are then not required.
       - name: Run the live E2E test
         id: test
         env:
@@ -332,6 +335,7 @@ jobs:
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          LIVE_E2E_ENTRA: ${{ vars.LIVE_E2E_ENTRA }}
         run: ./scripts/run-live-tests.sh '^TestLiveE2E_SaaS$' ./cmd/sigcomply
 
       # The per-source live tests (Test*Live*) of the SaaS plugins. Sources

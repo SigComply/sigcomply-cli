@@ -37,6 +37,12 @@ variable `LIVE_E2E_AZURE` or `LIVE_E2E_SAAS` is `off`. Use that while a provider
 do not exist yet. A skipped job does not fail the tier, so the release is still promoted, and
 promote warns that it was not live-tested on that provider.
 
+`LIVE_E2E_ENTRA` set to `off` keeps the `saas` job but leaves `azure.entra` out of
+`TestLiveE2E_SaaS` and stops requiring the `AZURE_*` secrets there. Use it when the fixture tenant
+has no Entra ID P1/P2 license: the source reads users from the registration details report, which
+needs one, so without it the directory-user policies bound to it error. GitHub, GitLab and Okta
+still feed those policies. Promote warns that the release was not live-tested on Entra.
+
 Each test, for SOC 2 and then ISO 27001:
 
 1. Writes a `.sigcomply.yaml` with the provider's sources, a local `manual.pdf` source pointing at
@@ -78,7 +84,7 @@ account, project and subscription IDs, e-mails).
 ## Variables and secrets
 
 All of these live in the `live-e2e` GitHub environment, except the switches (`LIVE_E2E`,
-`LIVE_E2E_NIGHTLY`, `LIVE_E2E_AZURE`, `LIVE_E2E_SAAS`), which are repository variables. Every account identifier is a secret, not a variable: GitHub prints a step's inputs in
+`LIVE_E2E_NIGHTLY`, `LIVE_E2E_AZURE`, `LIVE_E2E_SAAS`, `LIVE_E2E_ENTRA`), which are repository variables. Every account identifier is a secret, not a variable: GitHub prints a step's inputs in
 the public log and masks only secrets (`TestLiveE2E_IdentifiersAreSecrets` pins this). Optional
 ones add env-gated sources.
 
@@ -88,6 +94,7 @@ ones add env-gated sources.
 | `LIVE_E2E_NIGHTLY` | repository variable, optional | `on` (with `LIVE_E2E` on) to also run the tier every night; unset is off |
 | `LIVE_E2E_AZURE` | repository variable, optional | `off` to skip the `azure` job; unset runs it |
 | `LIVE_E2E_SAAS` | repository variable, optional | `off` to skip the `saas` job; unset runs it |
+| `LIVE_E2E_ENTRA` | repository variable, optional | `off` to leave `azure.entra` out of the `saas` job (no Entra ID P1/P2 license); unset includes it |
 | `LIVE_E2E_AWS_ROLE_ARN` | secret | ARN of the read-only role the `aws` job assumes |
 | `LIVE_E2E_AWS_REGION` | variable | Region of the fixture sources and the vault bucket |
 | `LIVE_E2E_AWS_VAULT_BUCKET` | secret | S3 bucket for the vault |
@@ -108,7 +115,7 @@ ones add env-gated sources.
 | `GH_TEST_TOKEN`, `GH_TEST_ORG` | secrets | GitHub token and org (mapped to `GITHUB_TEST_*`; a secret name cannot start with `GITHUB_`) |
 | `GITLAB_TEST_TOKEN`, `GITLAB_TEST_GROUP`, `GITLAB_TEST_BASE_URL` (optional) | secrets | GitLab token, group, self-managed URL |
 | `OKTA_TEST_TOKEN`, `OKTA_TEST_ORG_URL` | secrets | Okta API token and org URL |
-| `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | secrets | Entra app registration for Microsoft Graph |
+| `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | secrets | Entra app registration for Microsoft Graph (not required by `TestLiveE2E_SaaS` when `LIVE_E2E_ENTRA` is `off`) |
 
 The SaaS credentials and their permissions are the ones in
 [11-testing-strategy.md](../architecture/11-testing-strategy.md) §7. Keep them as environment
@@ -122,10 +129,10 @@ is disabled returns an error, which fails the run, so enable each API listed.
 
 | Provider | Allowlist (committed) | The account needs | Env-gated extras |
 |---|---|---|---|
-| AWS | `aws.acm`, `aws.backup`, `aws.cloudtrail`, `aws.cloudwatch`, `aws.config`, `aws.dynamodb`, `aws.ec2`, `aws.ecr`, `aws.eks`, `aws.guardduty`, `aws.iam`, `aws.iam_access_key`, `aws.kms`, `aws.lambda`, `aws.password_policy`, `aws.rds`, `aws.s3`, `aws.secretsmanager`, `aws.security_alert`, `aws.security_group`, `aws.security_services`, `aws.vpc` | Nothing enabled. No trail, Config recorder or GuardDuty detector reads as zero records; Macie, Inspector and Security Hub not enabled read as "disabled" records | `aws.identity_center`: an Identity Center instance in the region (free). `aws.inspector`: Inspector activated (free trial, then paid per scanned resource) |
+| AWS | `aws.acm`, `aws.backup`, `aws.cloudtrail`, `aws.cloudwatch`, `aws.config`, `aws.dynamodb`, `aws.ec2`, `aws.ecr`, `aws.eks`, `aws.guardduty`, `aws.iam`, `aws.iam_access_key`, `aws.kms`, `aws.password_policy`, `aws.rds`, `aws.s3`, `aws.secretsmanager`, `aws.security_alert`, `aws.security_group`, `aws.security_services`, `aws.vpc` | Nothing enabled. No trail, Config recorder or GuardDuty detector reads as zero records; Macie, Inspector and Security Hub not enabled read as "disabled" records | `aws.identity_center`: an Identity Center instance in the region (free). `aws.inspector`: Inspector activated (free trial, then paid per scanned resource) |
 | GCP | `gcp.artifactregistry`, `gcp.asset`, `gcp.audit`, `gcp.backup`, `gcp.certs`, `gcp.compute`, `gcp.firestore`, `gcp.firewall`, `gcp.gke`, `gcp.iam`, `gcp.kms`, `gcp.logging`, `gcp.network`, `gcp.secretmanager`, `gcp.sql`, `gcp.storage` | These APIs enabled: `artifactregistry`, `backupdr`, `certificatemanager`, `cloudasset`, `cloudkms`, `cloudresourcemanager`, `compute`, `container`, `firestore`, `logging`, `secretmanager`, `sqladmin`, `storage` (all `*.googleapis.com`). Enabling and listing cost nothing; confirm `backupdr` before relying on it | `gcp.scc`: an organization and org-level Security Command Center viewer roles. `gcp.directory`, `gcp.cloud_identity`: a Workspace tenant with domain-wide delegation |
 | Azure | `azure.acr`, `azure.aks`, `azure.backup`, `azure.certs`, `azure.compute`, `azure.cosmos`, `azure.defender`, `azure.keyvault`, `azure.monitor`, `azure.network`, `azure.policy`, `azure.sql`, `azure.storage` | These resource providers registered (free): `Microsoft.ContainerRegistry`, `Microsoft.ContainerService`, `Microsoft.Insights`, `Microsoft.RecoveryServices`, `Microsoft.Web`, `Microsoft.CertificateRegistration`, `Microsoft.Compute`, `Microsoft.Network`, `Microsoft.DocumentDB`, `Microsoft.Security`, `Microsoft.ResourceGraph`, `Microsoft.KeyVault`, `Microsoft.OperationalInsights`, `Microsoft.Sql`, `Microsoft.DBforPostgreSQL`, `Microsoft.DBforMySQL`, `Microsoft.Storage`. Leave Defender plans on Free | none |
-| SaaS | `github`, `gitlab`, `okta`, `azure.entra` | The free accounts in [11-testing-strategy.md](../architecture/11-testing-strategy.md) §7 | none |
+| SaaS | `github`, `gitlab`, `okta`, `azure.entra` (unless `LIVE_E2E_ENTRA` is `off`) | The free accounts in [11-testing-strategy.md](../architecture/11-testing-strategy.md) §7; `azure.entra` also needs an Entra ID P1/P2 license to read users | none |
 
 Active Directory is out of scope: its live test needs a local Samba container. The Active
 Directory and Cloud Identity per-source live tests still log raw errors, record IDs and (Cloud
@@ -189,7 +196,7 @@ Give the tier its own role, pool, service account and bucket in them.
    the latest release, and read every job's result. When every job passes, set the repository
    variable `LIVE_E2E` to `on`. That turns on the release gate. If a provider's accounts are not
    set up yet, set `LIVE_E2E_AZURE` or `LIVE_E2E_SAAS` to `off` first, and remove it once that
-   provider's job passes. To also run the tier nightly, set `LIVE_E2E_NIGHTLY` to `on`.
+   provider's job passes. Without an Entra ID P1/P2 license, set `LIVE_E2E_ENTRA` to `off`. To also run the tier nightly, set `LIVE_E2E_NIGHTLY` to `on`.
 
 ## When a run fails
 
@@ -205,7 +212,8 @@ reproduce locally with `LIVE_E2E_OUTPUT_DIR` set.
 3. To switch the tier off while a vendor is down, set `LIVE_E2E` to anything but `on`. That
    skips both the release gate and the nightly run; promote then warns that the release was not
    live-tested. To switch off only Azure or SaaS, set `LIVE_E2E_AZURE` or `LIVE_E2E_SAAS` to
-   `off`; promote then warns that the release was not live-tested on that provider.
+   `off`, or only Entra with `LIVE_E2E_ENTRA`; promote then warns that the release was not
+   live-tested on that provider.
 4. Every call of the `aws` job fails with AccessDenied: the budget action may have denied the CI
    roles. Find what spent the money, then reverse the action.
 

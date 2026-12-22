@@ -83,7 +83,8 @@ tracker. Don't import those assumptions from the Rails dashboard repo.
        repo's `main` before the CLI push that relies on it.
      - `LIVE_E2E`: runs `live-e2e.yml` for the tag, the released binary against the live fixture
        accounts in the protected `live-e2e` environment. `LIVE_E2E_AZURE` or `LIVE_E2E_SAAS` set
-       to `off` skips that provider, and promote warns about it. Setup, variables and triage:
+       to `off` skips that provider (`LIVE_E2E_ENTRA` only Entra within SaaS), and promote warns
+       about it. Setup, variables and triage:
        [live-e2e.md](live-e2e.md).
 
   Releases run one at a time: the release job (not the tests) holds `concurrency: release`,

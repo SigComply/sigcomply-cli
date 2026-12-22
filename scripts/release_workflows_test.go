@@ -465,7 +465,7 @@ func TestLiveE2E_IdentifiersAreSecrets(t *testing.T) {
 	// gate's switch.
 	allowed := map[string]bool{
 		"LIVE_E2E": true, "LIVE_E2E_AWS_REGION": true, "LIVE_E2E_AWS_INSPECTOR": true, "RELEASE_GATE": true,
-		"LIVE_E2E_AZURE": true, "LIVE_E2E_SAAS": true, "LIVE_E2E_NIGHTLY": true,
+		"LIVE_E2E_AZURE": true, "LIVE_E2E_SAAS": true, "LIVE_E2E_ENTRA": true, "LIVE_E2E_NIGHTLY": true,
 	}
 	for _, name := range []string{liveWorkflow, "live-e2e-nightly.yml", filepath.Base(promoteWorkflow)} {
 		data, err := os.ReadFile(filepath.Join("..", ".github", "workflows", name)) //nolint:gosec // #nosec G304 -- repository workflow files
@@ -487,6 +487,38 @@ func TestLiveE2E_IdentifiersAreSecrets(t *testing.T) {
 var liveProviderSwitches = map[string]string{
 	"azure": "LIVE_E2E_AZURE",
 	"saas":  "LIVE_E2E_SAAS",
+}
+
+// liveSourceSwitches maps a source that can be dropped from inside a live
+// job to its repository variable and the job that reads it. The job still
+// runs; the test leaves the source out (cmd/sigcomply/live_e2e_test.go).
+// azure.entra needs an Entra ID P1/P2 license to read users, which the
+// fixture tenant does not have.
+var liveSourceSwitches = map[string]struct{ job, variable string }{
+	"azure.entra": {job: "saas", variable: "LIVE_E2E_ENTRA"},
+}
+
+// TestLiveE2E_SourceSwitchesReachTheTest: a source switch is read by the
+// Go test, so the job's test step must pass the variable through as an
+// env var of the same name.
+func TestLiveE2E_SourceSwitchesReachTheTest(t *testing.T) {
+	live := loadWorkflows(t)[liveWorkflow]
+	for src, sw := range liveSourceSwitches {
+		j, ok := live.Jobs[sw.job]
+		if !ok {
+			t.Errorf("%s has no %s job", liveWorkflow, sw.job)
+			continue
+		}
+		found := false
+		for _, s := range j.Steps {
+			if s.Env[sw.variable] == "${{ vars."+sw.variable+" }}" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s: job %q passes no env %s: ${{ vars.%s }}, so %s cannot be switched off", liveWorkflow, sw.job, sw.variable, sw.variable, src)
+		}
+	}
 }
 
 // TestLiveE2E_ProviderSwitches pins the per-provider off switches. A job
@@ -522,7 +554,14 @@ func TestLiveE2E_ProviderSwitches(t *testing.T) {
 // must say in the run which provider the release was not live-tested on.
 func TestReleasePromote_WarnsWhenAProviderIsOff(t *testing.T) {
 	promote := loadWorkflows(t)[filepath.Base(promoteWorkflow)].Jobs["promote"]
+	switches := make([]string, 0, len(liveProviderSwitches)+len(liveSourceSwitches))
 	for _, v := range liveProviderSwitches {
+		switches = append(switches, v)
+	}
+	for _, sw := range liveSourceSwitches {
+		switches = append(switches, sw.variable)
+	}
+	for _, v := range switches {
 		found := false
 		for _, s := range promote.Steps {
 			if !strings.Contains(s.Run, "::warning::") {
