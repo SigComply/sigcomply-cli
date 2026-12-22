@@ -12,7 +12,19 @@
       "Bash(git commit --no-verify*)",
       "Bash(git commit * --no-verify*)",
       "Bash(git commit -n*)",
-      "Bash(git commit * -n*)"
+      "Bash(git commit * -n*)",
+      "Bash(sops decrypt*)",
+      "Bash(sops * decrypt*)",
+      "Bash(sops -d*)",
+      "Bash(sops * -d*)",
+      "Bash(sops --decrypt*)",
+      "Bash(sops * --decrypt*)",
+      "Bash(sops edit*)",
+      "Bash(sops exec-env*)",
+      "Bash(sops exec-file*)",
+      "Bash(security find-generic-password*)",
+      "Bash(security * find-generic-password*)",
+      "Bash(pbpaste*)"
     ]
   }
 }

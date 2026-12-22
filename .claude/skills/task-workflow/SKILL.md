@@ -95,7 +95,8 @@ Write the failing tests that describe the behaviour:
   Automated end-to-end tests are the proof that a flow works; a manual check in a browser or a
   terminal is extra evidence, never a substitute. A user-visible change without one is not done.
 - A change to a contract with a sibling repo regenerates the shared golden fixture and updates the
-  receiving repo's test in the same task (workspace contracts table; the workflow doc names them).
+  receiving repo's test in the same task (contracts and push order: the `cross-repo-testing`
+  skill; the workflow doc names the fixtures).
 - For a bug, the first test reproduces it.
 
 Run them and watch them fail for the right reason: a failed assertion, not a compile or setup

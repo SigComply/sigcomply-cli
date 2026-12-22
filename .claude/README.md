@@ -12,10 +12,11 @@ entry point and says when each one is used.
 | `skills/review-testing/` | Testing lens |
 | `skills/review-performance/` | Performance lens |
 | `skills/writing-docs/` | Plain-language rules for customer-facing and internal docs; docs lens |
+| `skills/cross-repo-testing/` | How the five repos test the product together: test layers per repo, tiers, contracts, test-account credentials and isolation, the checklist for adding a service integration; `check-shared-files.sh` checks that this shared set is identical in all five repos |
 | `agents/lens-reviewer.md` | Read-only subagent that reviews through one lens |
 | `agents/finding-verifier.md` | Read-only subagent that tries to refute one finding |
 | `agents/adversarial-reviewer.md` | Read-only subagent that reviews commits with no task context |
-| `settings.json` | Deny rules for force pushes and hook bypasses (`--no-verify`, `-n`), with the flag anywhere in the command. Best effort: other spellings (`git -c`, env vars) get past them; the rules in `AGENTS.md` and the git hooks are the real controls. |
+| `settings.json` | Deny rules for force pushes and hook bypasses (`--no-verify`, `-n`), with the flag anywhere in the command, and for commands that would print a test-account secret (`sops decrypt`, `sops -d`, `sops edit`, `sops exec-env`, `sops exec-file`, `security find-generic-password`, `pbpaste`). Best effort: other spellings (`git -c`, env vars, a script) get past them; the rules in `AGENTS.md`, `test-accounts/README.md` and the git hooks are the real controls. |
 
 Skills are plain Markdown. Claude Code loads them automatically; other agents can read
 `skills/<name>/SKILL.md` directly.
@@ -42,7 +43,9 @@ Everything listed above is identical in all five SigComply repos (`sigcomply`, `
 `sigcomply-evidence-spa`, `sigcomply-cli-testing-project-github`,
 `sigcomply-cli-testing-project-gitlab`). Repo-specific rules belong in `AGENTS.md` and the repo
 workflow doc, never in these files. When you change one of these files, make the same change in
-the other four repos in the same task.
+the other four repos in the same task, then run
+`bash .claude/skills/cross-repo-testing/check-shared-files.sh` with all five repos checked out
+side by side; it must print `OK`.
 
 Personal settings go in `settings.local.json`, which the repo `.gitignore` excludes.
 
