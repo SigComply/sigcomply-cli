@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"hash/crc32"
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -218,7 +220,18 @@ func RedactInteraction(i *cassette.Interaction) error {
 	i.Request.URL = scrubString(i.Request.URL)
 	i.Request.Body = scrubString(i.Request.Body)
 	i.Response.Body = scrubString(i.Response.Body)
+	refreshAmzCrc32(i.Response.Headers, i.Response.Body)
 	return nil
+}
+
+// refreshAmzCrc32 rewrites a recorded X-Amz-Crc32 header (DynamoDB sends one)
+// to the CRC32 of the scrubbed body. The SDK checks it on replay, so a value
+// computed over the pre-scrub body would fail every replay.
+func refreshAmzCrc32(h http.Header, body string) {
+	if h.Get("X-Amz-Crc32") == "" {
+		return
+	}
+	h.Set("X-Amz-Crc32", strconv.FormatUint(uint64(crc32.ChecksumIEEE([]byte(body))), 10))
 }
 
 // scrubValues scrubs every value of a url.Values-shaped map (e.g. the recorded

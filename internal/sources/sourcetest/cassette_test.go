@@ -1,8 +1,10 @@
 package sourcetest
 
 import (
+	"hash/crc32"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -173,6 +175,36 @@ func assertDistinctEmails(t *testing.T) {
 		if !exampleDomain.MatchString(e) || strings.Contains(e, "acmecorp") {
 			t.Errorf("email not scrubbed to a reserved-domain placeholder: %q", e)
 		}
+	}
+}
+
+// TestRedactInteraction_RecomputesAmzCrc32 guards replay of DynamoDB-style
+// cassettes: the SDK verifies X-Amz-Crc32 against the response body, so a
+// body the scrubber rewrote must carry a checksum of the scrubbed bytes.
+func TestRedactInteraction_RecomputesAmzCrc32(t *testing.T) {
+	body := `{"arn":"arn:aws:dynamodb:us-east-1:123456789012:table/t"}`
+	i := &cassette.Interaction{Response: cassette.Response{
+		Headers: http.Header{"X-Amz-Crc32": {strconv.FormatUint(uint64(crc32.ChecksumIEEE([]byte(body))), 10)}},
+		Body:    body,
+	}}
+	if err := RedactInteraction(i); err != nil {
+		t.Fatal(err)
+	}
+	if i.Response.Body == body {
+		t.Fatal("test body was not scrubbed; pick a body the scrubber rewrites")
+	}
+	want := strconv.FormatUint(uint64(crc32.ChecksumIEEE([]byte(i.Response.Body))), 10)
+	if got := i.Response.Headers.Get("X-Amz-Crc32"); got != want {
+		t.Errorf("X-Amz-Crc32 = %q; want %q (CRC32 of the scrubbed body)", got, want)
+	}
+
+	// A response without the header does not gain one.
+	j := &cassette.Interaction{Response: cassette.Response{Headers: http.Header{}, Body: body}}
+	if err := RedactInteraction(j); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := j.Response.Headers["X-Amz-Crc32"]; ok {
+		t.Error("X-Amz-Crc32 added to a response that had none")
 	}
 }
 
