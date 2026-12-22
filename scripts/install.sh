@@ -116,13 +116,39 @@ asset_name() {
     esac
 }
 
+# Print the tool that unpacks the Windows .zip: unzip, else bsdtar, else
+# the tar.exe that ships with Windows 10 and later (a bsdtar, so it reads
+# zip files). Git Bash has no unzip by default, and its own tar is GNU tar,
+# which can't read zip, so the Windows one is found through SYSTEMROOT.
+zip_extractor() {
+    if command -v unzip >/dev/null 2>&1; then echo unzip; return 0; fi
+    if command -v bsdtar >/dev/null 2>&1; then echo bsdtar; return 0; fi
+    _root="${SYSTEMROOT:-}"
+    if [ -n "$_root" ]; then
+        if command -v cygpath >/dev/null 2>&1; then _root=$(cygpath -u "$_root"); fi
+        if [ -x "$_root/System32/tar.exe" ]; then echo "$_root/System32/tar.exe"; return 0; fi
+    fi
+    return 1
+}
+
+# Unpack zip archive $1 into directory $2.
+extract_zip() {
+    _x=$(zip_extractor) || error "Required command not found: unzip (or bsdtar, or Windows' own tar.exe)"
+    case "$_x" in
+        unzip) unzip -q "$1" -d "$2" ;;
+        *)     "$_x" -xf "$1" -C "$2" ;;
+    esac
+}
+
 # Check for required commands
 check_dependencies() {
-    extractor=tar
     case "$(uname -s)" in
-        MINGW*|MSYS*|CYGWIN*) extractor=unzip ;;
+        MINGW*|MSYS*|CYGWIN*)
+            zip_extractor >/dev/null || error "Required command not found: unzip (or bsdtar, or Windows' own tar.exe)" ;;
+        *)
+            command -v tar >/dev/null 2>&1 || error "Required command not found: tar" ;;
     esac
-    for cmd in curl "$extractor" awk; do
+    for cmd in curl awk; do
         if ! command -v "$cmd" >/dev/null 2>&1; then
             error "Required command not found: $cmd"
         fi
@@ -317,7 +343,7 @@ install() {
     info "Extracting..."
     case "$FILENAME" in
         *.zip)
-            unzip -q "$TMP_DIR/$FILENAME" -d "$TMP_DIR"
+            extract_zip "$TMP_DIR/$FILENAME" "$TMP_DIR"
             BINARY_NAME="${BINARY_NAME}.exe"
             ;;
         *)

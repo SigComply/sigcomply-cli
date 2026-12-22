@@ -1,6 +1,7 @@
 package scripts_test
 
 import (
+	"archive/zip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -196,5 +197,94 @@ func TestInstallScript_NormalizeVersion(t *testing.T) {
 	got, err := resolveAsset(t, osLinux, x86, "1.2.3-rc.1")
 	if err != nil || got != "sigcomply_1.2.3-rc.1_linux_amd64.tar.gz" {
 		t.Errorf("prerelease asset = %q, %v", got, err)
+	}
+}
+
+// stubDir makes a directory of executable stubs that print their own name,
+// for a PATH where only the named tools exist.
+func stubDir(t *testing.T, names ...string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\necho "+name+"\n"), 0o700); err != nil { //nolint:gosec // test stub must be executable
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+// Git Bash on the windows-latest runner has no unzip. The installer then
+// uses bsdtar, or the tar.exe that ships with Windows 10 and later (it
+// reads zip files), and fails only when none of them exists.
+func TestInstallScript_ZipExtractorFallbacks(t *testing.T) {
+	winRoot := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(winRoot, "System32"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	winTar := filepath.Join(winRoot, "System32", "tar.exe")
+	if err := os.WriteFile(winTar, []byte("#!/bin/sh\n"), 0o700); err != nil { //nolint:gosec // test stub must be executable
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name, path, systemRoot, want string
+	}{
+		{"unzip first", stubDir(t, "unzip", "bsdtar"), winRoot, "unzip"},
+		{"bsdtar without unzip", stubDir(t, "bsdtar"), winRoot, "bsdtar"},
+		{"windows tar.exe last", stubDir(t), winRoot, winTar},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			out, err := runLib(t, c.path, `SYSTEMROOT="$1" zip_extractor`, c.systemRoot)
+			if err != nil || out != c.want {
+				t.Errorf("zip_extractor = %q (err %v), want %q", out, err, c.want)
+			}
+		})
+	}
+	t.Run("none", func(t *testing.T) {
+		out, err := runLib(t, stubDir(t), `SYSTEMROOT="$1" extract_zip a.zip .`, t.TempDir())
+		if err == nil || !strings.Contains(out, "unzip") || !strings.Contains(out, "tar.exe") {
+			t.Errorf("no extractor accepted: err=%v out=%q", err, out)
+		}
+	})
+}
+
+// extract_zip really unpacks a release zip with bsdtar, the tool the
+// Windows fallback relies on (macOS ships it as tar).
+func TestInstallScript_ExtractZipWithBsdtar(t *testing.T) {
+	bsdtar, err := exec.LookPath("bsdtar")
+	if err != nil {
+		t.Skip("bsdtar not installed")
+	}
+	dir := t.TempDir()
+	archive := filepath.Join(dir, "sigcomply_1.2.3_windows_amd64.zip")
+	f, err := os.Create(archive) //nolint:gosec // path from t.TempDir
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(f)
+	w, err := zw.Create("sigcomply.exe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write([]byte("binary")); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	path := t.TempDir()
+	if err := os.Symlink(bsdtar, filepath.Join(path, "bsdtar")); err != nil {
+		t.Fatal(err)
+	}
+	out := t.TempDir()
+	if msg, err := runLib(t, path, `SYSTEMROOT= extract_zip "$1" "$2"`, archive, out); err != nil {
+		t.Fatalf("extract_zip: %v (%s)", err, msg)
+	}
+	got, err := os.ReadFile(filepath.Join(out, "sigcomply.exe")) //nolint:gosec // path from t.TempDir
+	if err != nil || string(got) != "binary" {
+		t.Errorf("extracted %q (err %v), want the binary", got, err)
 	}
 }

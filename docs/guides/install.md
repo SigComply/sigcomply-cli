@@ -7,7 +7,7 @@ release archive, or Go. There is no Homebrew formula.
 
 - A supported platform: Linux on `amd64`, `arm64`, `armv6` or `armv7`, macOS on `amd64` or
   `arm64`, or Windows on `amd64` in Git Bash, MSYS2 or Cygwin.
-- `curl`, `tar` (`unzip` on Windows), and `sha256sum` or `shasum`.
+- `curl`, `tar` (on Windows: `unzip`, `bsdtar` or the `tar.exe` that ships with Windows 10 and later), and `sha256sum` or `shasum`.
 - Optional: a recent [GitHub CLI](https://cli.github.com/) (`gh`), to verify the build
   provenance. You don't need to log in.
 - In CI, the scaffolded workflows' install step needs `gh` and `git` for the provenance check.
