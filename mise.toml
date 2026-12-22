@@ -11,7 +11,7 @@
 # `mise lock --platform linux-x64,macos-arm64` and commit mise.lock.
 [tools]
 # The toolchain go.mod names; CI reads go.mod (go-version-file).
-go = "1.27.3"
+go = "1.27.5"
 golangci-lint = "2.15.0"
 # Same version .github/workflows/docs-lint.yml downloads, so a local
 # `vale --minAlertLevel=error` predicts the CI verdict. The aqua backend,
