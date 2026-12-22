@@ -187,7 +187,7 @@ jobs:
             echo "::warning::$TAG was promoted without the live E2E tier on SaaS (repository variable LIVE_E2E_SAAS is 'off')."
           fi
           if [ "${LIVE_ENTRA,,}" = off ]; then
-            echo "::warning::$TAG was promoted without the live E2E tier on Microsoft Entra ID (repository variable LIVE_E2E_ENTRA is 'off')."
+            echo "::warning::$TAG was promoted without the full live E2E run on Microsoft Entra ID; only Entra's per-source live tests ran (repository variable LIVE_E2E_ENTRA is 'off')."
           fi
 
       - name: Promote the prerelease

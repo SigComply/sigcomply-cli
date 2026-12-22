@@ -40,8 +40,11 @@ promote warns that it was not live-tested on that provider.
 `LIVE_E2E_ENTRA` set to `off` keeps the `saas` job but leaves `azure.entra` out of
 `TestLiveE2E_SaaS` and stops requiring the `AZURE_*` secrets there. Use it when the fixture tenant
 has no Entra ID P1/P2 license: the source reads users from the registration details report, which
-needs one, so without it the directory-user policies bound to it error. GitHub, GitLab and Okta
-still feed those policies. Promote warns that the release was not live-tested on Entra.
+needs one, and a failed read errors every policy bound to the source. Okta still feeds the same
+directory-user, roster and password policies, and the per-source Entra tests in the `saas` job still
+run (users skip without the license; roster and password policy need only `User.Read.All` and
+`Domain.Read.All`). What is lost is the end-to-end run of Entra through `check`. Promote warns on
+every release while it is off; remove the variable once the tenant has a P1/P2 license.
 
 Each test, for SOC 2 and then ISO 27001:
 

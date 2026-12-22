@@ -125,11 +125,14 @@ func TestLiveE2E_Azure(t *testing.T) {
 // Entra reads AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET
 // through the Azure default credential chain. SaaS has no storage of its
 // own, so the vault is local.
-// TestLiveE2E_SaaS covers the SaaS sources. LIVE_E2E_ENTRA=off (any case,
-// as Actions compares) leaves azure.entra out: its users read needs an
-// Entra ID P1/P2 license the fixture tenant may not have. GitHub, GitLab
-// and Okta still feed the same directory-user policies, so no policy goes
-// unbound. Promote warns when the switch is off.
+//
+// LIVE_E2E_ENTRA=off (any case, as Actions compares) leaves azure.entra
+// out of this end-to-end run: its users read needs an Entra ID P1/P2
+// license the fixture tenant may not have, and a failed read errors every
+// policy bound to the source. Okta still feeds the same directory-user,
+// roster and password policies, so none goes unbound. Entra's roster and
+// password-policy reads stay covered by the per-source tests in the saas
+// job. Promote warns when the switch is off.
 func TestLiveE2E_SaaS(t *testing.T) {
 	entra := !strings.EqualFold(os.Getenv("LIVE_E2E_ENTRA"), "off")
 	required := []string{
