@@ -29,14 +29,17 @@ own repo.
 | T1 per-push gate | every push, each repo | unit and integration tests, the cross-repo goldens, and each repo's in-repo end-to-end layer: CLI binary tests with fakes, Rails request and system specs, SPA Vitest and Playwright on a Pages-like build, the E2E repos' offline self-tests | $0 |
 | T2 post-deploy smoke | each SigComply Cloud and SPA deploy | Rails waits for the deploy, checks health and sign-in, then dispatches the GitHub release gate on the latest CLI release; the SPA runs a Playwright smoke against the live site, including every form link the latest CLI prints | $0, plus one gate run |
 | T3 release gates | each CLI release candidate (a prerelease), before promotion to latest | 1. CLI `live-e2e.yml` (switch `LIVE_E2E`, per-provider off switches): the candidate against the permanent AWS, GCP, Azure and SaaS test accounts, vaults written and verified in real S3, GCS and Azure Blob. 2. GitHub E2E `release-gate.yml` (switch `RELEASE_GATE`): the customer path end to end. Every gate that is on must pass | cents a run |
-| T4 scheduled | daily or weekly | the release gate on latest daily, the GitLab E2E pipeline daily, the CLI's vendor spec drift check weekly, the live tier nightly only when `LIVE_E2E_NIGHTLY` is on | about $0 in the clouds; CI minutes are the limit |
+| T4 scheduled | daily or weekly | the release gate on latest daily (skipped when that release already passed on the same harness commit in the last 24 hours), the GitLab E2E pipeline daily (without its lint job), the CLI's vendor spec drift check weekly, SigComply Cloud's security scan weekly, the live tier nightly only when `LIVE_E2E_NIGHTLY` is on | about $0 in the clouds; CI minutes are the limit |
+| Cassette refresh | by hand in the CLI repo, about once a quarter, with two owner approvals (provision, then record) | `cassette-refresh.yml` creates short-lived tagged clusters, databases and VMs in the permanent AWS, GCP and Azure test accounts, re-records their cassettes to a branch for review, and always tears down; the hourly `cassette-sweeper.yml` deletes anything left. CLI `docs/claude/cassette-refresh.md` | about $1 to $2 a run |
 
-No tier provisions cloud resources per run. The test accounts are permanent and mostly empty.
-Expensive services (clusters, databases, VMs) are called live, but their non-empty mapping is
-covered by cassettes in the CLI.
+No tier T1 to T4 provisions cloud resources per run. The test accounts are permanent and mostly
+empty. Expensive services (clusters, databases, VMs) are called live, but their non-empty mapping
+is covered by cassettes in the CLI, which only the cassette refresh re-records against real
+resources.
 
-Only T3 and T4 call vendor APIs with real credentials. The live tier owns source correctness; the
-E2E repos own the customer path and use a fixed, small set of read-only sources.
+Only T3, T4 and the cassette refresh call vendor APIs with real credentials. The live tier owns
+source correctness; the E2E repos own the customer path and use a fixed, small set of read-only
+sources.
 
 ## Where a test goes
 
