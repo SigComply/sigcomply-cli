@@ -82,11 +82,8 @@ func lineCategories(line string, deny []string) []string {
 			break
 		}
 	}
-	for _, r := range opaqueRe.FindAllString(line, -1) {
-		if opaqueLeak(r, deny, maxOpaqueDepth) {
-			cats = append(cats, catOpaque)
-			break
-		}
+	if lineHidesIdentifier(line, deny) {
+		cats = append(cats, catOpaque)
 	}
 	return cats
 }

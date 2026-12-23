@@ -89,8 +89,14 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Refuse other refs
+      # A re-run repeats the run ID: the sweep that follows the first attempt
+      # would delete the second one's resources.
+      - name: Refuse other refs and re-runs
         run: |
+          if [ "$GITHUB_RUN_ATTEMPT" != 1 ]; then
+            echo "::error::Dispatch a new cassette refresh instead of re-running this one."
+            exit 1
+          fi
           case "$GITHUB_REF" in
             refs/heads/main) ;;
             *)
@@ -141,26 +147,34 @@ jobs:
           subscription-id: ${{ secrets.CASSETTE_REFRESH_AZURE_SUBSCRIPTION_ID }}
 
       # Start everything first, then wait, so the slow ones build side by side.
+      # GitHub masks the secrets; an authorization error can also name an
+      # identity by its object ID, so GUIDs are blanked.
       - name: Create the resources
         env:
           AWS_EKS_CLUSTER_ROLE_ARN: ${{ secrets.CASSETTE_REFRESH_AWS_EKS_CLUSTER_ROLE_ARN }}
           GCP_PROJECT: ${{ secrets.CASSETTE_REFRESH_GCP_PROJECT_ID }}
           GCP_NODE_SERVICE_ACCOUNT: ${{ secrets.CASSETTE_REFRESH_GCP_NODE_SERVICE_ACCOUNT }}
         run: |
-          if [ "$REFRESH_AWS" = true ]; then scripts/refresh/provision-aws.sh create; fi
-          if [ "$REFRESH_GCP" = true ]; then scripts/refresh/provision-gcp.sh create; fi
-          if [ "$REFRESH_AZURE" = true ]; then
-            scripts/refresh/provision-azure.sh preflight
-            scripts/refresh/provision-azure.sh create
-          fi
+          set -euo pipefail
+          {
+            if [ "$REFRESH_AWS" = true ]; then scripts/refresh/provision-aws.sh create; fi
+            if [ "$REFRESH_GCP" = true ]; then scripts/refresh/provision-gcp.sh create; fi
+            if [ "$REFRESH_AZURE" = true ]; then
+              scripts/refresh/provision-azure.sh preflight
+              scripts/refresh/provision-azure.sh create
+            fi
+          } 2>&1 | sed -uE 's/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}/<id>/g'
 
       - name: Wait until they are ready
         env:
           GCP_PROJECT: ${{ secrets.CASSETTE_REFRESH_GCP_PROJECT_ID }}
         run: |
-          if [ "$REFRESH_AWS" = true ]; then scripts/refresh/provision-aws.sh wait; fi
-          if [ "$REFRESH_GCP" = true ]; then scripts/refresh/provision-gcp.sh wait; fi
-          if [ "$REFRESH_AZURE" = true ]; then scripts/refresh/provision-azure.sh wait; fi
+          set -euo pipefail
+          {
+            if [ "$REFRESH_AWS" = true ]; then scripts/refresh/provision-aws.sh wait; fi
+            if [ "$REFRESH_GCP" = true ]; then scripts/refresh/provision-gcp.sh wait; fi
+            if [ "$REFRESH_AZURE" = true ]; then scripts/refresh/provision-azure.sh wait; fi
+          } 2>&1 | sed -uE 's/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}/<id>/g'
 
       # The login's GitHub token lasts five minutes and az cannot renew it. The
       # recorders ask for another audience than az login caches, so log in

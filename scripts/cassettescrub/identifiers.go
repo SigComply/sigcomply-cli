@@ -62,5 +62,16 @@ func (ids *identifiers) denylist() []string {
 	for _, l := range [][]string{ids.suffixes, ids.awsAccounts, ids.gcpProjects, ids.gcpNumbers, ids.azureSubs, ids.azureTenants} {
 		out = append(out, l...)
 	}
+	return append(out, append(dashless(ids.azureSubs), dashless(ids.azureTenants)...)...)
+}
+
+// dashless is the other way Azure writes a subscription or tenant ID.
+func dashless(ids []string) []string {
+	var out []string
+	for _, id := range ids {
+		if d := strings.ReplaceAll(id, "-", ""); d != id {
+			out = append(out, d)
+		}
+	}
 	return out
 }

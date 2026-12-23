@@ -161,7 +161,7 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
 - `scripts/cassettescrub scrub` also replaces what the recorder's hook misses: GCP project IDs
   and numbers, Azure subscription, tenant and other GUIDs (with letters-only placeholders), public
   IPv4 addresses (`203.0.113.x`), RDS and EKS endpoint hashes, the run's name suffix, and encoded
-  tokens that hold any of these (an Azure `$skiptoken` holds the subscription ID). Its
+  tokens that hold a real ID or GUID (an Azure `$skiptoken` holds the subscription ID). Its
   `check` mode fails on any of them without printing the value.
 - Some cassettes stay hand-authored because the posture cannot be produced cheaply: GCP `scc`
   and `directory`, Azure `defender` and `certs`, and the Entra MFA registration report

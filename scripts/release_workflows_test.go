@@ -894,6 +894,10 @@ func TestCassetteWorkflows_CredentialsStayInTheirEnvironments(t *testing.T) {
 	if !refusesNonMain(&j) {
 		t.Errorf("%s: refresh does not fail a run from a ref other than main", refreshWorkflow)
 	}
+	// The sweep after attempt 1 is scoped by run ID, which attempt 2 shares.
+	if !strings.Contains(j.Steps[1].Run, `"$GITHUB_RUN_ATTEMPT" != 1`) {
+		t.Errorf("%s: refresh does not refuse a re-run before anything else", refreshWorkflow)
+	}
 }
 
 // checkCassetteJobEnvironment reports whether the job runs in one of the

@@ -59,6 +59,8 @@ func newScrubber(ids *identifiers, raw string) *scrubber {
 		nextIPHost:  1,
 		opaque:      map[string]string{},
 	}
+	s.azure = append(s.azure, literals(dashless(ids.azureSubs), strings.ReplaceAll(zeroGUID, "-", ""))...)
+	s.azure = append(s.azure, literals(dashless(ids.azureTenants), strings.ReplaceAll(tenantGUID, "-", ""))...)
 	for _, d := range ids.denylist() {
 		s.deny = append(s.deny, strings.ToLower(d))
 	}

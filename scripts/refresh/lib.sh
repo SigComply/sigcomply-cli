@@ -19,7 +19,7 @@ REFRESH_TAG_VALUE="cassette-refresh"
 REFRESH_RUN_TAG="sigcomply-e2e-run"
 REFRESH_CREATED_TAG="sigcomply-e2e-created"
 REFRESH_EXPIRES_TAG="sigcomply-e2e-expires"
-# Three hours: the provision, record and teardown jobs time out well inside it.
+# Three hours: the refresh and teardown jobs time out well inside it.
 REFRESH_TTL="${REFRESH_TTL:-10800}"
 
 die() {

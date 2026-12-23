@@ -51,7 +51,8 @@ at a time:
      test locations.
    - Scrubs with `scripts/cassettescrub scrub`, then runs the redaction gate: `scripts/cassettescrub
      check` (the real IDs from the environment's secrets, GUIDs left in place, public IPv4
-     addresses, RDS and EKS endpoint hashes, and any of these inside a base64 or deflated token),
+     addresses, RDS and EKS endpoint hashes, and real IDs or GUIDs inside base64, compressed or
+     not),
      `scripts/check-fixtures.sh`, and a check that no other file changed.
    - Pushes branch `cassette-refresh/<run id>-<cloud>`, never `main`, then replays the conformance
      tests. A cassette that breaks one is therefore on the branch, and the log shows why.
@@ -121,12 +122,13 @@ runbook; this list says what must exist.
 2. Dispatch: `gh workflow run cassette-refresh.yml --ref main`. Find the run ID with
    `gh run list --workflow cassette-refresh.yml --limit 1`.
 3. The owner approves in the run's page (Review deployments). Both clouds wait on the same
-   environment; if one still waits after the first approval, approve it too. Only the required
-   reviewer's account sees the button; a bot or other account does not. Nothing is billed before
-   the approval, and nothing waits after it.
+   environment, so approve both at once. If one stays pending, approve it straight away or cancel
+   the run: teardown starts only when both clouds are done, and the first one is billed until then.
+   Only the required reviewer's account sees the button; a bot or other account does not. Nothing
+   is billed before the approval.
 4. If `refresh` is red for one cloud, the other cloud's branch is still good. Always dispatch a new
-   run rather than "Re-run jobs": a re-run repeats the run ID, and with it names that can stay
-   reserved after deletion.
+   run: the workflow refuses "Re-run jobs" for `refresh`, because a re-run repeats the run ID that
+   names and the sweeper depend on. `teardown` can be re-run.
 5. Watch with `gh run watch <run id>`. When it ends, check that `teardown` is green and its log
    ends in `== nothing of run <run id> is left ==` for each cloud that is on.
 

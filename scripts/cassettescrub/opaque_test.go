@@ -3,7 +3,10 @@ package main
 import (
 	"bytes"
 	"compress/flate"
+	"compress/gzip"
+	"compress/zlib"
 	"encoding/base64"
+	"io"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -32,6 +35,20 @@ func skipToken(t *testing.T, sub string) string {
 	return base64.StdEncoding.EncodeToString(b.Bytes())
 }
 
+// packed is the token's JSON compressed by w and base64-encoded.
+func packed(t *testing.T, wrap func(io.Writer) io.WriteCloser) string {
+	t.Helper()
+	var b bytes.Buffer
+	w := wrap(&b)
+	if _, err := w.Write([]byte(`{"url":"https://management.azure.com/subscriptions/` + opaqueSub + `/providers/x"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return base64.StdEncoding.EncodeToString(b.Bytes())
+}
+
 func emptyIDs() *identifiers { return identifiersFromEnv(func(string) string { return "" }) }
 
 func TestOpaque_CheckSeesIntoPageTokens(t *testing.T) {
@@ -41,6 +58,13 @@ func TestOpaque_CheckSeesIntoPageTokens(t *testing.T) {
 		"percent-encoded":  "url: https://x/?t=" + url.QueryEscape(tok),
 		"lower-case":       "body: " + strings.NewReplacer("%2F", "%2f", "%2B", "%2b", "%3D", "%3d").Replace(url.QueryEscape(tok)),
 		"plain base64":     "body: " + base64.StdEncoding.EncodeToString([]byte("subscriptions/"+opaqueSub+"/x")),
+		"after %3D":        "url: https://x/?t%3D" + url.QueryEscape(tok),
+		"after a path":     "url: https://x/page/" + tok,
+		"gzip":             "body: " + packed(t, func(w io.Writer) io.WriteCloser { return gzip.NewWriter(w) }),
+		"zlib":             "body: " + packed(t, func(w io.Writer) io.WriteCloser { return zlib.NewWriter(w) }),
+		"truncated":        "body: " + tok[:len(tok)-6],
+		"JSON escapes":     "body: " + strings.NewReplacer("+", `\u002B`, "/", `\u002F`, "=", `\u003D`).Replace(tok),
+		"encoded twice":    "url: https://x/?t=" + url.QueryEscape(url.QueryEscape(tok)),
 		"token in a token": "body: " + base64.StdEncoding.EncodeToString([]byte(`{"next":"`+tok+`"}`)),
 	} {
 		vs, err := checkText(text, emptyIDs())
@@ -84,6 +108,40 @@ func TestOpaque_ScrubKeepsBodyAndURLEqual(t *testing.T) {
 	}
 	if got[0] != got[1] || got[1] != got[2] || !strings.Contains(got[0], opaquePrefix) {
 		t.Errorf("one token became different placeholders: %q", got)
+	}
+}
+
+// Text in front of a token is not part of it.
+func TestOpaque_ScrubKeepsWhatPrecedesTheToken(t *testing.T) {
+	tok := skipToken(t, opaqueSub)
+	s := newScrubber(emptyIDs(), "")
+	want := opaquePrefix + base6Letters(0)
+	for _, pre := range []string{"https://x/?t%3D", "https://x/page/", "t="} {
+		out, err := s.scrub(pre + url.QueryEscape(tok))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out != pre+want {
+			t.Errorf("scrub gave %q; want %q", out, pre+want)
+		}
+	}
+}
+
+func TestDashlessAzureIDs(t *testing.T) {
+	bare := strings.ReplaceAll(fakeSub, "-", "")
+	vs, err := checkText("name: rg-"+bare, fakeIDs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vs) == 0 {
+		t.Error("a subscription ID without dashes was not reported")
+	}
+	out, err := newScrubber(fakeIDs(), "").scrub("name: rg-" + bare)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, bare) {
+		t.Errorf("a subscription ID without dashes was not scrubbed: %q", out)
 	}
 }
 
