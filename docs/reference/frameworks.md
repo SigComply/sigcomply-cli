@@ -49,7 +49,7 @@ Each policy has one `evidence_mode`:
 
 | `evidence_mode` | Evidence | Evaluation |
 |---|---|---|
-| `automated` | Records from API sources (AWS, GCP, Azure, GitHub, GitLab, Okta, Active Directory), checked against an evidence-type schema | The policy's `pass_when` condition |
+| `automated` | Records from API sources (AWS, GCP, Azure, GitHub, GitLab, Okta, Google Workspace, Microsoft Entra ID, on-premises Active Directory), checked against an evidence-type schema | The policy's `pass_when` condition |
 | `manual` | Files uploaded to the policy's folder in the `manual.pdf` storage | A supported file is present, is a valid PDF after merging, and was uploaded within the entry's period plus grace |
 
 Each policy maps to one or more controls: SOC 2 criteria, or ISO 27001 Annex A controls and

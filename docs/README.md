@@ -17,7 +17,7 @@ it? Start with the [Quickstart](quickstart.md).
 | Guide | Task |
 |---|---|
 | [Install](guides/install.md) | Install the CLI, pin a version, verify the download |
-| [Configure sources](guides/configure-sources.md) | Add AWS, GCP, Azure, GitHub, GitLab, Okta or Active Directory with read-only credentials |
+| [Configure sources](guides/configure-sources.md) | Add AWS, GCP, Azure, GitHub, GitLab, Okta, Google Workspace, Microsoft Entra ID or on-premises Active Directory with read-only credentials |
 | [Identity roster](guides/identity-roster.md) | Check every system's accounts and cloud IAM grants against the directory that lists your people |
 | [CI on GitHub](guides/ci-github.md) | Set up the scaffolded GitHub Actions workflows and AWS OIDC |
 | [CI on GitLab](guides/ci-gitlab.md) | Set up the scaffolded `.gitlab-ci.yml`, pipeline schedules and AWS OIDC |

@@ -15,6 +15,8 @@ policies evaluate.
 1. Find the source ID in the [sources reference](../reference/sources.md). AWS, GCP and Azure have
    one source per service (for example `aws.iam`, `aws.s3`, `gcp.iam`, `azure.storage`). GitHub, GitLab,
    Okta and Active Directory have one each (`github`, `gitlab`, `okta`, `active_directory`).
+   Google Workspace is `gcp.directory` (users) and `gcp.cloud_identity` (password and 2-Step
+   Verification policy); Microsoft Entra ID is `azure.entra`.
 
 2. Add it under `sources:` with its non-secret keys:
 

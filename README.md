@@ -66,8 +66,9 @@ Results written to ./.sigcomply/vault/soc2/2026-Q4/run_20261103T171621Z_740c81bd
   all 93 Annex A controls, 26 of them with an automated check, plus
   the 16 management-system requirements of clauses 4-10. Counts per framework are in
   [Frameworks](docs/reference/frameworks.md).
-- Sources: AWS, GCP, Azure, GitHub, GitLab, Okta, Active Directory, and manual documents in a
-  local folder, S3, GCS or Azure Blob ([Sources](docs/reference/sources.md)).
+- Sources: AWS, GCP, Azure, GitHub, GitLab, Okta, Google Workspace, Microsoft Entra ID,
+  on-premises Active Directory, and manual documents in a local folder, S3, GCS or Azure Blob
+  ([Sources](docs/reference/sources.md)).
 - Every policy is readable in the source. You can add your own policies (YAML or Rego) in your
   repository, and `check` loads them. Custom sources are Go; `sigcomply build` compiles them
   into the CLI.

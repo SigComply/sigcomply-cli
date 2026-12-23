@@ -14,7 +14,7 @@ own: the vault. With the dashboard turned on, only counts and run details leave
   |                                                               |
   |   1. read cloud and SaaS APIs  <--  pipeline credentials      |
   |      (AWS, GCP, Azure, GitHub,      (OIDC role or CI secret)  |
-  |       GitLab, Okta, AD)                                       |
+  |       GitLab, Okta, Google Workspace, Entra ID, AD)           |
   |   2. check the manual-evidence folder for this period         |
   |   3. evaluate policies                                        |
   |   4. sign the evidence and a manifest hashing every file      |

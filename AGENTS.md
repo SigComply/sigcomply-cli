@@ -10,8 +10,9 @@ guessing, and fix it when it disagrees with the code. Code wins.
 
 The `sigcomply` CLI is a compliance engine and evidence collector that runs in the customer's CI.
 Automated policies (`evidence_mode: automated`) evaluate API data from AWS, GCP, Azure, GitHub,
-GitLab, Okta and Active Directory. Manual policies (`evidence_mode: manual`) only collect
-uploaded documents: presence, format, upload window, merge, sign; content is never judged.
+GitLab, Okta, Google Workspace, Microsoft Entra ID and on-premises Active Directory. Manual
+policies (`evidence_mode: manual`) only collect uploaded documents: presence, format, upload
+window, merge, sign; content is never judged.
 Evidence and results go to a vault the customer owns. With a paid SigComply Cloud plan, the CLI
 also sends per-policy counts, never identities, to the private Rails dashboard (`../sigcomply/`).
 Frameworks self-register via `internal/frameworks/builtin` (`frameworks.IDs()`). The workspace
