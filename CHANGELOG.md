@@ -40,6 +40,8 @@ this file lists the changes a user notices.
 
 ### Fixed
 
+- The config `sigcomply init` writes no longer offers `aws.lambda`. No shipped policy reads what it
+  emits, so uncommenting it only added an `unbound-source` warning.
 - `azure.certs` reads the expiry of App Service certificates. The certificates list API
   (2025-05-01) leaves out `expirationDate`, so every App Service certificate had an empty
   `not_after`, failed the `tls_certificate` schema, and both TLS policies were `error`. A listed

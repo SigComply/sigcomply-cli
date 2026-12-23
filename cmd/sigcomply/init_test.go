@@ -2,11 +2,16 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	evidencetypes "github.com/sigcomply/sigcomply-cli/internal/evidence_types"
+	"github.com/sigcomply/sigcomply-cli/internal/frameworks"
+	"github.com/sigcomply/sigcomply-cli/internal/registry"
 	"github.com/sigcomply/sigcomply-cli/internal/sources"
 	"github.com/sigcomply/sigcomply-cli/internal/spec"
 )
@@ -187,16 +192,61 @@ func TestInit_GitignoreHint(t *testing.T) {
 	}
 }
 
+// typesReadByPolicies is every evidence type some shipped policy accepts,
+// over all in-tree frameworks.
+func typesReadByPolicies(t *testing.T) map[string]bool {
+	t.Helper()
+	read := map[string]bool{}
+	for _, fwID := range frameworks.IDs() {
+		fw, _ := frameworks.Lookup(fwID)
+		set := registry.NewSet()
+		if err := evidencetypes.Register(set); err != nil {
+			t.Fatalf("register evidence types: %v", err)
+		}
+		if err := fw.Register(set); err != nil {
+			t.Fatalf("register framework %s: %v", fwID, err)
+		}
+		policies := set.Policies.All()
+		for i := range policies {
+			for _, slot := range policies[i].Slots {
+				for _, et := range slot.Accepts {
+					read[et] = true
+				}
+			}
+		}
+	}
+	return read
+}
+
 // Enabling every AWS service must be a matter of uncommenting lines: the
-// scaffold names every registered aws.* source, active or commented.
-func TestStarterConfig_ListsEveryAWSSource(t *testing.T) {
+// scaffold names every registered aws.* source, active or commented, that
+// some shipped policy reads. It names no other: a source nothing reads
+// only earns the customer an `unbound-source` warning.
+func TestStarterConfig_ListsEveryAWSSourceAPolicyReads(t *testing.T) {
+	// AWS factories resolve credentials at construction, with no network
+	// call: static dummies keep them constructible on a bare machine.
+	t.Setenv("AWS_ACCESS_KEY_ID", "AKIAIOSFODNN7EXAMPLE")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
+
+	read := typesReadByPolicies(t)
 	body := starterConfig(defaultFW)
+	env := sources.Env{Config: map[string]any{"region": testAWSRegion}}
 	for _, id := range sources.IDs() {
 		if !strings.HasPrefix(id, "aws.") {
 			continue
 		}
-		if !strings.Contains(body, "\n  "+id+":") && !strings.Contains(body, "\n  # "+id+":") {
-			t.Errorf("starter config does not list %s", id)
+		src, err := sources.Build(context.Background(), id, env)
+		if err != nil {
+			t.Fatalf("build %s: %v", id, err)
+		}
+		want := slices.ContainsFunc(src.Emits(), func(et string) bool { return read[et] })
+		listed := strings.Contains(body, "\n  "+id+":") || strings.Contains(body, "\n  # "+id+":")
+		switch {
+		case want && !listed:
+			t.Errorf("starter config does not list %s, which a policy reads", id)
+		case !want && listed:
+			t.Errorf("starter config lists %s, but no policy reads what it emits (%v)", id, src.Emits())
 		}
 	}
 }

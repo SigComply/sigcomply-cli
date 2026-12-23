@@ -195,9 +195,9 @@ A source of AWS, GCP or Azure:
    `live-e2e.yml`, as `secrets.<NAME>` if it names an account, tenant, project, bucket or person.
    Only a value that identifies nothing may be `vars.<NAME>`, and it must be added to the
    `allowed` map in `TestLiveE2E_IdentifiersAreSecrets` (`scripts/release_workflows_test.go`).
-4. A new `aws.*` source also goes in `awsSourcesCommented` in `cmd/sigcomply/init.go`
-   (`TestStarterConfig_ListsEveryAWSSource`). This is the customer's starter config, not the live
-   tier, but the test fails without it.
+4. A new `aws.*` source that a shipped policy reads also goes in `awsSourcesCommented` in
+   `cmd/sigcomply/init.go` (`TestStarterConfig_ListsEveryAWSSourceAPolicyReads`). This is the
+   customer's starter config, not the live tier, but the test fails without it.
 
 A SaaS vendor:
 

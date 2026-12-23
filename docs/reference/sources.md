@@ -93,6 +93,10 @@ Shipped policies that read user accounts accept both `directory_user` and `direc
 
 There is no fixed list of which `aws.*` sources a framework needs. The plan's `coverage-gap` warning lists every slot with no configured source and the evidence types it accepts; add the sources above that emit them.
 
+No shipped policy reads `serverless_function` yet, so `aws.lambda` is useful only with a
+[project-local policy](../architecture/07-extensibility.md#project-local-policies). Without
+one, `check` prints an `unbound-source` warning for it.
+
 ### Caveats
 
 - `aws.ec2` skips shutting-down and terminated instances, and any instance whose root volume

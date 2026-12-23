@@ -118,12 +118,14 @@ func resolveInitFramework(flag string) string {
 // awsSourcesCommented lists, in the order docs/reference/sources.md
 // does, every aws.* source the starter config shows commented out. With
 // the three active IAM sources it must cover every registered aws.*
-// source (TestStarterConfig_ListsEveryAWSSource), so enabling AWS fully
-// is a matter of uncommenting lines, not reading the reference.
+// source some shipped policy reads, and no other
+// (TestStarterConfig_ListsEveryAWSSourceAPolicyReads), so enabling AWS
+// fully is a matter of uncommenting lines, not reading the reference.
+// aws.lambda is absent because no policy reads serverless_function yet.
 var awsSourcesCommented = []string{
 	"aws.acm", "aws.backup", "aws.cloudtrail", "aws.cloudwatch", "aws.config",
 	"aws.dynamodb", "aws.ec2", "aws.ecr", "aws.eks", "aws.guardduty",
-	"aws.identity_center", "aws.inspector", "aws.kms", "aws.lambda", "aws.rds",
+	"aws.identity_center", "aws.inspector", "aws.kms", "aws.rds",
 	"aws.s3", "aws.secretsmanager", "aws.security_alert", "aws.security_group",
 	"aws.security_services", "aws.vpc",
 }
