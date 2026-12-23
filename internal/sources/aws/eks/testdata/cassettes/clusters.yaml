@@ -10,33 +10,49 @@ interactions:
         host: ""
         headers:
             Amz-Sdk-Invocation-Id:
-                - 80908d2e-60bf-420c-96f5-5138aaa03bf1
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaaa
             Amz-Sdk-Request:
                 - attempt=1; max=1
             Authorization:
                 - REDACTED
             User-Agent:
-                - aws-sdk-go-v2/1.41.11 ua/2.1 os/macos lang/go#1.25.8 md/GOOS#darwin md/GOARCH#arm64 api/eks#1.84.2 m/g
+                - aws-sdk-go-v2/1.48.0 ua/2.1 os/linux lang/go#1.27.5 md/GOOS#linux md/GOARCH#amd64 api/eks#1.105.6 m/g
             X-Amz-Date:
-                - 20260628T110800Z
+                - 20261223T165709Z
+            X-Amz-Security-Token:
+                - REDACTED
         url: https://eks.us-east-1.amazonaws.com/clusters
         method: GET
       response:
-        proto: HTTP/1.1
-        proto_major: 1
-        proto_minor: 1
-        content_length: 28
-        body: '{"clusters":["e2e-cluster"]}'
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 51
+        body: '{"clusters":["sigcomply-e2e-eks"],"nextToken":null}'
         headers:
+            Access-Control-Allow-Headers:
+                - '*,Authorization,Date,X-Amz-Date,X-Amz-Security-Token,X-Amz-Target,content-type,x-amz-content-sha256,x-amz-user-agent,x-amzn-platform-id,x-amzn-trace-id'
+            Access-Control-Allow-Methods:
+                - GET,HEAD,PUT,POST,DELETE,OPTIONS
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - x-amzn-errortype,x-amzn-errormessage,x-amzn-trace-id,x-amzn-requestid,x-amz-apigw-id,date
             Content-Length:
-                - "28"
+                - "51"
             Content-Type:
                 - application/json
             Date:
-                - Sun, 28 Jun 2026 11:08:00 GMT
+                - Wed, 23 Dec 2026 16:57:08 GMT
+            X-Amz-Apigw-Id:
+                - I2SIAFKAIAMEaSQ=
+            X-Amzn-Requestid:
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaab
+            X-Amzn-Trace-Id:
+                - Root=1-6b2bfd65-8434646d820cf61842468c17
         status: 200 OK
         code: 200
-        duration: 411.875µs
+        duration: 207.841348ms
     - id: 1
       request:
         proto: ""
@@ -46,39 +62,46 @@ interactions:
         host: ""
         headers:
             Amz-Sdk-Invocation-Id:
-                - 62bcba35-ef57-45a9-a319-13ee7f4c41cc
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaae
             Amz-Sdk-Request:
                 - attempt=1; max=1
             Authorization:
                 - REDACTED
             User-Agent:
-                - aws-sdk-go-v2/1.41.11 ua/2.1 os/macos lang/go#1.25.8 md/GOOS#darwin md/GOARCH#arm64 api/eks#1.84.2 m/g
+                - aws-sdk-go-v2/1.48.0 ua/2.1 os/linux lang/go#1.27.5 md/GOOS#linux md/GOARCH#amd64 api/eks#1.105.6 m/g
             X-Amz-Date:
-                - 20260628T110800Z
-        url: https://eks.us-east-1.amazonaws.com/clusters/e2e-cluster
+                - 20261223T165708Z
+            X-Amz-Security-Token:
+                - REDACTED
+        url: https://eks.us-east-1.amazonaws.com/clusters/sigcomply-e2e-eks
         method: GET
       response:
-        proto: HTTP/1.1
-        proto_major: 1
-        proto_minor: 1
-        content_length: 419
-        body: |-
-            {"cluster":{
-            "name":"e2e-cluster",
-            "arn":"arn:aws:eks:us-east-1:000000000000:cluster/e2e-cluster",
-            "version":"1.29",
-            "status":"ACTIVE",
-            "resourcesVpcConfig":{"endpointPublicAccess":false,"endpointPrivateAccess":true},
-            "logging":{"clusterLogging":[{"types":["api","audit"],"enabled":true}]},
-            "encryptionConfig":[{"resources":["secrets"],"provider":{"keyArn":"arn:aws:kms:us-east-1:000000000000:key/example-eks-key"}}]
-            }}
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 3917
+        body: '{"cluster":{"name":"sigcomply-e2e-eks","arn":"arn:aws:eks:us-east-1:000000000000:cluster/sigcomply-e2e-eks","createdAt":1.798044497606E9,"version":"1.37","upgradePolicy":{"supportType":"EXTENDED"},"endpoint":"https://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.gr7.us-east-1.eks.amazonaws.com","roleArn":"arn:aws:iam::000000000000:role/sigcomply-e2e-eks-cluster-role","resourcesVpcConfig":{"subnetIds":["subnet-05716e9cddf637596","subnet-084e68abac7197205"],"securityGroupIds":[],"clusterSecurityGroupId":"sg-08e11affc6c3a401a","vpcId":"vpc-0d4c612f90d64e28f","endpointPublicAccess":false,"endpointPrivateAccess":true,"publicAccessCidrs":[],"controlPlaneEgressMode":"AWS_MANAGED"},"kubernetesNetworkConfig":{"serviceIpv4Cidr":"10.100.0.0/16","serviceIpv6Cidr":null,"ipFamily":"ipv4","elasticLoadBalancing":{"enabled":false,"gatewayApi":null}},"logging":{"clusterLogging":[{"types":["api"],"enabled":true},{"types":["audit","authenticator","controllerManager","scheduler"],"enabled":false}]},"identity":{"oidc":{"issuer":"https://oidc.eks.us-east-1.amazonaws.com/id/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}},"status":"ACTIVE","certificateAuthority":{"data":"LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURNVENDQWhtZ0F3SUJBZ0lRWnY1Q1NLQmpKWm1zRi9lQld3eWFlekFOQmdrcWhraUc5dzBCQVFzRkFEQW4KTVJBd0RnWURWUVFLRXdkQlYxTWdSVXRUTVJNd0VRWURWUVFERXdwcmRXSmxjbTVsZEdWek1CNFhEVEkyTVRJeQpNekUyTkRnek1sb1hEVE14TVRJeU1qRTJORGd6TWxvd0p6RVFNQTRHQTFVRUNoTUhRVmRUSUVWTFV6RVRNQkVHCkExVUVBeE1LYTNWaVpYSnVaWFJsY3pDQ0FTSXdEUVlKS29aSWh2Y05BUUVCQlFBRGdnRVBBRENDQVFvQ2dnRUIKQUtFc0NBcW56ZGdBblFLOTNicjhFbEd5blQ0bUREZFdZa3QraC9SNkdnVzh1UDJENkRQRHpMTU9HWTduNm4vZwp5UlhYajZ1MGhocklremNSbEJ6WTdMZ0Q1WnZybkFyWjBFV1VRQ1N5d2g3UjJyYi9DNGwySlJWY0kvc3kvRWRSCjg2WlJTaVpIdHNhWXpHQVdZY0ZmSThiM1NZR2QvUXF1K1VsRmxIbzRvQzhLUU1nb0FZbkw4aWsxcXpaNzlGOW4KUTgwSmRqWVljdDdDcGRrNTF6MWNZdUdUWHQ5RDQ4YWpncGlkaGVUaERoY3FEZzJPSHdYeGM4M1gvakJMdURHSQphVWVlNmRiYVY0S080ODY5ZXh0c3ZZTTZoYTQrMTRmaU5Eb3BJeEozdHVHQ1BnR1Q5czluOEQwcTMrZTJkejJMCjRCVDg1dXJ5bEdIZmxybnNsT3N0K2tFQ0F3RUFBYU5aTUZjd0RnWURWUjBQQVFIL0JBUURBZ0trTUE4R0ExVWQKRXdFQi93UUZNQU1CQWY4d0hRWURWUjBPQkJZRUZJUGc3MERqTXRWT0JONFZyL0ZEKzc3SkExN2lNQlVHQTFVZApFUVFPTUF5Q0NtdDFZbVZ5Ym1WMFpYTXdEUVlKS29aSWh2Y05BUUVMQlFBRGdnRUJBRkxTTXRkNVNLTzJDQ2ttCmUwZ3RQZkU0THBCd2tTak45RS85YStBZUFhOERlNW55dGZiYlQwaFY3MWR2Z05QZDRXMEZKZnBQbTFqOEFuZW4KeXdBN3huS0ZpRER5R2NrMDFyZk16Z0ZVMVJpWjNyMU9sSTRBN0I4QzhDdG9KSW10dGpObHc4V3o5VWc0c0hGUQprTTFzbjcvVU91R3lxbjQvbHpoMlRDZTZ1R1NtUDFvbGtPbUN3NHA4WmEwSVBjNHRBVXY4RXM3ZndjaC9KVDhFCmxYbzNMeDZzWGkvMGpjb214c3NhOCtLQ2IwNGFpZHZtWWRaSXpiTThLSnRGQXJhajZ5RkllQUl6V0ZiOVpQc0MKRzM1NFVoenJiVnVBSFFzRXg4a1ZibE50WTF5Zk5qWXp0M0ZmVGFLdWZEWmZBS1kzVjZIaXZKcnJibnlLRUI4dwo4dElCNXpBPQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==","active":{"id":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaac","activatedBy":"EKS"}},"clientRequestToken":null,"platformVersion":"eks.11","tags":{"sigcomply-e2e-expires":"1798055285","sigcomply-e2e-run":"51369403474","sigcomply-e2e":"cassette-refresh","sigcomply-e2e-created":"1798044485"},"encryptionConfig":[{"resources":["secrets"],"provider":{"keyArn":"arn:aws:kms:us-east-1:000000000000:key/cccccccc-cccc-cccc-cccc-aaaaaaaaaaad"}}],"connectorConfig":null,"id":null,"health":null,"outpostConfig":null,"accessConfig":{"bootstrapClusterCreatorAdminPermissions":null,"authenticationMode":"CONFIG_MAP"},"remoteNetworkConfig":null,"computeConfig":null,"storageConfig":null,"zonalShiftConfig":null,"deletionProtection":false,"controlPlaneScalingConfig":{"tier":"standard"},"vendedLogs":false,"kubeApiServerConfig":{"eventTtl":"60m","serviceNodePortRange":{"minPort":30000,"maxPort":32767}},"kubeSchedulerConfig":{"nodeResourcesFit":{"scoringStrategy":{"type":"LeastAllocated","resources":[{"name":"cpu","weight":1},{"name":"memory","weight":1}]}}},"kubeControllerManagerConfig":{"podGcControllerConfig":{"terminatedPodGcThreshold":12500},"horizontalPodAutoscalerControllerConfig":{"horizontalPodAutoscalerSyncPeriod":"15s"}}}}'
         headers:
+            Access-Control-Allow-Headers:
+                - '*,Authorization,Date,X-Amz-Date,X-Amz-Security-Token,X-Amz-Target,content-type,x-amz-content-sha256,x-amz-user-agent,x-amzn-platform-id,x-amzn-trace-id'
+            Access-Control-Allow-Methods:
+                - GET,HEAD,PUT,POST,DELETE,OPTIONS
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - x-amzn-errortype,x-amzn-errormessage,x-amzn-trace-id,x-amzn-requestid,x-amz-apigw-id,date
             Content-Length:
-                - "419"
+                - "3917"
             Content-Type:
                 - application/json
             Date:
-                - Sun, 28 Jun 2026 11:08:00 GMT
+                - Wed, 23 Dec 2026 16:57:09 GMT
+            X-Amz-Apigw-Id:
+                - I2SIDHSKIAMEeVw=
+            X-Amzn-Requestid:
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaaf
+            X-Amzn-Trace-Id:
+                - Root=1-6b2bfd66-ae1ff2fb808ec91caa1e3907
         status: 200 OK
         code: 200
-        duration: 92.833µs
+        duration: 177.700494ms

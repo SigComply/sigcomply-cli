@@ -13,10 +13,9 @@ import (
 )
 
 // rds_conformance_test.go: aws.managed_database_instance L1+L2 (WU-2.3). The
-// cassette is hand-authored (account has no RDS): canned XML served via httptest
-// at record time so the SDK's real request bodies are captured, then the
-// endpoint URL was rewritten to the real RDS host. One encrypted, backup-on,
-// deletion-protected postgres instance whose parameter group enforces SSL.
+// cassette is recorded by the cassette refresh from one encrypted, backup-on,
+// deletion-protected postgres instance. Its default parameter group enforces SSL, on a later page
+// of the paged DescribeDBParameters answer.
 func TestRDSConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

@@ -13,7 +13,7 @@ import (
 )
 
 // eks_conformance_test.go: aws.kubernetes_cluster L1+L2 (WU-2.4). Cassette is
-// hand-authored (control plane is costly/slow): a private-endpoint cluster with
+// recorded by the cassette refresh: a private-endpoint cluster with
 // control-plane logging and KMS secrets encryption.
 func TestEKSConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
