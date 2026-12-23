@@ -459,6 +459,60 @@ func TestSweepAzure(t *testing.T) {
 	}
 }
 
+// azDeleted reports whether az resource delete ran for the resource named id
+// (Azure deletes by full resource ID, which ends in /<name>).
+func azDeleted(calls, id string) bool {
+	for _, line := range strings.Split(calls, "\n") {
+		if strings.HasPrefix(line, "az resource delete") && strings.HasSuffix(line, "/"+id) {
+			return true
+		}
+	}
+	return false
+}
+
+// TestSweepAzure_SkipsIndexGhosts: the tag index can list a resource that
+// Azure already dropped. Teardown must count it as gone instead of waiting
+// for it until the job fails, and must still wait for a real resource.
+func TestSweepAzure_SkipsIndexGhosts(t *testing.T) {
+	run := tagMap("333", oldCreated, oldExpires)
+	list := stubRule{pattern: "az resource list*", body: "[" + strings.Join([]string{
+		azureResource("ghost-pg", "Microsoft.DBforPostgreSQL/flexibleServers", "sigcomply-e2e-refresh-westus3", run),
+		azureResource("real-vm", "Microsoft.Compute/virtualMachines", "sigcomply-e2e-refresh-eastus", run),
+	}, ",") + "]"}
+	ghost := stubRule{pattern: "az resource show --ids */ghost-pg *", exit: 3,
+		stderr: "(ResourceNotFound) The Resource 'Microsoft.DBforPostgreSQL/flexibleServers/ghost-pg' was not found."}
+	env := []string{"SWEEP_POLL=0"}
+
+	s := newStubs(t, []stubRule{ghost, list})
+	code, out, calls := s.run(t, "sweep-azure.sh", env, "--run-id", "333", "--age", "0", argForce, "--wait-gone", "0")
+	if azDeleted(calls, "ghost-pg") {
+		t.Errorf("the sweeper tried to delete a resource Azure reports as gone:\n%s", calls)
+	}
+	if !azDeleted(calls, "real-vm") {
+		t.Errorf("the real VM was not deleted:\n%s", calls)
+	}
+	if code == 0 || !strings.Contains(out, "real-vm") {
+		t.Errorf("with the real VM still listed, --wait-gone must fail and name it (exit %d):\n%s", code, out)
+	}
+	if strings.Contains(out, "ghost-pg") {
+		t.Errorf("the ghost is reported as left:\n%s", out)
+	}
+
+	s = newStubs(t, []stubRule{ghost, {pattern: "az resource list*", body: "[" +
+		azureResource("ghost-pg", "Microsoft.DBforPostgreSQL/flexibleServers", "sigcomply-e2e-refresh-westus3", run) + "]"}})
+	code, out, _ = s.run(t, "sweep-azure.sh", env, "--run-id", "333", "--age", "0", argForce, "--wait-gone", "0")
+	if code != 0 || !strings.Contains(out, "nothing of run 333 is left") {
+		t.Errorf("a run whose only listing is a ghost must count as torn down (exit %d):\n%s", code, out)
+	}
+
+	// Any other error keeps the resource listed: a failed check never hides it.
+	s = newStubs(t, []stubRule{{pattern: "az resource show*", exit: 1, stderr: "AuthorizationFailed"}, list})
+	_, _, calls = s.run(t, "sweep-azure.sh", env, "--run-id", "333", "--age", "0", argForce)
+	if !azDeleted(calls, "ghost-pg") {
+		t.Errorf("a resource whose check failed for another reason was skipped:\n%s", calls)
+	}
+}
+
 // TestProvision_EveryCreateIsTagged: a resource without the refresh tags is
 // invisible to the sweeper and would run until someone notices the bill.
 func TestProvision_EveryCreateIsTagged(t *testing.T) {

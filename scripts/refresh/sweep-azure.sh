@@ -19,6 +19,8 @@ SWEEP_GONE='ResourceNotFound|ResourceGroupNotFound|NotFound|could not be found|w
 # its network. Within a rank, deletion order does not matter. The label is
 # type/name: a resource ID holds the subscription ID, and the log is public.
 sweep_list() {
+  local tmp
+  tmp="$(mktemp)"
   az resource list --tag "${REFRESH_TAG_NAME}=${REFRESH_TAG_VALUE}" -o json |
     jq -r --arg k "$REFRESH_TAG_NAME" --arg v "$REFRESH_TAG_VALUE" --arg rg "$RG_PREFIX" \
       --arg run "$REFRESH_RUN_TAG" --arg created "$REFRESH_CREATED_TAG" --arg expires "$REFRESH_EXPIRES_TAG" '
@@ -35,7 +37,21 @@ sweep_list() {
       | sort_by(.type | rank)
       | .[]
       | ["azure", .id, (.tags[$run] // ""), (.tags[$created] // ""), (.tags[$expires] // ""), .type, (.type + "/" + .name)]
-      | map(tostring) | join("\u001f")' || return 1
+      | map(tostring) | join("\u001f")' > "$tmp" || { rm -f "$tmp"; return 1; }
+  # The tag index can keep a resource for a while after Azure dropped it (a
+  # PostgreSQL server whose creation failed is one), and deleting it answers
+  # "not found". Skip what Azure confirms is gone; keep anything else, so an
+  # error never hides a real resource.
+  local line id err
+  while IFS= read -r line; do
+    id="$(printf '%s' "$line" | cut -d $'\037' -f 2)"
+    if ! err="$(az resource show --ids "$id" --query id -o tsv 2>&1 >/dev/null </dev/null)" &&
+      grep -Eq "$SWEEP_GONE" <<<"$err"; then
+      continue
+    fi
+    printf '%s\n' "$line"
+  done < "$tmp"
+  rm -f "$tmp"
 }
 
 sweep_delete() {
