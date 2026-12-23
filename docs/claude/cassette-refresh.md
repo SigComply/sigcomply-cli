@@ -13,7 +13,7 @@ current responses.
 |---|---|---|
 | AWS (us-east-1) | `aws/ec2`, `aws/rds`, `aws/eks` | t3.micro; PostgreSQL db.t4g.micro; EKS control plane only, with a KMS key and a one-day log group |
 | GCP (us-east1) | `gcp/compute`, `gcp/sql`, `gcp/gke` | e2-micro; Cloud SQL db-f1-micro; zonal GKE with one e2-small spot node |
-| Azure | `azure/compute`, `azure/aks`, `azure/sql`, `azure/cosmos` | `eastus`: VM Standard_D2als_v7, free-tier AKS with one Standard_D2as_v4 node; `westus3`: SQL Basic database; `eastus2`: PostgreSQL flexible Burstable B1ms, serverless Cosmos DB |
+| Azure | `azure/compute`, `azure/aks`, `azure/sql`, `azure/cosmos` | `eastus`: VM Standard_D2als_v7, free-tier AKS with one Standard_D2as_v4 node; `westus3`: SQL Basic database; `eastus2`: serverless Cosmos DB; PostgreSQL flexible General Purpose D2ds_v5 in the first of `westus3`, `centralus` and `canadacentral` that takes it |
 
 Each resource takes the cheapest shape that still shows the posture the package's conformance test
 asserts. The shapes are in the header of each `scripts/refresh/provision-*.sh`. A run lasts about
@@ -44,6 +44,8 @@ at a time:
      `sigcomply-e2e=cassette-refresh`, `sigcomply-e2e-run=<run id>`, `sigcomply-e2e-created` and
      `sigcomply-e2e-expires` (three hours later). Names that must be globally unique carry a suffix
      derived from the run ID.
+   - On Azure, a resource that is refused or never becomes ready costs only its own recording: the
+     others go on, and the job fails at the end.
    - Logs in to Azure again: the login's GitHub token lasts five minutes.
    - Deletes each cassette and runs the package's `-tags record` driver with only that cloud's
      credentials (`env -i`), up to three times. A driver that still fails keeps its old cassette, the
@@ -198,16 +200,16 @@ Read these before changing a size, a SKU or a region in `scripts/refresh/provisi
    both `az vm list-skus -l <region> --size <size>` (look at `restrictions`) and
    `az vm list-usage -l <region> -o table` (the family's and the regional total's limit). The
    policy on the resource groups must allow the size too.
-2. **Azure PostgreSQL Burstable can be accepted and then dropped.** In some regions a Burstable
-   flexible server create is accepted, then fails later with `SkuNotAvailable`, while
-   `az postgres flexible-server list-skus` says the region supports it. Probe a region with one
-   tagged create before moving the server; the refresh uses `eastus2` and, if the Burstable size is
-   refused, tries General Purpose D2ds_v5 under another name.
+2. **Azure PostgreSQL is refused in many regions.** Burstable B1ms was refused in `eastus`,
+   `eastus2` and `westus3`, and General Purpose D2ds_v5 in `eastus2` failed after 22 minutes with an
+   internal error (2026-12-23). So the refresh tries General Purpose in three regions, ten minutes
+   each. It skips a region whose `az postgres flexible-server list-skus` has `OfferRestricted`
+   enabled or lacks the size. An open answer there is no promise: it does not show capacity.
 3. **Azure's tag index keeps ghosts.** A resource whose creation failed can stay in
    `az resource list --tag ...` after Azure dropped it, and deleting it answers "not found". The
    sweeper skips these (`TestSweepAzure_SkipsIndexGhosts`); when checking by hand, confirm each
    entry with `az resource show --ids`.
-4. **Regions are per resource.** Azure VM and AKS run in `eastus`, SQL in `westus3`, PostgreSQL and
-   Cosmos DB in `eastus2`, each in its own resource group, because each lands where the test
-   subscription has capacity. A new region needs a new `sigcomply-e2e-refresh-<region>` group with
-   the same policies and role assignments, done by the owner.
+4. **Regions are per resource.** Azure VM and AKS run in `eastus`, SQL in `westus3`, Cosmos DB in
+   `eastus2`, and PostgreSQL where it is taken, because each lands where the test subscription has
+   capacity. A resource's region need not match its group's, so a new region needs no new group:
+   the groups' policies limit VM sizes and require the tag, not the region.

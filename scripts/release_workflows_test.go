@@ -1082,3 +1082,33 @@ func TestCassetteWorkflows_IdentifiersAreSecrets(t *testing.T) {
 		}
 	}
 }
+
+// TestCassetteRefresh_ARefusedResourceCostsOnlyItsRecording: every recorder
+// provision-azure.sh can report as lost is one the workflow runs, and the
+// workflow reads the list.
+func TestCassetteRefresh_ARefusedResourceCostsOnlyItsRecording(t *testing.T) {
+	script, err := os.ReadFile(filepath.Join("refresh", "provision-azure.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var runs strings.Builder
+	j := cassetteWorkflows(t)[refreshWorkflow].Jobs["refresh"]
+	for _, s := range j.Steps {
+		runs.WriteString(s.Run + "\n")
+	}
+	if n := strings.Count(runs.String(), `REFRESH_NOT_CREATED="$RUNNER_TEMP/not-created.txt"`); n != 2 {
+		t.Errorf("REFRESH_NOT_CREATED is set %d times; want create and wait", n)
+	}
+	if !strings.Contains(runs.String(), `if grep -qxF "$test" "$RUNNER_TEMP/not-created.txt"`) {
+		t.Error("the record step does not skip a recorder whose resource is missing")
+	}
+	names := regexp.MustCompile(`TestRecord[A-Za-z]+`).FindAllString(string(script), -1)
+	if len(names) == 0 {
+		t.Fatal("provision-azure.sh names no recorder")
+	}
+	for _, n := range names {
+		if !regexp.MustCompile(`record internal/sources/azure/\S+ \S+ ` + n + ` `).MatchString(runs.String()) {
+			t.Errorf("%s is not a recorder the workflow runs for Azure", n)
+		}
+	}
+}

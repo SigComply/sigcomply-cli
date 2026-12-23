@@ -161,6 +161,7 @@ jobs:
             if [ "$REFRESH_GCP" = true ]; then scripts/refresh/provision-gcp.sh create; fi
             if [ "$REFRESH_AZURE" = true ]; then
               scripts/refresh/provision-azure.sh preflight
+              export REFRESH_NOT_CREATED="$RUNNER_TEMP/not-created.txt"
               scripts/refresh/provision-azure.sh create
             fi
           } 2>&1 | sed -uE 's/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}/<id>/g'
@@ -173,7 +174,7 @@ jobs:
           {
             if [ "$REFRESH_AWS" = true ]; then scripts/refresh/provision-aws.sh wait; fi
             if [ "$REFRESH_GCP" = true ]; then scripts/refresh/provision-gcp.sh wait; fi
-            if [ "$REFRESH_AZURE" = true ]; then scripts/refresh/provision-azure.sh wait; fi
+            if [ "$REFRESH_AZURE" = true ]; then REFRESH_NOT_CREATED="$RUNNER_TEMP/not-created.txt" scripts/refresh/provision-azure.sh wait; fi
           } 2>&1 | sed -uE 's/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}/<id>/g'
 
       # The login's GitHub token lasts five minutes and az cannot renew it. The
@@ -214,6 +215,11 @@ jobs:
           record() { # <package> <cassette> <test> <env...>
             local pkg="$1" cassette="$1/testdata/cassettes/$2.yaml" test="$3" try
             shift 3
+            # Its resource was refused (provision-azure.sh lost).
+            if grep -qxF "$test" "$RUNNER_TEMP/not-created.txt" 2>/dev/null; then
+              echo "$test" >>"$failed"
+              return 0
+            fi
             for try in 1 2 3; do
               rm -f "$cassette"
               # A test that was skipped or not found also exits 0, so the

@@ -10,9 +10,9 @@
 #   AKS         free tier, one Standard_D2as_v4 node, RBAC on (default)
 #   SQL         logical server without public network access, one Basic
 #               database (westus3)
-#   PostgreSQL  flexible server, Burstable B1ms, no public access (eastus2:
-#               westus3 has no Burstable capacity for the test subscription);
-#               General Purpose D2ds_v5 if Azure refuses the Burstable one
+#   PostgreSQL  flexible server, General Purpose D2ds_v5, no public access, in
+#               the first of PG_REGIONS that takes it (Azure refused the
+#               subscription a Burstable one in eastus, eastus2 and westus3)
 #   Cosmos DB   serverless, continuous (point-in-time) backup (eastus2)
 # Every resource carries the refresh tags (scripts/refresh/lib.sh).
 #
@@ -32,6 +32,10 @@ VM_NAME="sigcomply-e2e-vm"
 AKS_NAME="sigcomply-e2e-aks"
 VM_SIZE="${AZURE_VM_SIZE:-Standard_D2als_v7}"
 AKS_SIZE="Standard_D2as_v4"
+PG_SIZE="Standard_D2ds_v5"
+# A resource's region need not be its group's, so all tries share one group.
+PG_REGIONS=(westus3 centralus canadacentral)
+PG_TIMEOUT=600 # seconds a region gets; all of them fit in the job
 
 tags() {
   TAGS=(
@@ -82,34 +86,81 @@ preflight() {
   [ "$bad" = 0 ] || die "the Azure preflight failed; nothing was created"
 }
 
-create_postgres() { # <name> <tier> <sku> <password>
-  az postgres flexible-server create -g "$RG_EASTUS2" -n "$1" -l eastus2 \
-    --tier "$2" --sku-name "$3" --storage-size 32 --version 16 \
-    --public-access Disabled --admin-user e2eadmin --admin-password "$4" \
-    --tags "${TAGS[@]}" --yes -o none
+# limit <seconds> <command...>: az waits for a create for as long as Azure
+# takes. macOS has no timeout; there the command runs without one.
+limit() {
+  local secs="$1"
+  shift
+  if command -v timeout >/dev/null; then timeout "$secs" "$@"; else "$@"; fi
+}
+
+# lost <recorder> <message>: a resource Azure did not give us costs only its
+# own recording. The workflow names a file in REFRESH_NOT_CREATED, skips the
+# recorders listed in it, and fails the job at the end.
+lost() {
+  echo "::error::$2"
+  echo "$1" >>"$NOT_CREATED"
+}
+
+is_lost() { grep -qxF "$1" "$NOT_CREATED"; }
+
+# postgres_offered <region>: false only when Azure says the region or the size
+# is closed to the subscription. An open answer is no promise of capacity.
+postgres_offered() {
+  local caps
+  caps="$(az postgres flexible-server list-skus -l "$1" -o json 2>/dev/null)" && [ -n "$caps" ] || return 0
+  jq -e --arg sku "$PG_SIZE" '
+    (length > 0)
+    and ([.[].supportedFeatures[]? | select(.name == "OfferRestricted" and .status == "Enabled")] | length == 0)
+    and ([.[].supportedServerEditions[]?.supportedServerSkus[]?.name | ascii_downcase] | index($sku | ascii_downcase) != null)
+  ' <<<"$caps" >/dev/null
+}
+
+# create_postgres <password>: the first region that takes the server. Each try
+# has its own name, since a refused one can stay reserved.
+create_postgres() {
+  local region name n=0
+  for region in "${PG_REGIONS[@]}"; do
+    n=$((n + 1))
+    name="sigcomply-e2e-pg${n}-${REFRESH_SUFFIX}"
+    if ! postgres_offered "$region"; then
+      echo "PostgreSQL $PG_SIZE is not offered in $region"
+      continue
+    fi
+    echo "creating PostgreSQL in $region"
+    if limit "$PG_TIMEOUT" az postgres flexible-server create -g "$RG_EASTUS2" -n "$name" -l "$region" \
+      --tier GeneralPurpose --sku-name "$PG_SIZE" --storage-size 32 --version 16 \
+      --public-access Disabled --admin-user e2eadmin --admin-password "$1" \
+      --tags "${TAGS[@]}" --yes -o none; then
+      return 0
+    fi
+    echo "::warning::PostgreSQL could not be created in $region"
+    # Remove what the failed create may have left: a second server would end
+    # up in the cassette.
+    limit 120 az postgres flexible-server delete -g "$RG_EASTUS2" -n "$name" --yes -o none 2>/dev/null || true
+  done
+  return 1
 }
 
 create() {
-  local password sql_server pg_server cosmos pids=() names=() i failed=0
+  local password sql_server cosmos pids=() tests=() names=() i
   tags
   password="$(random_password)"
   # Server and account names are global DNS names, so they carry the run's
   # suffix (removed from the cassettes by scripts/cassettescrub).
   sql_server="sigcomply-e2e-sql-${REFRESH_SUFFIX}"
-  pg_server="sigcomply-e2e-pg-${REFRESH_SUFFIX}"
   cosmos="sigcomply-e2e-cosmos-${REFRESH_SUFFIX}"
 
   echo "starting AKS cluster $AKS_NAME and VM $VM_NAME"
-  # A refusal is counted, not fatal: the run still learns about the others.
   # The DNS prefix is explicit because the default holds the first characters
   # of the subscription ID, and the cassette records the name.
   az aks create -g "$RG_EASTUS" -n "$AKS_NAME" --tier free --node-count 1 \
     --dns-name-prefix "$AKS_NAME" --node-vm-size "$AKS_SIZE" --generate-ssh-keys \
-    --tags "${TAGS[@]}" --no-wait -o none || { echo "::error::Azure refused the AKS cluster"; failed=$((failed + 1)); }
+    --tags "${TAGS[@]}" --no-wait -o none || lost TestRecordAKS "Azure refused the AKS cluster"
   az vm create -g "$RG_EASTUS" -n "$VM_NAME" --image Ubuntu2204 --size "$VM_SIZE" \
     --public-ip-address "" --nsg "" --admin-username e2eadmin --generate-ssh-keys \
     --os-disk-delete-option Delete --nic-delete-option Delete --storage-sku StandardSSD_LRS \
-    --tags "${TAGS[@]}" --no-wait -o none || { echo "::error::Azure refused the VM"; failed=$((failed + 1)); }
+    --tags "${TAGS[@]}" --no-wait -o none || lost TestRecordCompute "Azure refused the VM"
 
   # These commands have no reliable --no-wait; run them side by side.
   echo "creating SQL server, PostgreSQL server and Cosmos DB account"
@@ -121,48 +172,58 @@ create() {
       --backup-storage-redundancy Local --tags "${TAGS[@]}" -o none
   ) &
   pids+=("$!")
+  tests+=(TestRecordSQL)
   names+=("SQL server and database")
-  (
-    if ! create_postgres "$pg_server" Burstable Standard_B1ms "$password"; then
-      echo "::warning::Azure refused Burstable PostgreSQL; trying General Purpose"
-      # Remove what the refused create may have left: a second server would
-      # end up in the cassette. The name can stay reserved, hence a new one.
-      az postgres flexible-server delete -g "$RG_EASTUS2" -n "$pg_server" --yes -o none 2>/dev/null || true
-      create_postgres "sigcomply-e2e-pg2-${REFRESH_SUFFIX}" GeneralPurpose Standard_D2ds_v5 "$password"
-    fi
-  ) &
+  create_postgres "$password" &
   pids+=("$!")
+  tests+=(TestRecordSQL)
   names+=("PostgreSQL server")
   az cosmosdb create -g "$RG_EASTUS2" -n "$cosmos" \
     --locations regionName=eastus2 failoverPriority=0 isZoneRedundant=False \
     --capabilities EnableServerless --backup-policy-type Continuous --continuous-tier Continuous7Days \
     --public-network-access DISABLED --tags "${TAGS[@]}" -o none &
   pids+=("$!")
+  tests+=(TestRecordCosmos)
   names+=("Cosmos DB account")
   for i in "${!pids[@]}"; do
-    wait "${pids[$i]}" || {
-      echo "::error::creating the ${names[$i]} failed"
-      failed=$((failed + 1))
-    }
+    wait "${pids[$i]}" || lost "${tests[$i]}" "creating the ${names[$i]} failed"
   done
-  [ "$failed" = 0 ] || die "$failed Azure creation(s) failed"
 }
 
 # Not `az ... wait`: that exits 0 when it times out.
 wait_ready() {
   local WAIT_FAIL_STATES="Failed Canceled"
-  echo "waiting for the VM"
-  wait_for "VM $VM_NAME" 1200 Succeeded \
-    az vm show -g "$RG_EASTUS" -n "$VM_NAME" --query provisioningState -o tsv
-  echo "waiting for AKS"
-  wait_for "AKS $AKS_NAME" 1800 Succeeded \
-    az aks show -g "$RG_EASTUS" -n "$AKS_NAME" --query provisioningState -o tsv
+  if ! is_lost TestRecordCompute; then
+    echo "waiting for the VM"
+    (wait_for "VM $VM_NAME" 1200 Succeeded \
+      az vm show -g "$RG_EASTUS" -n "$VM_NAME" --query provisioningState -o tsv) ||
+      lost TestRecordCompute "the VM did not become ready"
+  fi
+  if ! is_lost TestRecordAKS; then
+    echo "waiting for AKS"
+    (wait_for "AKS $AKS_NAME" 1200 Succeeded \
+      az aks show -g "$RG_EASTUS" -n "$AKS_NAME" --query provisioningState -o tsv) ||
+      lost TestRecordAKS "the AKS cluster did not become ready"
+  fi
+}
+
+# finish: without a caller that reads REFRESH_NOT_CREATED, any loss fails.
+finish() {
+  [ -n "${REFRESH_NOT_CREATED:-}" ] || [ ! -s "$NOT_CREATED" ] || die "not every Azure resource is there"
 }
 
 refresh_init
+NOT_CREATED="${REFRESH_NOT_CREATED:-$(mktemp)}"
+touch "$NOT_CREATED"
 case "${1:-}" in
   preflight) preflight ;;
-  create) create ;;
-  wait) wait_ready ;;
+  create)
+    create
+    finish
+    ;;
+  wait)
+    wait_ready
+    finish
+    ;;
   *) die "usage: $(basename "$0") preflight|create|wait" ;;
 esac

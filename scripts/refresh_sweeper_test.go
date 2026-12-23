@@ -623,14 +623,31 @@ const (
 	eksRoleEnv   = "AWS_EKS_CLUSTER_ROLE_ARN=arn:aws:iam::000000000000:role/eks"
 	verbCreate   = "create"
 	verbWait     = "wait"
+	azReady      = "Succeeded\n"
 )
 
-// One refusal does not hide what the other creations do.
+// lostRecorders runs a provision-azure.sh verb the way the workflow does and
+// returns the recorders whose resources are missing.
+func lostRecorders(t *testing.T, s *stubEnv, verb string) (lost, out, calls string) {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "not-created.txt")
+	code, out, calls := s.run(t, azProvision, []string{runEnv, "REFRESH_NOT_CREATED=" + file}, verb)
+	if code != 0 {
+		t.Fatalf("exit %d; a lost resource must cost only its own recording:\n%s", code, out)
+	}
+	b, err := os.ReadFile(file) //nolint:gosec // #nosec G304 -- test file
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Join(strings.Fields(string(b)), " "), out, calls
+}
+
+// One refusal costs one recording, and the others are still created.
 func TestProvisionAzure_CountsEveryRefusal(t *testing.T) {
 	s := newStubs(t, []stubRule{{pattern: "az aks create*", exit: 1}, {pattern: "az cosmosdb create*", exit: 1}})
-	code, out, calls := s.run(t, azProvision, []string{runEnv}, verbCreate)
-	if code == 0 || !strings.Contains(out, "2 Azure creation(s) failed") {
-		t.Errorf("exit %d; want a failure that counts both:\n%s", code, out)
+	lost, _, calls := lostRecorders(t, s, verbCreate)
+	if lost != "TestRecordAKS TestRecordCosmos" {
+		t.Errorf("lost %q; want the AKS and Cosmos DB recorders", lost)
 	}
 	for _, want := range []string{"az vm create", "az sql db create", "az postgres flexible-server create"} {
 		if !strings.Contains(calls, want) {
@@ -641,24 +658,56 @@ func TestProvisionAzure_CountsEveryRefusal(t *testing.T) {
 	if !strings.Contains(calls, "--dns-name-prefix sigcomply-e2e-aks") {
 		t.Errorf("the AKS cluster has no explicit DNS prefix:\n%s", calls)
 	}
+	// By hand, without a caller that reads the list, a refusal is a failure.
+	if code, out, _ := s.run(t, azProvision, []string{runEnv}, verbCreate); code == 0 {
+		t.Errorf("exit 0 with two refusals:\n%s", out)
+	}
 }
 
-// Azure can refuse the Burstable size in any region; the second server has
-// another name, and the refused one is removed so only one is recorded.
-func TestProvisionAzure_PostgresFallsBack(t *testing.T) {
-	s := newStubs(t, []stubRule{{pattern: "az postgres flexible-server create*Burstable*", exit: 1}})
-	code, out, calls := s.run(t, azProvision, []string{runEnv}, verbCreate)
-	if code != 0 {
-		t.Fatalf("exit %d:\n%s", code, out)
-	}
+// Azure can refuse PostgreSQL in any region. The next region gets another
+// name, and the refused server is removed so only one is recorded.
+func TestProvisionAzure_PostgresTriesTheNextRegion(t *testing.T) {
+	const (
+		pgCreate = "az postgres flexible-server create*"
+		skus     = "az postgres flexible-server list-skus -l westus3*"
+		listed   = `"supportedServerEditions":[{"supportedServerSkus":[{"name":"Standard_D2ds_v5"}]}]`
+	)
+	s := newStubs(t, []stubRule{{pattern: pgCreate + "-l westus3*", exit: 1}})
+	lost, _, calls := lostRecorders(t, s, verbCreate)
 	del := strings.Index(calls, "az postgres flexible-server delete")
 	second := strings.Index(calls, "-n sigcomply-e2e-pg2-")
-	if del < 0 || second < del || !strings.Contains(calls, "--tier GeneralPurpose") {
-		t.Errorf("want the refused server deleted, then a General Purpose one:\n%s", calls)
+	if lost != "" || del < 0 || second < del || !strings.Contains(calls, "-l centralus") {
+		t.Errorf("lost %q; want the refused server deleted, then one in centralus:\n%s", lost, calls)
 	}
-	s = newStubs(t, []stubRule{{pattern: "az postgres flexible-server create*", exit: 1}})
-	if code, out, _ := s.run(t, azProvision, []string{runEnv}, verbCreate); code == 0 {
-		t.Errorf("exit 0 though both PostgreSQL sizes were refused:\n%s", out)
+
+	s = newStubs(t, []stubRule{{pattern: pgCreate, exit: 1}})
+	if lost, _, _ := lostRecorders(t, s, verbCreate); lost != "TestRecordSQL" {
+		t.Errorf("lost %q with every region refused; want TestRecordSQL", lost)
+	}
+
+	for name, tc := range map[string]struct {
+		body    string
+		skipped bool
+	}{
+		"open":       {`[{"supportedFeatures":[{"name":"OfferRestricted","status":"Disabled"}],` + listed + `}]`, false},
+		"restricted": {`[{"supportedFeatures":[{"name":"OfferRestricted","status":"Enabled"}],` + listed + `}]`, true},
+		"no size":    {`[{"supportedFeatures":[],"supportedServerEditions":[]}]`, true},
+		"empty list": {`[]`, true},
+	} {
+		s := newStubs(t, []stubRule{{pattern: skus, body: tc.body}})
+		_, _, calls := lostRecorders(t, s, verbCreate)
+		if got := !strings.Contains(calls, "-n sigcomply-e2e-pg1-"); got != tc.skipped {
+			t.Errorf("%s: westus3 skipped = %v; want %v:\n%s", name, got, tc.skipped, calls)
+		}
+	}
+}
+
+// A resource that never becomes ready loses its recording, not the others'.
+func TestProvisionAzure_WaitLosesOnlyWhatFailed(t *testing.T) {
+	s := newStubs(t, []stubRule{{pattern: "az aks show*", body: azReady}, {pattern: "az vm show*", body: "Failed\n"}})
+	lost, out, _ := lostRecorders(t, s, verbWait)
+	if lost != "TestRecordCompute" || !strings.Contains(out, "AKS sigcomply-e2e-aks: Succeeded") {
+		t.Errorf("lost %q; want TestRecordCompute only:\n%s", lost, out)
 	}
 }
 
@@ -714,8 +763,8 @@ func TestProvision_WaitFailsUnlessReady(t *testing.T) {
 		ok           bool
 		want         string
 	}{
-		{"azure ready", azProvision, []stubRule{{pattern: "az * show*", body: "Succeeded\n"}}, true, "AKS sigcomply-e2e-aks: Succeeded"},
-		{"azure canceled", azProvision, []stubRule{{pattern: "az aks show*", body: "Canceled\n"}, {pattern: "az vm show*", body: "Succeeded\n"}}, false, "Canceled"},
+		{"azure ready", azProvision, []stubRule{{pattern: "az * show*", body: azReady}}, true, "AKS sigcomply-e2e-aks: Succeeded"},
+		{"azure canceled", azProvision, []stubRule{{pattern: "az aks show*", body: "Canceled\n"}, {pattern: "az vm show*", body: azReady}}, false, "Canceled"},
 		{"aws ready", awsProvision, []stubRule{{pattern: "aws rds describe*", body: "available\n"}, {pattern: "aws eks describe*", body: "ACTIVE\n"}}, true, "ACTIVE"},
 		{"rds stuck", awsProvision, []stubRule{{pattern: "aws rds describe*", body: "insufficient-capacity\n"}}, false, "insufficient-capacity"},
 	}
