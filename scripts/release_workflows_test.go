@@ -55,6 +55,7 @@ type workflowJob struct {
 	Environment environment       `yaml:"environment"`
 	Permissions map[string]string `yaml:"permissions"`
 	Steps       []workflowStep    `yaml:"steps"`
+	Timeout     int               `yaml:"timeout-minutes"`
 }
 
 // environment accepts `environment: name` and `environment: {name: ...}`.
@@ -76,6 +77,9 @@ func (e *environment) UnmarshalYAML(n *yaml.Node) error {
 }
 
 type workflowStep struct {
+	Name  string            `yaml:"name"`
+	If    string            `yaml:"if"`
+	With  map[string]string `yaml:"with"`
 	Run   string            `yaml:"run"`
 	Shell string            `yaml:"shell"`
 	Uses  string            `yaml:"uses"`
@@ -731,6 +735,317 @@ func TestLiveE2E_SecretsReachTheLiveTier(t *testing.T) {
 	for w := range path {
 		if calls[w] == 0 {
 			t.Errorf("no workflow calls %s; did the release chain change?", w)
+		}
+	}
+}
+
+// The cassette refresh (docs/claude/cassette-refresh.md) creates billable
+// cloud resources and pushes recordings of real accounts to a public
+// branch. These tests pin the shape that keeps both safe.
+const (
+	refreshWorkflow    = "cassette-refresh.yml"
+	sweeperWorkflow    = "cassette-sweeper.yml"
+	refreshEnvironment = "cassette-refresh"
+	sweeperEnvironment = "cassette-sweeper"
+	mainOnly           = "github.ref == 'refs/heads/main'"
+)
+
+func cassetteWorkflows(t *testing.T) map[string]workflowFile {
+	t.Helper()
+	all := loadWorkflows(t)
+	for _, name := range []string{refreshWorkflow, sweeperWorkflow} {
+		if _, ok := all[name]; !ok {
+			t.Fatalf("%s not found", name)
+		}
+	}
+	return all
+}
+
+// TestCassetteRefresh_DispatchOnly: a refresh costs money and needs the
+// owner, so it never runs on a schedule, a push or a pull request. The
+// sweeper runs hourly and by hand.
+func TestCassetteRefresh_DispatchOnly(t *testing.T) {
+	all := cassetteWorkflows(t)
+	refresh := all[refreshWorkflow]
+	if got := strings.Join(triggerNames(&refresh), ","); got != "workflow_dispatch" {
+		t.Errorf("%s triggers = %s; want only workflow_dispatch", refreshWorkflow, got)
+	}
+	sweeper := all[sweeperWorkflow]
+	if got := strings.Join(triggerNames(&sweeper), ","); got != "schedule,workflow_dispatch" {
+		t.Errorf("%s triggers = %s; want schedule and workflow_dispatch", sweeperWorkflow, got)
+	}
+}
+
+// TestCassetteSweeper_DispatchIsADryRun: by hand, the sweeper deletes only
+// when asked; on its schedule it deletes. Every sweep step passes --force
+// only under that condition.
+func TestCassetteSweeper_DispatchIsADryRun(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", ".github", "workflows", sweeperWorkflow)) //nolint:gosec // #nosec G304 -- repository workflow files
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wf struct {
+		On struct {
+			Dispatch struct {
+				Inputs map[string]struct {
+					Default any `yaml:"default"`
+				} `yaml:"inputs"`
+			} `yaml:"workflow_dispatch"`
+		} `yaml:"on"`
+	}
+	if err := yaml.Unmarshal(raw, &wf); err != nil {
+		t.Fatal(err)
+	}
+	if in, ok := wf.On.Dispatch.Inputs["delete"]; !ok || in.Default != false {
+		t.Errorf("workflow_dispatch input delete = %+v; want default false (a dry run)", wf.On.Dispatch.Inputs)
+	}
+	sweeps := 0
+	for id, j := range cassetteWorkflows(t)[sweeperWorkflow].Jobs {
+		for _, s := range j.Steps {
+			if !strings.Contains(s.Run, "scripts/refresh/sweep-") {
+				continue
+			}
+			sweeps++
+			if s.Env["DELETE"] != "${{ github.event_name == 'schedule' || inputs.delete }}" ||
+				!strings.Contains(s.Run, `if [ "$DELETE" = true ]; then`) {
+				t.Errorf("%s: job %q sweeps without the schedule-or-delete switch", sweeperWorkflow, id)
+			}
+		}
+	}
+	if sweeps != 3 {
+		t.Errorf("%s runs %d sweep steps; want one per cloud", sweeperWorkflow, sweeps)
+	}
+}
+
+// TestCassetteRefresh_TeardownAlwaysRuns: teardown needs both other jobs
+// and runs whatever they did (failed, canceled, rejected), and each of its
+// steps does too, so a canceled run is still torn down.
+func TestCassetteRefresh_TeardownAlwaysRuns(t *testing.T) {
+	wf := cassetteWorkflows(t)[refreshWorkflow]
+	td, ok := wf.Jobs["teardown"]
+	if !ok {
+		t.Fatalf("%s has no teardown job", refreshWorkflow)
+	}
+	if !contains(td.Needs, "provision") || !contains(td.Needs, "record") {
+		t.Errorf("teardown needs %v; want provision and record", td.Needs)
+	}
+	if !strings.HasPrefix(td.If, "always() && ") {
+		t.Errorf("teardown `if` = %q; want it to start with always()", td.If)
+	}
+	if td.Environment != sweeperEnvironment {
+		t.Errorf("teardown runs in %q; want %s, which needs no approval", td.Environment, sweeperEnvironment)
+	}
+	sweeps := 0
+	for _, s := range td.Steps {
+		if s.If != "" && !strings.Contains(s.If, "always()") {
+			t.Errorf("teardown step %q has `if` %q without always(); a canceled run would skip it", s.Name, s.If)
+		}
+		if strings.Contains(s.Run, "scripts/refresh/sweep-") {
+			sweeps++
+			if !strings.Contains(s.Run, `--run-id "$RUN_ID" --age 0 --force --wait-gone`) {
+				t.Errorf("teardown step %q does not delete this run's resources and wait until they are gone", s.Name)
+			}
+		}
+	}
+	if sweeps != 3 {
+		t.Errorf("teardown has %d sweep steps; want one per cloud", sweeps)
+	}
+}
+
+// TestCassetteWorkflows_Timeouts: a hung job would keep paying for the
+// resources, so every job has a timeout.
+func TestCassetteWorkflows_Timeouts(t *testing.T) {
+	all := cassetteWorkflows(t)
+	for _, name := range []string{refreshWorkflow, sweeperWorkflow} {
+		for id, j := range all[name].Jobs {
+			if j.Timeout <= 0 || j.Timeout > 60 {
+				t.Errorf("%s: job %q timeout-minutes = %d; want 1 to 60", name, id, j.Timeout)
+			}
+		}
+	}
+}
+
+// TestCassetteWorkflows_CredentialsStayInTheirEnvironments: the refresh and
+// sweeper identities trust only these two environments, which allow only
+// main. A job that mints an OIDC token outside them, or uses them from
+// another workflow or another ref, would hand those identities out.
+func TestCassetteWorkflows_CredentialsStayInTheirEnvironments(t *testing.T) {
+	all := cassetteWorkflows(t)
+	inEnv := 0
+	for name, wf := range all {
+		for id, j := range wf.Jobs {
+			if checkCassetteJobEnvironment(t, name, id, &j) {
+				inEnv++
+			}
+		}
+	}
+	// provision, record, teardown; aws, gcp, azure.
+	if inEnv != 6 {
+		t.Errorf("%d cassette jobs run in the two environments; want 6", inEnv)
+	}
+	for _, id := range []string{"provision", "record"} {
+		if j := all[refreshWorkflow].Jobs[id]; j.Environment != refreshEnvironment {
+			t.Errorf("%s: job %q runs in %q; want %s (owner approval)", refreshWorkflow, id, j.Environment, refreshEnvironment)
+		}
+	}
+	if j := all[refreshWorkflow].Jobs["provision"]; !refusesNonMain(&j) {
+		t.Errorf("%s: provision does not fail a run from a ref other than main", refreshWorkflow)
+	}
+}
+
+// checkCassetteJobEnvironment reports whether the job runs in one of the
+// two cassette environments, and flags it if it breaks their rules.
+func checkCassetteJobEnvironment(t *testing.T, name, id string, j *workflowJob) bool {
+	t.Helper()
+	env := string(j.Environment)
+	ours := env == refreshEnvironment || env == sweeperEnvironment
+	cassette := name == refreshWorkflow || name == sweeperWorkflow
+	switch {
+	case ours && !cassette:
+		t.Errorf("%s: job %q uses the %s environment; only the cassette workflows may", name, id, env)
+	case !cassette:
+	case j.Permissions["id-token"] == permWrite && !ours:
+		t.Errorf("%s: job %q can mint an OIDC token outside the cassette environments", name, id)
+	case ours && (!guarded(j.If) || !strings.Contains(j.If, mainOnly+" && ")):
+		t.Errorf("%s: job %q `if` = %q; want %s and the ref guard", name, id, j.If, mainOnly)
+	}
+	return ours && cassette
+}
+
+func refusesNonMain(j *workflowJob) bool {
+	for _, st := range j.Steps {
+		if strings.Contains(st.Run, "refs/heads/main) ;;") && strings.Contains(st.Run, "exit 1") {
+			return true
+		}
+	}
+	return false
+}
+
+// TestCassetteRefresh_OnlyRecordWritesContents: only the record job may
+// write to the repository.
+func TestCassetteRefresh_OnlyRecordWritesContents(t *testing.T) {
+	all := cassetteWorkflows(t)
+	for _, name := range []string{refreshWorkflow, sweeperWorkflow} {
+		for id, j := range all[name].Jobs {
+			if j.Permissions["contents"] == permWrite && (name != refreshWorkflow || id != "record") {
+				t.Errorf("%s: job %q has contents: write; only the refresh's record job may", name, id)
+			}
+		}
+	}
+	if rec := all[refreshWorkflow].Jobs["record"]; rec.Permissions["contents"] != permWrite {
+		t.Error("the record job cannot push its branch")
+	}
+}
+
+// pushes: the step runs `git ... push` (`git -c <auth> push` spans two
+// lines in the workflow).
+func pushes(s *workflowStep) bool {
+	return strings.Contains(s.Run, "git ") && strings.Contains(s.Run, " push ")
+}
+
+// recordStepIndexes finds the redaction gate, conformance and push steps
+// of the record job (-1 when missing).
+func recordStepIndexes(t *testing.T, rec *workflowJob) (gate, conformance, push int) {
+	t.Helper()
+	gate, conformance, push = -1, -1, -1
+	for i := range rec.Steps {
+		s := &rec.Steps[i]
+		switch {
+		case strings.Contains(s.Run, "go run ./scripts/cassettescrub check") && strings.Contains(s.Run, "scripts/check-fixtures.sh"):
+			gate = i
+		case strings.Contains(s.Run, "-run Conformance"):
+			conformance = i
+		case pushes(s):
+			if push >= 0 {
+				t.Error("the record job pushes more than once")
+			}
+			push = i
+		}
+	}
+	return gate, conformance, push
+}
+
+// TestCassetteRefresh_PushComesAfterTheGate: the record job pushes once,
+// to a cassette-refresh/ branch, never main, and only after the redaction
+// gate and the conformance tests passed.
+func TestCassetteRefresh_PushComesAfterTheGate(t *testing.T) {
+	rec := cassetteWorkflows(t)[refreshWorkflow].Jobs["record"]
+	gate, conformance, push := recordStepIndexes(t, &rec)
+	if gate < 0 || conformance < 0 || push < 0 {
+		t.Fatalf("record steps: redaction gate %d, conformance %d, push %d; want all three", gate, conformance, push)
+	}
+	if push <= gate || push <= conformance {
+		t.Errorf("the push (step %d) must come after the redaction gate (%d) and the conformance tests (%d)", push, gate, conformance)
+	}
+	p := rec.Steps[push]
+	if !strings.Contains(p.Run, `"HEAD:refs/heads/$BRANCH"`) || p.Env["BRANCH"] != "cassette-refresh/${{ github.run_id }}" {
+		t.Errorf("the push step does not push to cassette-refresh/<run id>: %q", p.Run)
+	}
+	if strings.Contains(p.Run, "main") {
+		t.Errorf("the push step mentions main: %q", p.Run)
+	}
+	// A step that runs after a failure could push past a failed gate.
+	for i := 0; i <= push; i++ {
+		if c := rec.Steps[i].If; c != "" && !strings.HasPrefix(c, "env.REFRESH_") {
+			t.Errorf("record step %q has `if` %q; a step that survives a failed gate could push", rec.Steps[i].Name, c)
+		}
+	}
+}
+
+// TestCassetteWorkflows_NothingLeavesTheRunner: the recorders and the
+// sweepers see real resource names and IDs. No artifact is uploaded and no
+// test runs with -v, whose output would reach the public log.
+func TestCassetteWorkflows_NothingLeavesTheRunner(t *testing.T) {
+	all := cassetteWorkflows(t)
+	for _, name := range []string{refreshWorkflow, sweeperWorkflow} {
+		for id, j := range all[name].Jobs {
+			for _, s := range j.Steps {
+				if strings.HasPrefix(s.Uses, "actions/upload-artifact@") {
+					t.Errorf("%s: job %q uploads an artifact", name, id)
+				}
+				for _, f := range strings.Fields(s.Run) {
+					if f == "-v" || strings.HasPrefix(f, "-test.v") {
+						t.Errorf("%s: job %q step %q runs with %s", name, id, s.Name, f)
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestCassetteWorkflows_IdentifiersAreSecrets: the log prints variables
+// and masks secrets, and the repository is public. Every account,
+// project, subscription and tenant identifier comes from a secret; the
+// only variables are the per-cloud switches.
+func TestCassetteWorkflows_IdentifiersAreSecrets(t *testing.T) {
+	allowed := map[string]bool{"CASSETTE_REFRESH_AWS": true, "CASSETTE_REFRESH_GCP": true, "CASSETTE_REFRESH_AZURE": true}
+	identifierInput := regexp.MustCompile(`(?i)(role|account|project|subscription|tenant|client|provider|bucket)`)
+	all := cassetteWorkflows(t)
+	for _, name := range []string{refreshWorkflow, sweeperWorkflow} {
+		data, err := os.ReadFile(filepath.Join("..", ".github", "workflows", name)) //nolint:gosec // #nosec G304 -- repository workflow files
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range regexp.MustCompile(`vars\.([A-Z0-9_]+)`).FindAllStringSubmatch(string(data), -1) {
+			if !allowed[m[1]] {
+				t.Errorf("%s reads vars.%s; store identifiers as environment secrets", name, m[1])
+			}
+		}
+		for id, j := range all[name].Jobs {
+			for _, s := range j.Steps {
+				check := func(kind string, kv map[string]string) {
+					for k, v := range kv {
+						if !identifierInput.MatchString(k) || strings.HasPrefix(k, "role-session") || strings.HasPrefix(k, "mask-") {
+							continue
+						}
+						if !strings.HasPrefix(v, "${{ secrets.") {
+							t.Errorf("%s: job %q step %q %s %s = %q; an identifier must come from a secret", name, id, s.Name, kind, k, v)
+						}
+					}
+				}
+				check("with", s.With)
+				check("env", s.Env)
+			}
 		}
 	}
 }

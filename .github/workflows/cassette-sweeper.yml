@@ -1,0 +1,134 @@
+name: Cassette sweeper
+
+# Backstop for cassette-refresh.yml: every hour, deletes cloud resources
+# tagged sigcomply-e2e=cassette-refresh that are past their
+# sigcomply-e2e-expires time or more than three hours old, in case a
+# refresh's teardown could not run. Nothing else is ever touched
+# (scripts/refresh/sweep-*.sh, pinned by scripts/refresh_sweeper_test.go).
+#
+#   schedule           hourly, deletes
+#   workflow_dispatch  a dry run unless `delete` is ticked
+#
+# Jobs run in the `cassette-sweeper` environment (main only, no approval),
+# whose identities can list and delete but not create. Repository
+# variables CASSETTE_REFRESH_AWS, _GCP and _AZURE set to 'off' skip that
+# cloud. GitHub pauses a schedule after 60 days without repository
+# activity. Setup: docs/claude/cassette-refresh.md.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      delete:
+        description: Delete what is found (unticked is a dry run)
+        type: boolean
+        required: false
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: cassette-sweeper
+  cancel-in-progress: false
+
+jobs:
+  aws:
+    name: Sweep AWS
+    if: "vars.CASSETTE_REFRESH_AWS != 'off' && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    runs-on: ubuntu-latest
+    environment: cassette-sweeper
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # AWS role via OIDC
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Assume the AWS sweeper role
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.CASSETTE_SWEEPER_AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: sigcomply-cassette-sweeper
+          mask-aws-account-id: true
+
+      - name: Sweep
+        env:
+          DELETE: ${{ github.event_name == 'schedule' || inputs.delete }}
+        run: |
+          if [ "$DELETE" = true ]; then scripts/refresh/sweep-aws.sh --force; else scripts/refresh/sweep-aws.sh; fi
+
+  gcp:
+    name: Sweep GCP
+    if: "vars.CASSETTE_REFRESH_GCP != 'off' && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    runs-on: ubuntu-latest
+    environment: cassette-sweeper
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # GCP workload identity federation
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ secrets.CASSETTE_SWEEPER_GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.CASSETTE_SWEEPER_GCP_SERVICE_ACCOUNT }}
+
+      - name: Sweep
+        env:
+          GCP_PROJECT: ${{ secrets.CASSETTE_SWEEPER_GCP_PROJECT_ID }}
+          DELETE: ${{ github.event_name == 'schedule' || inputs.delete }}
+        run: |
+          if [ "$DELETE" = true ]; then scripts/refresh/sweep-gcp.sh --force; else scripts/refresh/sweep-gcp.sh; fi
+
+  azure:
+    name: Sweep Azure
+    if: "vars.CASSETTE_REFRESH_AZURE != 'off' && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    runs-on: ubuntu-latest
+    environment: cassette-sweeper
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # Azure federated credential
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to Azure
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.CASSETTE_SWEEPER_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.CASSETTE_SWEEPER_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.CASSETTE_SWEEPER_AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sweep
+        env:
+          DELETE: ${{ github.event_name == 'schedule' || inputs.delete }}
+        run: |
+          if [ "$DELETE" = true ]; then scripts/refresh/sweep-azure.sh --force; else scripts/refresh/sweep-azure.sh; fi

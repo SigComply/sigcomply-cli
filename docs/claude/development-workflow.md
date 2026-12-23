@@ -343,6 +343,7 @@ one on its daily run.
 | Install, release, packaging | this doc | `docs/guides/install.md`, `README.md` |
 | Architecture or layer change | the owning `docs/architecture/` doc and `ARCHITECTURE.md` | `docs/concepts.md` if the model a user sees changes |
 | Test process | `docs/architecture/11-testing-strategy.md`, this doc; [live-e2e.md](./live-e2e.md) for the live tier | `CONTRIBUTING.md` |
+| Cassette refresh, `scripts/refresh/`, `scripts/cassettescrub` | [cassette-refresh.md](./cassette-refresh.md), `docs/architecture/11-testing-strategy.md` §4 | |
 | A live-tier secret or test account | [live-e2e.md](./live-e2e.md) (variables table, "Test accounts and credentials"), `docs/architecture/11-testing-strategy.md` §7 for a SaaS account; the value itself changes in the GitHub E2E repo's `test-accounts/`, then `accounts.py sync` | |
 | Agent workflow or process | AGENTS.md, this doc | `CONTRIBUTING.md` |
 | Any user-visible change | | `CHANGELOG.md` under `[Unreleased]` (hand-written; GitHub Release notes are generated separately) |

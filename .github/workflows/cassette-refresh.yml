@@ -1,0 +1,373 @@
+name: Cassette refresh
+
+# Re-records the cassettes of the expensive cloud services (EC2, RDS, EKS;
+# Compute Engine, Cloud SQL, GKE; Azure VMs, AKS, SQL and PostgreSQL,
+# Cosmos DB) against short-lived resources, about once a quarter, by hand.
+#
+#   provision  creates the resources (scripts/refresh/provision-*.sh), each
+#              tagged sigcomply-e2e=cassette-refresh with this run's ID and
+#              an expiry three hours out
+#   record     runs the -tags record drivers, scrubs the cassettes
+#              (scripts/cassettescrub), fails closed on anything that looks
+#              like an identifier, replays them through the conformance
+#              tests, and pushes branch cassette-refresh/<run id>; never main
+#   teardown   always runs, even when provision or record failed or was
+#              cancelled, and deletes everything of this run with the
+#              sweeper's credentials, then checks nothing is left
+#
+# The hourly cassette-sweeper.yml is the backstop when teardown cannot run.
+# provision and record use the protected `cassette-refresh` environment
+# (owner approval, main only); teardown uses `cassette-sweeper` (main only,
+# no approval), so it never waits for a reviewer. Account identifiers are
+# environment secrets, never variables: GitHub prints `with:` and `env:`
+# values and masks only secrets. Test output goes to a file, never the log,
+# and nothing is uploaded: it names cloud resources.
+# Repository variables CASSETTE_REFRESH_AWS, _GCP and _AZURE set to 'off'
+# leave that cloud out. Setup and use: docs/claude/cassette-refresh.md.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cassette-refresh
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    name: Provision
+    if: "github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    runs-on: ubuntu-latest
+    environment: cassette-refresh
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # AWS, GCP and Azure via OIDC
+    env:
+      REFRESH_RUN_ID: ${{ github.run_id }}
+      REFRESH_AWS: ${{ vars.CASSETTE_REFRESH_AWS != 'off' }}
+      REFRESH_GCP: ${{ vars.CASSETTE_REFRESH_GCP != 'off' }}
+      REFRESH_AZURE: ${{ vars.CASSETTE_REFRESH_AZURE != 'off' }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Refuse other refs
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/main) ;;
+            *)
+              echo "::error::Run the cassette refresh from main, not $GITHUB_REF."
+              exit 1
+              ;;
+          esac
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Audience sts.amazonaws.com (the action's default), never the
+      # SigComply Cloud audience (AGENTS.md invariant 6).
+      - name: Assume the AWS refresh role
+        if: env.REFRESH_AWS == 'true'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.CASSETTE_REFRESH_AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: sigcomply-cassette-refresh
+          mask-aws-account-id: true
+
+      - name: Authenticate to GCP
+        if: env.REFRESH_GCP == 'true'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ secrets.CASSETTE_REFRESH_GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.CASSETTE_REFRESH_GCP_SERVICE_ACCOUNT }}
+
+      - name: Log in to Azure
+        if: env.REFRESH_AZURE == 'true'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.CASSETTE_REFRESH_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.CASSETTE_REFRESH_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.CASSETTE_REFRESH_AZURE_SUBSCRIPTION_ID }}
+
+      # Start everything first, then wait: the slowest (EKS, Cloud SQL,
+      # GKE, Cosmos DB) then build side by side.
+      - name: Create the resources
+        env:
+          AWS_EKS_CLUSTER_ROLE_ARN: ${{ secrets.CASSETTE_REFRESH_AWS_EKS_CLUSTER_ROLE_ARN }}
+          GCP_PROJECT: ${{ secrets.CASSETTE_REFRESH_GCP_PROJECT_ID }}
+          GCP_NODE_SERVICE_ACCOUNT: ${{ secrets.CASSETTE_REFRESH_GCP_NODE_SERVICE_ACCOUNT }}
+        run: |
+          if [ "$REFRESH_AWS" = true ]; then scripts/refresh/provision-aws.sh create; fi
+          if [ "$REFRESH_GCP" = true ]; then scripts/refresh/provision-gcp.sh create; fi
+          if [ "$REFRESH_AZURE" = true ]; then scripts/refresh/provision-azure.sh create; fi
+
+      - name: Wait until they are ready
+        env:
+          GCP_PROJECT: ${{ secrets.CASSETTE_REFRESH_GCP_PROJECT_ID }}
+        run: |
+          if [ "$REFRESH_AWS" = true ]; then scripts/refresh/provision-aws.sh wait; fi
+          if [ "$REFRESH_GCP" = true ]; then scripts/refresh/provision-gcp.sh wait; fi
+          if [ "$REFRESH_AZURE" = true ]; then scripts/refresh/provision-azure.sh wait; fi
+
+  record:
+    name: Record
+    needs: provision
+    if: "!cancelled() && needs.provision.result == 'success' && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    runs-on: ubuntu-latest
+    environment: cassette-refresh
+    timeout-minutes: 20
+    permissions:
+      contents: write # push branch cassette-refresh/<run id>, after the redaction gate
+      id-token: write # read the cloud APIs the cassettes record
+    env:
+      REFRESH_AWS: ${{ vars.CASSETTE_REFRESH_AWS != 'off' }}
+      REFRESH_GCP: ${{ vars.CASSETTE_REFRESH_GCP != 'off' }}
+      REFRESH_AZURE: ${{ vars.CASSETTE_REFRESH_AZURE != 'off' }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Assume the AWS refresh role
+        if: env.REFRESH_AWS == 'true'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.CASSETTE_REFRESH_AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: sigcomply-cassette-refresh
+          mask-aws-account-id: true
+
+      - name: Authenticate to GCP
+        if: env.REFRESH_GCP == 'true'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ secrets.CASSETTE_REFRESH_GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.CASSETTE_REFRESH_GCP_SERVICE_ACCOUNT }}
+
+      - name: Log in to Azure
+        if: env.REFRESH_AZURE == 'true'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.CASSETTE_REFRESH_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.CASSETTE_REFRESH_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.CASSETTE_REFRESH_AZURE_SUBSCRIPTION_ID }}
+
+      # The recorders record once: an existing cassette would be replayed,
+      # so each is removed first. Each runs in an empty environment with
+      # only its own cloud's credentials. The output names cloud resources,
+      # so it goes to a file that is never printed or uploaded; only the
+      # test names and results reach the log.
+      - name: Record
+        env:
+          GCP_PROJECT: ${{ secrets.CASSETTE_REFRESH_GCP_PROJECT_ID }}
+          AZURE_SUBSCRIPTION: ${{ secrets.CASSETTE_REFRESH_AZURE_SUBSCRIPTION_ID }}
+        run: |
+          set -euo pipefail
+          base=(env -i PATH="$PATH" HOME="$HOME" GOPATH="$(go env GOPATH)" GOCACHE="$(go env GOCACHE)" GOMODCACHE="$(go env GOMODCACHE)")
+          log="$RUNNER_TEMP/record.log"
+          files="$RUNNER_TEMP/cassettes.txt"
+          : >"$files"
+          record() { # <package> <cassette> <test> <env...>
+            local pkg="$1" cassette="$2" test="$3"
+            shift 3
+            rm -f "$pkg/testdata/cassettes/$cassette.yaml"
+            echo "$pkg/testdata/cassettes/$cassette.yaml" >>"$files"
+            if ! "${base[@]}" "$@" go test -tags record -count=1 -run "^${test}\$" "./$pkg/" >>"$log" 2>&1; then
+              echo "::error::$test failed; its output is withheld (it can name cloud resources)"
+              grep -E '^(--- FAIL|FAIL|ok)' "$log" || true
+              exit 1
+            fi
+            echo "recorded $pkg"
+          }
+          if [ "$REFRESH_AWS" = true ]; then
+            aws_env=(AWS_TEST_RECORD=1 AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" AWS_SESSION_TOKEN="$AWS_SESSION_TOKEN" AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null)
+            record internal/sources/aws/ec2 instances TestRecordEC2 "${aws_env[@]}"
+            record internal/sources/aws/rds instances TestRecordRDS "${aws_env[@]}"
+            record internal/sources/aws/eks clusters TestRecordEKS "${aws_env[@]}"
+          fi
+          if [ "$REFRESH_GCP" = true ]; then
+            gcp_env=(GCP_TEST_PROJECT="$GCP_PROJECT" GOOGLE_APPLICATION_CREDENTIALS="$GOOGLE_APPLICATION_CREDENTIALS")
+            record internal/sources/gcp/compute instances TestRecordCompute "${gcp_env[@]}"
+            record internal/sources/gcp/sql instances TestRecordSQL "${gcp_env[@]}"
+            record internal/sources/gcp/gke clusters TestRecordGKE "${gcp_env[@]}"
+          fi
+          if [ "$REFRESH_AZURE" = true ]; then
+            az_env=(AZURE_TEST_SUBSCRIPTION="$AZURE_SUBSCRIPTION")
+            record internal/sources/azure/compute vms TestRecordCompute "${az_env[@]}"
+            record internal/sources/azure/aks clusters TestRecordAKS "${az_env[@]}"
+            record internal/sources/azure/sql databases TestRecordSQL "${az_env[@]}"
+            record internal/sources/azure/cosmos accounts TestRecordCosmos "${az_env[@]}"
+          fi
+
+      # Replace every identifier with the placeholders the committed
+      # cassettes use (docs/architecture/11-testing-strategy.md §4).
+      - name: Scrub the cassettes
+        env:
+          SCRUB_AWS_ACCOUNT_IDS: ${{ secrets.CASSETTE_REFRESH_AWS_ACCOUNT_ID }}
+          SCRUB_GCP_PROJECT_IDS: ${{ secrets.CASSETTE_REFRESH_GCP_PROJECT_ID }}
+          SCRUB_GCP_PROJECT_NUMBERS: ${{ secrets.CASSETTE_REFRESH_GCP_PROJECT_NUMBER }}
+          SCRUB_AZURE_SUBSCRIPTION_IDS: ${{ secrets.CASSETTE_REFRESH_AZURE_SUBSCRIPTION_ID }}
+          SCRUB_AZURE_TENANT_IDS: ${{ secrets.CASSETTE_REFRESH_AZURE_TENANT_ID }}
+          REFRESH_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # The run's name suffix (scripts/refresh/lib.sh refresh_suffix).
+          SCRUB_SUFFIXES="-$(printf '%s' "$REFRESH_RUN_ID" | sha256sum | cut -c1-8)"
+          export SCRUB_SUFFIXES
+          mapfile -t files <"$RUNNER_TEMP/cassettes.txt"
+          go run ./scripts/cassettescrub scrub "${files[@]}"
+
+      # Fail closed: nothing reaches the public branch unless every check
+      # passes and the cassettes are the only files that changed.
+      - name: Redaction gate
+        env:
+          SCRUB_AWS_ACCOUNT_IDS: ${{ secrets.CASSETTE_REFRESH_AWS_ACCOUNT_ID }}
+          SCRUB_GCP_PROJECT_IDS: ${{ secrets.CASSETTE_REFRESH_GCP_PROJECT_ID }}
+          SCRUB_GCP_PROJECT_NUMBERS: ${{ secrets.CASSETTE_REFRESH_GCP_PROJECT_NUMBER }}
+          SCRUB_AZURE_SUBSCRIPTION_IDS: ${{ secrets.CASSETTE_REFRESH_AZURE_SUBSCRIPTION_ID }}
+          SCRUB_AZURE_TENANT_IDS: ${{ secrets.CASSETTE_REFRESH_AZURE_TENANT_ID }}
+          REFRESH_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          SCRUB_SUFFIXES="-$(printf '%s' "$REFRESH_RUN_ID" | sha256sum | cut -c1-8)"
+          export SCRUB_SUFFIXES
+          mapfile -t files <"$RUNNER_TEMP/cassettes.txt"
+          go run ./scripts/cassettescrub check "${files[@]}"
+          scripts/check-fixtures.sh
+          unexpected="$(git status --porcelain | grep -vxFf <(sed 's/^/ M /' "$RUNNER_TEMP/cassettes.txt") || true)"
+          if [ -n "$unexpected" ]; then
+            echo "::error::files other than the recorded cassettes changed; nothing is pushed"
+            exit 1
+          fi
+
+      # The replay through the real SDK deserializers, as on every push.
+      - name: Conformance tests
+        run: |
+          set -euo pipefail
+          mapfile -t files <"$RUNNER_TEMP/cassettes.txt"
+          pkgs=()
+          for f in "${files[@]}"; do pkgs+=("./${f%/testdata/cassettes/*}/"); done
+          if ! go test -count=1 -run Conformance "${pkgs[@]}" >"$RUNNER_TEMP/conformance.log" 2>&1; then
+            echo "::error::the refreshed cassettes fail their conformance tests; output withheld"
+            grep -E '^(--- FAIL|FAIL|ok)' "$RUNNER_TEMP/conformance.log" || true
+            exit 1
+          fi
+          grep -E '^ok' "$RUNNER_TEMP/conformance.log"
+
+      - name: Push branch cassette-refresh/${{ github.run_id }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: cassette-refresh/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mapfile -t files <"$RUNNER_TEMP/cassettes.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add -- "${files[@]}"
+          git commit -q -m "test: refresh the cloud cassettes (cassette-refresh run $GITHUB_RUN_ID)"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push -q "https://github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+          echo "Pushed \`$BRANCH\`; merge it as described in docs/claude/cassette-refresh.md." >>"$GITHUB_STEP_SUMMARY"
+
+  teardown:
+    name: Teardown
+    needs: [provision, record]
+    # always(): also after a failure, a rejected approval or a cancel.
+    if: "always() && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    runs-on: ubuntu-latest
+    environment: cassette-sweeper
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write # the sweeper's AWS, GCP and Azure identities
+    env:
+      REFRESH_AWS: ${{ vars.CASSETTE_REFRESH_AWS != 'off' }}
+      REFRESH_GCP: ${{ vars.CASSETTE_REFRESH_GCP != 'off' }}
+      REFRESH_AZURE: ${{ vars.CASSETTE_REFRESH_AZURE != 'off' }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Each step runs always(), so a cancelled run is torn down too.
+      - name: Assume the AWS sweeper role
+        if: ${{ always() && env.REFRESH_AWS == 'true' }}
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.CASSETTE_SWEEPER_AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: sigcomply-cassette-teardown
+          mask-aws-account-id: true
+
+      - name: Tear down AWS
+        if: ${{ always() && env.REFRESH_AWS == 'true' }}
+        run: |
+          for attempt in 1 2 3; do
+            if scripts/refresh/sweep-aws.sh --run-id "$RUN_ID" --age 0 --force --wait-gone 900; then exit 0; fi
+            echo "::warning::AWS teardown attempt $attempt left resources"
+          done
+          exit 1
+
+      - name: Authenticate to GCP
+        if: ${{ always() && env.REFRESH_GCP == 'true' }}
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ secrets.CASSETTE_SWEEPER_GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.CASSETTE_SWEEPER_GCP_SERVICE_ACCOUNT }}
+
+      - name: Tear down GCP
+        if: ${{ always() && env.REFRESH_GCP == 'true' }}
+        env:
+          GCP_PROJECT: ${{ secrets.CASSETTE_SWEEPER_GCP_PROJECT_ID }}
+        run: |
+          for attempt in 1 2 3; do
+            if scripts/refresh/sweep-gcp.sh --run-id "$RUN_ID" --age 0 --force --wait-gone 900; then exit 0; fi
+            echo "::warning::GCP teardown attempt $attempt left resources"
+          done
+          exit 1
+
+      - name: Log in to Azure
+        if: ${{ always() && env.REFRESH_AZURE == 'true' }}
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.CASSETTE_SWEEPER_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.CASSETTE_SWEEPER_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.CASSETTE_SWEEPER_AZURE_SUBSCRIPTION_ID }}
+
+      - name: Tear down Azure
+        if: ${{ always() && env.REFRESH_AZURE == 'true' }}
+        run: |
+          for attempt in 1 2 3; do
+            if scripts/refresh/sweep-azure.sh --run-id "$RUN_ID" --age 0 --force --wait-gone 900; then exit 0; fi
+            echo "::warning::Azure teardown attempt $attempt left resources"
+          done
+          exit 1

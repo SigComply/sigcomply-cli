@@ -60,7 +60,9 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
   GitHub one gates. The GitHub one uses the AWS test account and the GitLab one the GCP test
   project, which the live tier also reads. They hold no per-policy expectations.
 - The CLI repo never provisions per run: CI creates no cloud resource except the vault files of
-  a live run, which the bucket's lifecycle rule expires. The E2E repos contain no Go unit tests
+  a live run, which the bucket's lifecycle rule expires. The one exception is the manually
+  dispatched cassette refresh ([cassette-refresh.md](../claude/cassette-refresh.md)), whose
+  resources live for one run and are torn down by it or by the hourly sweeper. The E2E repos contain no Go unit tests
   of mappers.
 
 ## 4. Conventions
@@ -113,7 +115,8 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
      same way unless `LIVE_E2E_REQUIRED=1`, which makes a missing variable fail.
    - `record`: committed recorders (`<service>_record_test.go`) for GCP and Azure ARM packages,
      using `gcptest.RecordLiveOptions` / `gcptest.RecordLiveClient` and
-     `azuretest.RecordLiveOptions`. Run with live credentials:
+     `azuretest.RecordLiveOptions`, and for AWS `ec2`, `rds` and `eks`, using
+     `awstest.RecordConfig` (gated by `AWS_TEST_RECORD=1`). Run with live credentials:
      `go test -tags record -run <Test> ./internal/sources/<provider>/<service>/`.
    - `cassette`: `internal/sources/aws/identitycenter/identitycenter_cassette_test.go` constructs
      a cassette that could not be recorded (no Identity Center tenant): real SDK-serialized
@@ -148,6 +151,17 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
   ([live-e2e.md](../claude/live-e2e.md)), with any posture a recording needs created by hand
   and removed afterwards. To see which packages have a recorder: `grep -rl 'go:build record'
   internal/sources`.
+- The cassettes of the expensive services (AWS `ec2`, `rds`, `eks`; GCP `compute`, `sql`, `gke`;
+  Azure `compute`, `aks`, `sql`, `cosmos`) are re-recorded about once a quarter by the manually
+  dispatched cassette refresh, which creates short-lived tagged resources, records, scrubs with
+  `scripts/cassettescrub` behind a fail-closed redaction gate, pushes a `cassette-refresh/<run id>`
+  branch and always tears down; an hourly sweeper deletes anything left
+  ([cassette-refresh.md](../claude/cassette-refresh.md)). Until its first run, the AWS `rds` and
+  `eks` cassettes stay hand-authored.
+- `scripts/cassettescrub scrub` also replaces what the recorder's hook misses: GCP project IDs
+  and numbers, Azure subscription, tenant and other GUIDs (with letters-only placeholders), public
+  IPv4 addresses (`203.0.113.x`), RDS and EKS endpoint hashes and the run's name suffix. Its
+  `check` mode fails on any of them without printing the value.
 - Some cassettes stay hand-authored because the posture cannot be produced cheaply: GCP `scc`
   and `directory`, Azure `defender` and `certs`, and the Entra MFA registration report
   (`reports/authenticationMethods/userRegistrationDetails`, in
@@ -239,4 +253,5 @@ The daily release-gate run on `latest` lives in the GitHub E2E repo, which is pr
 as a red run in that repo, not as an issue here.
 
 No tier provisions clusters, databases or VMs per run. Their list APIs are still called live and
-return empty; their non-empty mapping stays covered by L2 cassettes.
+return empty; their non-empty mapping stays covered by L2 cassettes, which the quarterly cassette
+refresh re-records ([cassette-refresh.md](../claude/cassette-refresh.md)).

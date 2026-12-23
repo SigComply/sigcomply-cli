@@ -169,8 +169,10 @@ Identity, on purpose) raw bodies, and run only on a developer machine. Never add
 to the `live-e2e` environment: the `saas` job runs every `Test*Live*` under `internal/`.
 
 Never create expensive resources (clusters, databases, VMs) in the fixture accounts to make a
-policy pass. Their non-empty mapping is covered by cassettes. A resource you do keep is named with
-the `sigcomply-e2e-` prefix.
+policy pass. Their non-empty mapping is covered by cassettes, which the quarterly cassette refresh
+re-records against short-lived resources it creates and deletes itself
+([cassette-refresh.md](cassette-refresh.md)). A resource you do keep is named with the
+`sigcomply-e2e-` prefix.
 
 ## Add a source or vendor to the live tier
 
