@@ -416,7 +416,7 @@ func azureResource(name, typ, rg, tags string) string {
 
 func azureRules() []stubRule {
 	old := tagMap("111", oldCreated, oldExpires)
-	return []stubRule{{pattern: "az resource list*", body: "[" + strings.Join([]string{
+	return []stubRule{{pattern: azResourceList, body: "[" + strings.Join([]string{
 		azureResource("old-nic", "Microsoft.Network/networkInterfaces", "sigcomply-e2e-refresh-eastus", old),
 		azureResource("old-vm", "Microsoft.Compute/virtualMachines", "sigcomply-e2e-refresh-eastus", old),
 		azureResource("young-aks", "Microsoft.ContainerService/managedClusters", "sigcomply-e2e-refresh-eastus", tagMap("111", youngCreated, youngExpires)),
@@ -473,12 +473,14 @@ func azDeleted(calls, id string) bool {
 // TestSweepAzure_SkipsIndexGhosts: the tag index can list a resource that
 // Azure already dropped. Teardown must count it as gone instead of waiting
 // for it until the job fails, and must still wait for a real resource.
+// azResourceList is the stub pattern for the sweeper's tagged-resource listing.
+const azResourceList = "az resource list*"
+
 func TestSweepAzure_SkipsIndexGhosts(t *testing.T) {
 	run := tagMap("333", oldCreated, oldExpires)
-	list := stubRule{pattern: "az resource list*", body: "[" + strings.Join([]string{
-		azureResource("ghost-pg", "Microsoft.DBforPostgreSQL/flexibleServers", "sigcomply-e2e-refresh-westus3", run),
-		azureResource("real-vm", "Microsoft.Compute/virtualMachines", "sigcomply-e2e-refresh-eastus", run),
-	}, ",") + "]"}
+	list := stubRule{pattern: azResourceList, body: "[" +
+		azureResource("ghost-pg", "Microsoft.DBforPostgreSQL/flexibleServers", "sigcomply-e2e-refresh-westus3", run) + "," +
+		azureResource("real-vm", "Microsoft.Compute/virtualMachines", "sigcomply-e2e-refresh-eastus", run) + "]"}
 	ghost := stubRule{pattern: "az resource show --ids */ghost-pg *", exit: 3,
 		stderr: "(ResourceNotFound) The Resource 'Microsoft.DBforPostgreSQL/flexibleServers/ghost-pg' was not found."}
 	env := []string{"SWEEP_POLL=0"}
@@ -498,7 +500,7 @@ func TestSweepAzure_SkipsIndexGhosts(t *testing.T) {
 		t.Errorf("the ghost is reported as left:\n%s", out)
 	}
 
-	s = newStubs(t, []stubRule{ghost, {pattern: "az resource list*", body: "[" +
+	s = newStubs(t, []stubRule{ghost, {pattern: azResourceList, body: "[" +
 		azureResource("ghost-pg", "Microsoft.DBforPostgreSQL/flexibleServers", "sigcomply-e2e-refresh-westus3", run) + "]"}})
 	code, out, _ = s.run(t, "sweep-azure.sh", env, "--run-id", "333", "--age", "0", argForce, "--wait-gone", "0")
 	if code != 0 || !strings.Contains(out, "nothing of run 333 is left") {
