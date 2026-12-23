@@ -17,6 +17,7 @@ const (
 	catIPv4       = "public IPv4 address"
 	catRDS        = "RDS endpoint hash"
 	catEKS        = "EKS identifier"
+	catOpaque     = "identifier inside an encoded token"
 )
 
 // violation is one line of one file with one category of leak.
@@ -78,6 +79,12 @@ func lineCategories(line string, deny []string) []string {
 	for _, sp := range findEKS(line) {
 		if line[sp[0]:sp[1]] != eksRepl {
 			cats = append(cats, catEKS)
+			break
+		}
+	}
+	for _, r := range opaqueRe.FindAllString(line, -1) {
+		if opaqueLeak(r, deny, maxOpaqueDepth) {
+			cats = append(cats, catOpaque)
 			break
 		}
 	}

@@ -38,6 +38,9 @@ type scrubber struct {
 	ips        map[ipv4]int
 	usedIPs    map[int]bool
 	nextIPHost int
+
+	deny   []string          // lowercase configured values
+	opaque map[string]string // decoded token -> placeholder
 }
 
 // newScrubber builds a scrubber for one file. raw is the file's current text:
@@ -54,6 +57,10 @@ func newScrubber(ids *identifiers, raw string) *scrubber {
 		ips:         map[ipv4]int{},
 		usedIPs:     map[int]bool{},
 		nextIPHost:  1,
+		opaque:      map[string]string{},
+	}
+	for _, d := range ids.denylist() {
+		s.deny = append(s.deny, strings.ToLower(d))
 	}
 	for _, g := range allocatedGUIDRe.FindAllString(raw, -1) {
 		s.usedGUIDs[strings.ToLower(g)] = true
@@ -79,7 +86,7 @@ func literals(values []string, repl string) []literal {
 // it, and the configured Azure IDs go before the generic GUID pass so they get
 // their fixed placeholders rather than an allocated one.
 func (s *scrubber) scrub(in string) (string, error) {
-	out := in
+	out := opaqueRe.ReplaceAllStringFunc(in, s.opaquePlaceholder)
 	for _, l := range s.suffixes {
 		out = l.re.ReplaceAllLiteralString(out, l.repl)
 	}
