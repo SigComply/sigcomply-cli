@@ -28,33 +28,44 @@ them unsuitable: `aws.config`, `aws.inspector`, `aws.identitycenter`, `gcp.scc`,
 - When a mapper starts reading a field the cassette lacks.
 
 It runs only when someone dispatches it. Ask the owner first: it creates billed resources and
-needs their approval twice.
+needs their approval.
 
 ## How it works
 
 `.github/workflows/cassette-refresh.yml`, `workflow_dispatch` from `main` only, no inputs, one run
 at a time:
 
-1. **provision** (environment `cassette-refresh`, 45 minutes): `scripts/refresh/provision-<cloud>.sh
-   create`, then `wait`. Every resource gets the tags (GCP: labels) `sigcomply-e2e=cassette-refresh`,
-   `sigcomply-e2e-run=<run id>`, `sigcomply-e2e-created` and `sigcomply-e2e-expires` (three hours
-   later). Names that must be globally unique carry a suffix derived from the run ID.
-2. **record** (environment `cassette-refresh`, 20 minutes): deletes each cassette, runs the
-   package's `-tags record` driver with only that cloud's credentials (`env -i`), scrubs the
-   cassettes with `scripts/cassettescrub scrub`, then runs the redaction gate:
-   `scripts/cassettescrub check` (the real IDs from the environment's secrets, GUIDs left in place,
-   public IPv4 addresses, RDS and EKS endpoint hashes), `scripts/check-fixtures.sh`, and a check
-   that no other file changed. Then it replays the conformance tests and pushes branch
-   `cassette-refresh/<run id>`. It never pushes `main`. Test output goes to a file that is never
-   printed or uploaded; the log shows only test names and results.
-3. **teardown** (environment `cassette-sweeper`, 60 minutes): runs even when an earlier job failed,
-   was rejected or was cancelled. For each cloud it runs `scripts/refresh/sweep-<cloud>.sh --run-id
-   <run id> --age 0 --force --wait-gone 900`, up to three times, and fails if anything of the run is
-   left.
+1. **clouds** lists the clouds that are switched on. The two other jobs run once per cloud, so one
+   cloud's failure does not cost the other's recording.
+2. **refresh** (environment `cassette-refresh`, 60 minutes, `scripts/refresh/provision-<cloud>.sh`):
+   - Compiles the recorders before anything is created. On Azure, `preflight` then checks that the
+     VM sizes are offered and that vCPU quota is left.
+   - `create`, then `wait`. Every resource gets the tags (GCP: labels)
+     `sigcomply-e2e=cassette-refresh`, `sigcomply-e2e-run=<run id>`, `sigcomply-e2e-created` and
+     `sigcomply-e2e-expires` (three hours later). Names that must be globally unique carry a suffix
+     derived from the run ID.
+   - Logs in to Azure again: the login's GitHub token lasts five minutes.
+   - Deletes each cassette and runs the package's `-tags record` driver with only that cloud's
+     credentials (`env -i`), up to three times. A driver that still fails keeps its old cassette, the
+     others go on, and the job fails at the end. The log shows only error codes, record counts and
+     test locations.
+   - Scrubs with `scripts/cassettescrub scrub`, then runs the redaction gate: `scripts/cassettescrub
+     check` (the real IDs from the environment's secrets, GUIDs left in place, public IPv4
+     addresses, RDS and EKS endpoint hashes, and any of these inside a base64 or deflated token),
+     `scripts/check-fixtures.sh`, and a check that no other file changed.
+   - Pushes branch `cassette-refresh/<run id>-<cloud>`, never `main`, then replays the conformance
+     tests. A cassette that breaks one is therefore on the branch, and the log shows why.
+3. **teardown** (environment `cassette-sweeper`, 60 minutes): runs even when `refresh` failed, was
+   rejected or was cancelled. It runs `scripts/refresh/sweep-<cloud>.sh --run-id <run id> --age 0
+   --force --wait-gone 900`, up to three times, and fails if anything of the run is left. While it
+   waits it deletes again every two minutes what refused at first. The EKS key and log group go only
+   after the cluster: a cluster that is shutting down creates its log group again, untagged.
 
-`.github/workflows/cassette-sweeper.yml` is the backstop. Every hour (minute 17) it deletes
-resources tagged `sigcomply-e2e=cassette-refresh` that are past their expiry or more than three
-hours old. A dispatch is a dry run unless `delete` is ticked. The sweepers select only on that
+`.github/workflows/cassette-sweeper.yml` is the backstop. When a refresh ends, however it
+ended, it deletes what is left of that run. On a schedule it deletes resources tagged
+`sigcomply-e2e=cassette-refresh` that are past their expiry or more than three hours old. The
+schedule says hourly, but GitHub delays and drops scheduled runs, often for hours, so treat it as
+the last resort. A dispatch is a dry run unless `delete` is ticked. The sweepers select only on that
 tag; Azure also only inside the `sigcomply-e2e-refresh-*` resource groups. Azure's tag index can
 keep listing a resource Azure already dropped; the Azure sweeper skips a resource that
 `az resource show` confirms is gone. `scripts/refresh_sweeper_test.go` runs the sweepers against
@@ -109,30 +120,33 @@ runbook; this list says what must exist.
    nothing is left").
 2. Dispatch: `gh workflow run cassette-refresh.yml --ref main`. Find the run ID with
    `gh run list --workflow cassette-refresh.yml --limit 1`.
-3. The owner approves `provision` in the run's page (Review deployments). Only the required
-   reviewer's account sees the approve button; a bot or other account does not.
-4. When `provision` is green, the owner approves `record` straight away. Never leave a run waiting
-   at this approval: the resources bill until the run ends. If no one can approve, cancel the run.
+3. The owner approves in the run's page (Review deployments). Both clouds wait on the same
+   environment; if one still waits after the first approval, approve it too. Only the required
+   reviewer's account sees the button; a bot or other account does not. Nothing is billed before
+   the approval, and nothing waits after it.
+4. If `refresh` is red for one cloud, the other cloud's branch is still good. Always dispatch a new
+   run rather than "Re-run jobs": a re-run repeats the run ID, and with it names that can stay
+   reserved after deletion.
 5. Watch with `gh run watch <run id>`. When it ends, check that `teardown` is green and its log
    ends in `== nothing of run <run id> is left ==` for each cloud that is on.
 
-Rejecting either approval still tears everything down.
+Rejecting the approval still runs the teardown.
 
 ## If it fails or must stop
 
 - To stop a run, cancel it: `gh run cancel <run id>`. Every teardown step runs on `always()`, so a
   normal cancel still tears down. Wait for `teardown` to finish.
-- If `provision` or `record` fails, teardown runs by itself. Read the failing step; the recorder's
+- If `refresh` fails, teardown runs by itself. Read the failing step; the recorder's
   output is withheld from the log because it names cloud resources, so reproduce a recorder
   failure locally if you need the detail.
 - If teardown fails, it already tried three times. Find what is left (next section). Dispatch the
   sweeper with `delete` ticked after the resources are three hours old, or delete them by hand,
-  or let the hourly sweeper take them.
+  or let the scheduled sweeper take them.
 - If teardown hangs and a normal cancel does not end the run, first check that nothing real is
   left in any cloud, then force-cancel:
   `gh api -X POST repos/{owner}/{repo}/actions/runs/<run id>/force-cancel`. A force-cancel skips
   teardown.
-- The hourly sweeper deletes anything tagged that is past its expiry. It is the backstop, not the
+- The scheduled sweeper deletes anything tagged that is past its expiry. It is the backstop, not the
   plan: check by hand after any failed run.
 
 ## Check that nothing is left
@@ -142,6 +156,8 @@ Run these with your own read access to the test accounts. Each must print nothin
 - All clouds: dispatch the sweeper as a dry run (step 1 above), or run a sweeper locally as a dry
   run for one run: `scripts/refresh/sweep-aws.sh --run-id <run id> --age 0` (without `--force` it
   deletes nothing). The GCP one needs `GCP_PROJECT` set.
+- AWS log groups: look for `/aws/eks/` in CloudWatch (us-east-1). A group EKS created by itself has
+  no tags, so no sweep lists it; the next refresh takes it over.
 - AWS: `aws resourcegroupstaggingapi get-resources --region us-east-1 --tag-filters
   Key=sigcomply-e2e,Values=cassette-refresh`. The tag index lags a deletion by some minutes; confirm
   any entry with its own describe call (`aws eks list-clusters`, `aws rds describe-db-instances`,
@@ -155,19 +171,19 @@ Run these with your own read access to the test accounts. Each must print nothin
 
 ## Merge the branch
 
-1. `git fetch origin cassette-refresh/<run id>` and read the diff against `main`. Each cassette
+1. For each cloud: `git fetch origin cassette-refresh/<run id>-<cloud>` and read the diff against `main`. Each cassette
    should change in values, not in which requests it holds. A request that appears or disappears
    means the mapper's calls changed. A response field that disappears is drift to triage as in
    [11-testing-strategy.md](../architecture/11-testing-strategy.md) §6. Check that no real
    identifier slipped through: account, subscription and tenant IDs, project IDs, public IPs and
    the run's name suffix must all be placeholders.
 2. Check out the cassettes on `main`
-   (`git checkout origin/cassette-refresh/<run id> -- <cassette paths>`), run `make test`,
+   (`git checkout origin/cassette-refresh/<run id>-<cloud> -- <cassette paths>`), run `make test`,
    `make test-contract` and `make check-fixtures`, and fix any test whose pinned values moved (for
    example a VM size).
 3. Commit with type `test`. The cassettes are test data only, so put the release skip marker in the
    commit message on purpose (see [development-workflow.md](development-workflow.md)). Push `main`,
-   then delete the branch: `git push origin --delete cassette-refresh/<run id>`.
+   then delete the branch: `git push origin --delete cassette-refresh/<run id>-<cloud>`.
 
 ## Known provider constraints
 
@@ -183,7 +199,8 @@ Read these before changing a size, a SKU or a region in `scripts/refresh/provisi
 2. **Azure PostgreSQL Burstable can be accepted and then dropped.** In some regions a Burstable
    flexible server create is accepted, then fails later with `SkuNotAvailable`, while
    `az postgres flexible-server list-skus` says the region supports it. Probe a region with one
-   tagged create before moving the server; the refresh uses `eastus2`.
+   tagged create before moving the server; the refresh uses `eastus2` and, if the Burstable size is
+   refused, tries General Purpose D2ds_v5 under another name.
 3. **Azure's tag index keeps ghosts.** A resource whose creation failed can stay in
    `az resource list --tag ...` after Azure dropped it, and deleting it answers "not found". The
    sweeper skips these (`TestSweepAzure_SkipsIndexGhosts`); when checking by hand, confirm each

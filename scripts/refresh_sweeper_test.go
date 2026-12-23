@@ -249,7 +249,7 @@ func TestSweepAWS_ForceDeletesOnlyTaggedAndOld(t *testing.T) {
 	}
 	for _, d := range []struct{ verb, id string }{
 		{"eks delete-cluster", "old-eks"}, {"rds modify-db-instance", idOldRDS}, {"rds delete-db-instance", idOldRDS},
-		{"ec2 terminate-instances", "i-old"}, {"kms schedule-key-deletion", "key-old"}, {"logs delete-log-group", "/aws/eks/old-eks/cluster"},
+		{"ec2 terminate-instances", "i-old"},
 		// Tagged and expired, with no run tag: empty fields must not shift
 		// the expiry into another column.
 		{"rds delete-db-instance", "norun-rds"},
@@ -265,9 +265,49 @@ func TestSweepAWS_ForceDeletesOnlyTaggedAndOld(t *testing.T) {
 			}
 		}
 	}
+	// The key and the log group wait for the cluster that uses them.
+	if deleted(calls, "schedule-key-deletion", "key-old") || deleted(calls, "delete-log-group", "/aws/eks/old-eks/cluster") {
+		t.Errorf("the EKS key or log group was deleted while its cluster was still going:\n%s", calls)
+	}
 	// Deletion protection comes off before the delete.
 	if i, j := strings.Index(calls, "modify-db-instance --db-instance-identifier old-rds"), strings.Index(calls, "delete-db-instance --db-instance-identifier old-rds"); i < 0 || j < i {
 		t.Errorf("modify-db-instance must precede delete-db-instance:\n%s", calls)
+	}
+}
+
+// Once no cluster is being deleted, the key and the log group go.
+func TestSweepAWS_KeyAndLogGroupGoAfterTheCluster(t *testing.T) {
+	rules := append([]stubRule{{pattern: "aws eks list-clusters*", body: `{"clusters":[]}`}}, awsRules()...)
+	s := newStubs(t, rules)
+	code, out, calls := s.run(t, "sweep-aws.sh", nil, argForce)
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if !deleted(calls, "schedule-key-deletion", "key-old") || !deleted(calls, "delete-log-group", "/aws/eks/old-eks/cluster") {
+		t.Errorf("the key or the log group stayed:\n%s", calls)
+	}
+}
+
+// A resource that refuses deletion at first (a database that is still being
+// created) is deleted again while the sweeper waits, and the log names the
+// error code but not the message, which can hold identifiers.
+func TestSweepAWS_WaitGoneRetriesARefusedDelete(t *testing.T) {
+	rules := append([]stubRule{{
+		pattern: "aws rds delete-db-instance*", exit: 254,
+		stderr: "An error occurred (InvalidDBInstanceState) for arn:aws:rds:us-east-1:000000000000:db:old-rds",
+	}}, awsRules()...)
+	s := newStubs(t, rules)
+	// The real clock: the wait has to see time pass.
+	code, out, calls := s.run(t, "sweep-aws.sh", []string{"SWEEP_NOW=", "SWEEP_POLL=1", "SWEEP_RETRY=1"},
+		"--run-id", "222", "--age", "0", argForce, "--wait-gone", "3")
+	if code == 0 {
+		t.Errorf("exit 0 though the database is still there:\n%s", out)
+	}
+	if n := strings.Count(calls, "delete-db-instance --db-instance-identifier old-rds"); n < 2 {
+		t.Errorf("a refused delete was tried %d time(s); want a retry:\n%s", n, calls)
+	}
+	if !strings.Contains(out, "(InvalidDBInstanceState)") || strings.Contains(out, "arn:aws") {
+		t.Errorf("the warning must hold the error code and no ARN:\n%s", out)
 	}
 }
 
@@ -573,6 +613,145 @@ func TestProvision_EveryCreateIsTagged(t *testing.T) {
 				t.Errorf("%d create calls; want %d (%v):\n%s", created, len(tc.creates), tc.creates, calls)
 			}
 		})
+	}
+}
+
+const (
+	azProvision  = "provision-azure.sh"
+	awsProvision = "provision-aws.sh"
+	runEnv       = "REFRESH_RUN_ID=4242"
+	eksRoleEnv   = "AWS_EKS_CLUSTER_ROLE_ARN=arn:aws:iam::000000000000:role/eks"
+	verbCreate   = "create"
+	verbWait     = "wait"
+)
+
+// One refusal does not hide what the other creations do.
+func TestProvisionAzure_CountsEveryRefusal(t *testing.T) {
+	s := newStubs(t, []stubRule{{pattern: "az aks create*", exit: 1}, {pattern: "az cosmosdb create*", exit: 1}})
+	code, out, calls := s.run(t, azProvision, []string{runEnv}, verbCreate)
+	if code == 0 || !strings.Contains(out, "2 Azure creation(s) failed") {
+		t.Errorf("exit %d; want a failure that counts both:\n%s", code, out)
+	}
+	for _, want := range []string{"az vm create", "az sql db create", "az postgres flexible-server create"} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("no %q after the AKS refusal:\n%s", want, calls)
+		}
+	}
+	// Azure's default prefix holds part of the subscription ID.
+	if !strings.Contains(calls, "--dns-name-prefix sigcomply-e2e-aks") {
+		t.Errorf("the AKS cluster has no explicit DNS prefix:\n%s", calls)
+	}
+}
+
+// Azure can refuse the Burstable size in any region; the second server has
+// another name, and the refused one is removed so only one is recorded.
+func TestProvisionAzure_PostgresFallsBack(t *testing.T) {
+	s := newStubs(t, []stubRule{{pattern: "az postgres flexible-server create*Burstable*", exit: 1}})
+	code, out, calls := s.run(t, azProvision, []string{runEnv}, verbCreate)
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	del := strings.Index(calls, "az postgres flexible-server delete")
+	second := strings.Index(calls, "-n sigcomply-e2e-pg2-")
+	if del < 0 || second < del || !strings.Contains(calls, "--tier GeneralPurpose") {
+		t.Errorf("want the refused server deleted, then a General Purpose one:\n%s", calls)
+	}
+	s = newStubs(t, []stubRule{{pattern: "az postgres flexible-server create*", exit: 1}})
+	if code, out, _ := s.run(t, azProvision, []string{runEnv}, verbCreate); code == 0 {
+		t.Errorf("exit 0 though both PostgreSQL sizes were refused:\n%s", out)
+	}
+}
+
+func azSKU(name, family, restrictions string) string {
+	return fmt.Sprintf(`[{"name":%q,"family":%q,"restrictions":%s,"capabilities":[{"name":"vCPUs","value":"2"}]}]`, name, family, restrictions)
+}
+
+func TestProvisionAzure_Preflight(t *testing.T) {
+	const (
+		vmSKU     = "az vm list-skus*Standard_D2als_v7*"
+		aksSKU    = "az vm list-skus*Standard_D2as_v4*"
+		vmFamily  = "standardDalsv7Family"
+		aksFamily = "standardDASv4Family"
+		offered   = "[]"
+		refused   = `[{"type":"Location","reasonCode":"NotAvailableForSubscription"}]`
+	)
+	usage := func(vm, aks int) stubRule {
+		return stubRule{pattern: "az vm list-usage*", body: fmt.Sprintf(
+			`[{"name":{"value":"StandardDalsv7Family"},"currentValue":"0","limit":"%d"},{"name":{"value":"standardDASv4Family"},"currentValue":0,"limit":%d}]`, vm, aks)}
+	}
+	cases := []struct {
+		name  string
+		rules []stubRule
+		fails bool
+		want  string
+	}{
+		{"all fine", []stubRule{usage(10, 10), {pattern: vmSKU, body: azSKU("Standard_D2als_v7", vmFamily, offered)}, {pattern: aksSKU, body: azSKU("Standard_D2as_v4", aksFamily, offered)}}, false, "quota left"},
+		{"no quota", []stubRule{usage(10, 0), {pattern: vmSKU, body: azSKU("Standard_D2als_v7", vmFamily, offered)}, {pattern: aksSKU, body: azSKU("Standard_D2as_v4", aksFamily, offered)}}, true, "Standard_D2as_v4 needs 2 vCPUs"},
+		{"size not offered", []stubRule{usage(10, 10), {pattern: vmSKU, body: azSKU("Standard_D2als_v7", vmFamily, refused)}, {pattern: aksSKU, body: azSKU("Standard_D2as_v4", aksFamily, offered)}}, true, "Standard_D2als_v7 is not offered"},
+		{"AKS decides for its own size", []stubRule{usage(10, 10), {pattern: vmSKU, body: azSKU("Standard_D2als_v7", vmFamily, offered)}, {pattern: aksSKU, body: azSKU("Standard_D2as_v4", aksFamily, refused)}}, false, "AKS may still take it"},
+		{"a broken lookup only warns", []stubRule{usage(10, 10), {pattern: "az vm list-skus*", exit: 1}}, false, "could not look up"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newStubs(t, tc.rules)
+			code, out, calls := s.run(t, azProvision, []string{runEnv}, "preflight")
+			if (code != 0) != tc.fails || !strings.Contains(out, tc.want) {
+				t.Errorf("exit %d, want failure %v and %q:\n%s", code, tc.fails, tc.want, out)
+			}
+			if strings.Contains(calls, " create ") {
+				t.Errorf("the preflight created something:\n%s", calls)
+			}
+		})
+	}
+}
+
+// A wait that ends without the resource being ready must fail: recording an
+// unfinished cluster wastes the run.
+func TestProvision_WaitFailsUnlessReady(t *testing.T) {
+	cases := []struct {
+		name, script string
+		rules        []stubRule
+		ok           bool
+		want         string
+	}{
+		{"azure ready", azProvision, []stubRule{{pattern: "az * show*", body: "Succeeded\n"}}, true, "AKS sigcomply-e2e-aks: Succeeded"},
+		{"azure canceled", azProvision, []stubRule{{pattern: "az aks show*", body: "Canceled\n"}, {pattern: "az vm show*", body: "Succeeded\n"}}, false, "Canceled"},
+		{"aws ready", awsProvision, []stubRule{{pattern: "aws rds describe*", body: "available\n"}, {pattern: "aws eks describe*", body: "ACTIVE\n"}}, true, "ACTIVE"},
+		{"rds stuck", awsProvision, []stubRule{{pattern: "aws rds describe*", body: "insufficient-capacity\n"}}, false, "insufficient-capacity"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			code, out, _ := newStubs(t, tc.rules).run(t, tc.script, []string{runEnv}, verbWait)
+			if (code == 0) != tc.ok || !strings.Contains(out, tc.want) {
+				t.Errorf("exit %d, want ok=%v and %q:\n%s", code, tc.ok, tc.want, out)
+			}
+		})
+	}
+}
+
+// An untagged log group a former cluster left behind is taken over.
+func TestProvisionAWS_TakesOverALeftoverLogGroup(t *testing.T) {
+	base := []stubRule{
+		{pattern: "aws ec2 describe-subnets*", body: "subnet-a\tsubnet-b\n"},
+		{pattern: "aws kms create-key*", body: "arn:aws:kms:us-east-1:000000000000:key/k\n"},
+		{pattern: "aws ssm get-parameter*", body: "ami-1\n"},
+	}
+	exists := stubRule{pattern: "aws logs create-log-group*", exit: 254, stderr: "An error occurred (ResourceAlreadyExistsException) when calling CreateLogGroup"}
+	code, out, calls := newStubs(t, append(base, exists)).run(t, awsProvision, []string{runEnv, eksRoleEnv}, verbCreate)
+	if code != 0 || !strings.Contains(calls, "aws eks create-cluster") {
+		t.Fatalf("exit %d:\n%s\n%s", code, out, calls)
+	}
+	if !strings.Contains(calls, "logs tag-resource") || !strings.Contains(calls, "arn:aws:logs:us-east-1:000000000000:log-group:/aws/eks/sigcomply-e2e-eks/cluster") {
+		t.Errorf("the leftover log group was not tagged:\n%s", calls)
+	}
+	if strings.Contains(out, "arn:aws") {
+		t.Errorf("the log shows an ARN:\n%s", out)
+	}
+
+	denied := stubRule{pattern: "aws logs create-log-group*", exit: 254, stderr: "An error occurred (AccessDeniedException) for arn:aws:x"}
+	code, out, _ = newStubs(t, append(base, denied)).run(t, awsProvision, []string{runEnv, eksRoleEnv}, verbCreate)
+	if code == 0 || !strings.Contains(out, "AccessDeniedException") || strings.Contains(out, "arn:aws") {
+		t.Errorf("exit %d; want a failure with the code and no ARN:\n%s", code, out)
 	}
 }
 

@@ -73,8 +73,9 @@ func TestOpaque_ScrubKeepsBodyAndURLEqual(t *testing.T) {
 	esc := url.QueryEscape(tok)
 	lower := strings.NewReplacer("%2F", "%2f", "%2B", "%2b", "%3D", "%3d").Replace(esc)
 	s := newScrubber(emptyIDs(), "")
-	var got []string
-	for _, in := range []string{tok, esc, lower} {
+	spellings := []string{tok, esc, lower}
+	got := make([]string, 0, len(spellings))
+	for _, in := range spellings {
 		out, err := s.scrub("t=" + in)
 		if err != nil {
 			t.Fatal(err)

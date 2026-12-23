@@ -1,12 +1,15 @@
 name: Cassette sweeper
 
-# Backstop for cassette-refresh.yml: every hour, deletes cloud resources
+# Backstop for cassette-refresh.yml: deletes cloud resources
 # tagged sigcomply-e2e=cassette-refresh that are past their
 # sigcomply-e2e-expires time or more than three hours old, in case a
 # refresh's teardown could not run. Nothing else is ever touched
 # (scripts/refresh/sweep-*.sh, pinned by scripts/refresh_sweeper_test.go).
 #
-#   schedule           hourly, deletes
+#   workflow_run       when a cassette refresh ends, however it ended:
+#                      deletes what its teardown left of that run
+#   schedule           hourly, deletes. GitHub delays and drops scheduled
+#                      runs, often for hours, so this is the last resort
 #   workflow_dispatch  a dry run unless `delete` is ticked
 #
 # Jobs run in the `cassette-sweeper` environment (main only, no approval),
@@ -16,6 +19,10 @@ name: Cassette sweeper
 # activity. Setup: docs/claude/cassette-refresh.md.
 
 on:
+  workflow_run:
+    workflows: [Cassette refresh]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
@@ -63,9 +70,13 @@ jobs:
 
       - name: Sweep
         env:
-          DELETE: ${{ github.event_name == 'schedule' || inputs.delete }}
+          DELETE: ${{ github.event_name != 'workflow_dispatch' || inputs.delete }}
+          ENDED_RUN: ${{ github.event.workflow_run.id }}
         run: |
-          if [ "$DELETE" = true ]; then scripts/refresh/sweep-aws.sh --force; else scripts/refresh/sweep-aws.sh; fi
+          args=()
+          if [ "$DELETE" = true ]; then args+=(--force); fi
+          if [ -n "$ENDED_RUN" ]; then args+=(--run-id "$ENDED_RUN" --age 0 --wait-gone 900); fi
+          scripts/refresh/sweep-aws.sh "${args[@]}"
 
   gcp:
     name: Sweep GCP
@@ -96,9 +107,13 @@ jobs:
       - name: Sweep
         env:
           GCP_PROJECT: ${{ secrets.CASSETTE_SWEEPER_GCP_PROJECT_ID }}
-          DELETE: ${{ github.event_name == 'schedule' || inputs.delete }}
+          DELETE: ${{ github.event_name != 'workflow_dispatch' || inputs.delete }}
+          ENDED_RUN: ${{ github.event.workflow_run.id }}
         run: |
-          if [ "$DELETE" = true ]; then scripts/refresh/sweep-gcp.sh --force; else scripts/refresh/sweep-gcp.sh; fi
+          args=()
+          if [ "$DELETE" = true ]; then args+=(--force); fi
+          if [ -n "$ENDED_RUN" ]; then args+=(--run-id "$ENDED_RUN" --age 0 --wait-gone 900); fi
+          scripts/refresh/sweep-gcp.sh "${args[@]}"
 
   azure:
     name: Sweep Azure
@@ -129,6 +144,10 @@ jobs:
 
       - name: Sweep
         env:
-          DELETE: ${{ github.event_name == 'schedule' || inputs.delete }}
+          DELETE: ${{ github.event_name != 'workflow_dispatch' || inputs.delete }}
+          ENDED_RUN: ${{ github.event.workflow_run.id }}
         run: |
-          if [ "$DELETE" = true ]; then scripts/refresh/sweep-azure.sh --force; else scripts/refresh/sweep-azure.sh; fi
+          args=()
+          if [ "$DELETE" = true ]; then args+=(--force); fi
+          if [ -n "$ENDED_RUN" ]; then args+=(--run-id "$ENDED_RUN" --age 0 --wait-gone 900); fi
+          scripts/refresh/sweep-azure.sh "${args[@]}"

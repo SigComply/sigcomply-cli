@@ -26,8 +26,30 @@ EC2_NAME="sigcomply-e2e-ec2"
 RDS_ID="sigcomply-e2e-rds"
 EKS_NAME="sigcomply-e2e-eks"
 EKS_LOG_GROUP="/aws/eks/${EKS_NAME}/cluster"
-# EKS does not run its control plane in us-east-1e.
+# EKS refuses some us-east-1 zones; it accepts these two.
 EKS_ZONES="us-east-1a,us-east-1b"
+
+# create_log_group <account's KMS key ARN> <tags>: EKS can leave its log group
+# behind untagged; take that one over, so the sweeper sees it again.
+create_log_group() {
+  local key_arn="$1" tags_kv="$2" err part account try
+  if ! err="$(aws logs create-log-group --region "$REGION" --log-group-name "$EKS_LOG_GROUP" --tags "$tags_kv" 2>&1)"; then
+    grep -q ResourceAlreadyExistsException <<<"$err" ||
+      die "creating the EKS log group failed ($(error_codes <<<"$err"))"
+    echo "the EKS log group exists already; tagging it"
+    IFS=: read -r _ part _ _ account _ <<<"$key_arn"
+    aws logs tag-resource --region "$REGION" --tags "$tags_kv" \
+      --resource-arn "arn:${part}:logs:${REGION}:${account}:log-group:${EKS_LOG_GROUP}"
+  fi
+  # The role may change only tagged groups, and a new tag takes a moment.
+  for try in 1 2 3 4 5 6; do
+    if err="$(aws logs put-retention-policy --region "$REGION" --log-group-name "$EKS_LOG_GROUP" --retention-in-days 1 2>&1)"; then
+      return 0
+    fi
+    [ "$try" = 6 ] || sleep "${WAIT_POLL:-20}"
+  done
+  die "setting the log group's retention failed ($(error_codes <<<"$err"))"
+}
 
 create() {
   [ -n "${AWS_EKS_CLUSTER_ROLE_ARN:-}" ] || die "set AWS_EKS_CLUSTER_ROLE_ARN"
@@ -53,8 +75,7 @@ create() {
   echo "creating the KMS key and log group for EKS"
   key_arn="$(aws kms create-key --region "$REGION" --description "sigcomply-e2e cassette refresh" \
     --tags "${tags_kms[@]}" --query KeyMetadata.Arn --output text)"
-  aws logs create-log-group --region "$REGION" --log-group-name "$EKS_LOG_GROUP" --tags "$tags_kv"
-  aws logs put-retention-policy --region "$REGION" --log-group-name "$EKS_LOG_GROUP" --retention-in-days 1
+  create_log_group "$key_arn" "$tags_kv"
   echo "creating EKS cluster $EKS_NAME"
   aws eks create-cluster --region "$REGION" --name "$EKS_NAME" \
     --role-arn "$AWS_EKS_CLUSTER_ROLE_ARN" \
@@ -92,7 +113,10 @@ wait_ready() {
   aws ec2 wait instance-running --region "$REGION" \
     --filters "Name=tag:${REFRESH_RUN_TAG},Values=${REFRESH_RUN_ID}"
   echo "waiting for RDS"
-  aws rds wait db-instance-available --region "$REGION" --db-instance-identifier "$RDS_ID"
+  WAIT_FAIL_STATES="failed deleting incompatible-network incompatible-parameters incompatible-restore incompatible-create insufficient-capacity inaccessible-encryption-credentials" \
+    wait_for "RDS $RDS_ID" 1800 available \
+    aws rds describe-db-instances --region "$REGION" --db-instance-identifier "$RDS_ID" \
+    --query 'DBInstances[0].DBInstanceStatus' --output text
   echo "waiting for EKS"
   WAIT_FAIL_STATES="FAILED DELETING" wait_for "EKS $EKS_NAME" 1800 ACTIVE \
     aws eks describe-cluster --region "$REGION" --name "$EKS_NAME" --query cluster.status --output text

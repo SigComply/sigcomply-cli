@@ -107,3 +107,6 @@ __debug_bin
 # Internal architectural backlog — competitive analysis and paid-tier
 # strategy. This repo is public: never commit it.
 issues_to_fix.md
+
+# google-github-actions/auth writes its credentials file into the workspace
+gha-creds-*.json

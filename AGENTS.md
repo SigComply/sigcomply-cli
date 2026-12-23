@@ -110,7 +110,7 @@ Agent-internal (read when):
 - `docs/architecture/11-testing-strategy.md`: choosing a test layer.
 - `docs/claude/live-e2e.md`: the live E2E tier (release gate, and an opt-in nightly drift run,
   against real accounts), its variables and fixture accounts, and triage.
-- `docs/claude/cassette-refresh.md`: the quarterly cassette refresh and its hourly sweeper
+- `docs/claude/cassette-refresh.md`: the quarterly cassette refresh and its sweeper
   (short-lived cloud resources, scrubbing, teardown, merging the branch).
 - `SECURITY.md`: signing, the vault, the threat model (owner).
 - `CONTRIBUTING.md`, `.github/pull_request_template.md`: human contribution rules.

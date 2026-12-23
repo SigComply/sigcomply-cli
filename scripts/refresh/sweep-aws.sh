@@ -12,7 +12,7 @@ set -euo pipefail
 
 REGION="${AWS_REGION:-us-east-1}"
 # shellcheck disable=SC2034 # read by sweep_pass in lib.sh
-SWEEP_GONE='NotFound|ResourceNotFoundException|is pending deletion|KMSInvalidStateException|already being deleted|InvalidDBInstanceState'
+SWEEP_GONE='NotFound|ResourceNotFoundException|is pending deletion|KMSInvalidStateException|already being deleted'
 
 # jq: one record (lib.sh, sweep_list) from an object whose .tags is a key/value map.
 TSV_JQ='select(.tags[$k] == $v)
@@ -84,6 +84,8 @@ sweep_delete() {
   local kind="$1" id="$2" extra="$3"
   case "$kind" in
     eks)
+      # shellcheck disable=SC2034 # cleared by sweep_pass in lib.sh
+      SWEEP_BLOCKED=1
       [ "$extra" = DELETING ] && return 0
       aws eks delete-cluster --name "$id" --region "$REGION"
       ;;
@@ -100,9 +102,14 @@ sweep_delete() {
       aws ec2 terminate-instances --instance-ids "$id" --region "$REGION"
       ;;
     kms)
+      # The cluster's secrets are encrypted with it.
+      [ -z "$SWEEP_BLOCKED" ] || return "$SWEEP_LATER"
       aws kms schedule-key-deletion --key-id "$id" --pending-window-in-days 7 --region "$REGION"
       ;;
     logs)
+      # A cluster that is still shutting down creates its log group again,
+      # without the refresh tags, where no sweep would find it.
+      [ -z "$SWEEP_BLOCKED" ] || return "$SWEEP_LATER"
       aws logs delete-log-group --log-group-name "$id" --region "$REGION"
       ;;
     *) return 1 ;;

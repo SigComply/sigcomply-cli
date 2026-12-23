@@ -71,16 +71,27 @@ random_password() {
   printf '%sAa1-' "$(openssl rand -hex 16)"
 }
 
+# error_codes: the vendor error codes in a CLI's error text on stdin, comma
+# separated. The log is public and the full text can name an account, a
+# subscription or an identity, so only these fixed shapes are printed.
+error_codes() {
+  { grep -oE '\([A-Za-z_]+\)|Code: [A-Za-z_]+|AADSTS[0-9]+' || true; } |
+    sed -E 's/^\(|\)$|^Code: //g' | sort -u | paste -sd, -
+}
+
 # wait_for <description> <timeout seconds> <wanted state> <command...>:
 # runs the command (which prints a state) until it prints the wanted state.
-# A state in WAIT_FAIL_STATES (space separated) fails at once.
+# A state in WAIT_FAIL_STATES (space separated) fails at once. A timeout
+# names the last error code, so a denied call does not look like a slow one.
 wait_for() {
-  local desc="$1" timeout="$2" want="$3" state deadline
+  local desc="$1" timeout="$2" want="$3" state deadline err codes
   shift 3
+  err="$(mktemp)"
   deadline=$(($(now) + timeout))
   while :; do
-    state="$("$@" 2>/dev/null || true)"
+    state="$("$@" 2>"$err" || true)"
     if [ "$state" = "$want" ]; then
+      rm -f "$err"
       echo "$desc: $state"
       return 0
     fi
@@ -88,7 +99,8 @@ wait_for() {
       *" $state "*) die "$desc: $state" ;;
     esac
     if [ "$(now)" -ge "$deadline" ]; then
-      die "$desc: still '${state:-unknown}' after ${timeout}s"
+      codes="$(error_codes <"$err")"
+      die "$desc: still '${state:-unknown}' after ${timeout}s${codes:+ (last error: $codes)}"
     fi
     sleep "${WAIT_POLL:-20}"
   done
@@ -103,7 +115,10 @@ wait_for() {
 #                 kind  id  run  created  expires  extra  label
 #                 (label is what the log shows: never an ARN or a resource
 #                 ID that holds an account, project or subscription ID)
-#   sweep_delete  <kind> <id> <extra>: deletes one resource
+#   sweep_delete  <kind> <id> <extra>: deletes one resource. Returns
+#                 SWEEP_LATER when it must wait for another one to go first
+#                 (sweep_pass clears SWEEP_BLOCKED before each pass, for the
+#                 script to note that)
 #   SWEEP_GONE    an ERE matching the CLI's "already gone" errors
 # and then calls sweep_main "$@".
 
@@ -162,10 +177,13 @@ sweep_main() {
   fi
 
   local mode="dry run" rc=0
+  # With --wait-gone the wait retries what the first pass could not delete,
+  # so its verdict is the one that counts.
   [ "$SWEEP_FORCE" = 1 ] && mode="deleting"
   echo "== cassette-refresh sweep: ${mode}, run ${SWEEP_RUN_ID:-any}, age >= ${SWEEP_AGE}s =="
   sweep_pass || rc=1
   if [ -n "$SWEEP_WAIT" ]; then
+    rc=0
     sweep_wait_gone "$SWEEP_WAIT" || rc=1
   fi
   return "$rc"
@@ -206,8 +224,11 @@ sweep_listing() {
   rm -f "$out"
 }
 
+SWEEP_LATER=75
+
 sweep_pass() {
-  local listing kind id run created expires extra label why err failed=0 n=0
+  local listing kind id run created expires extra label why err code codes failed=0 later=0 n=0
+  SWEEP_BLOCKED=""
   listing="$(sweep_listing)" || return 1
   err="$(mktemp)"
   while IFS=$'\x1f' read -r kind id run created expires extra label; do
@@ -223,27 +244,38 @@ sweep_pass() {
       continue
     fi
     echo "  delete  $kind $label"
-    if ! sweep_delete "$kind" "$id" "$extra" >/dev/null 2>"$err"; then
+    code=0
+    sweep_delete "$kind" "$id" "$extra" >/dev/null 2>"$err" || code=$?
+    if [ "$code" = "$SWEEP_LATER" ]; then
+      echo "    later: something that uses it is still being deleted"
+      n=$((n - 1))
+      later=$((later + 1))
+    elif [ "$code" != 0 ]; then
       if grep -Eq "$SWEEP_GONE" "$err"; then
         echo "    already gone"
       else
-        echo "::warning::deleting $kind $label failed"
+        codes="$(error_codes <"$err")"
+        echo "::warning::deleting $kind $label failed${codes:+ ($codes)}"
         failed=$((failed + 1))
       fi
     fi
   done <<<"$listing"
   rm -f "$err"
   if [ "$SWEEP_FORCE" = 1 ]; then
-    echo "== ${n} resource(s) deleted, ${failed} failed =="
+    echo "== ${n} resource(s) deleted, ${failed} failed, ${later} left for later =="
   else
     echo "== ${n} resource(s) would be deleted (dry run; pass --force) =="
   fi
   [ "$failed" = 0 ]
 }
 
+# sweep_wait_gone <timeout>: waits until nothing of the run is listed. With
+# --force it deletes again every SWEEP_RETRY seconds: a resource can refuse
+# deletion while it is still being created, and some wait for another to go.
 sweep_wait_gone() {
-  local timeout="$1" deadline left
+  local timeout="$1" deadline left retry_at
   deadline=$(($(now) + timeout))
+  retry_at=$(($(now) + ${SWEEP_RETRY:-120}))
   while :; do
     left="$(sweep_listing | awk -F '\037' -v run="$SWEEP_RUN_ID" '$3 == run { print $1 " " ($7 != "" ? $7 : $2) }')" || return 1
     if [ -z "$left" ]; then
@@ -256,5 +288,9 @@ sweep_wait_gone() {
       return 1
     fi
     sleep "${SWEEP_POLL:-30}"
+    if [ "$SWEEP_FORCE" = 1 ] && [ "$(now)" -ge "$retry_at" ]; then
+      sweep_pass || true
+      retry_at=$(($(now) + ${SWEEP_RETRY:-120}))
+    fi
   done
 }

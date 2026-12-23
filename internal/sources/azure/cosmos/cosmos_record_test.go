@@ -35,8 +35,10 @@ func TestRecordCosmos(t *testing.T) {
 	if err != nil {
 		t.Fatalf("collect (recording): %v", err)
 	}
-	if len(recs) == 0 {
-		t.Fatal("collected 0 records — seed a Cosmos DB account before recording")
+	// The conformance test pins this count, so a listing that lags or a stray
+	// resource fails here, where the recording can be retried.
+	if len(recs) != 1 {
+		t.Fatalf("collected %d nosql_table record(s); want exactly 1 (provision one Cosmos DB account, and no other, before recording)", len(recs))
 	}
 	t.Logf("recorded %d nosql_table record(s)", len(recs))
 }

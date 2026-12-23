@@ -62,7 +62,7 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
 - The CLI repo never provisions per run: CI creates no cloud resource except the vault files of
   a live run, which the bucket's lifecycle rule expires. The one exception is the manually
   dispatched cassette refresh ([cassette-refresh.md](../claude/cassette-refresh.md)), whose
-  resources live for one run and are torn down by it or by the hourly sweeper. The E2E repos contain no Go unit tests
+  resources live for one run and are torn down by it or by the sweeper. The E2E repos contain no Go unit tests
   of mappers.
 
 ## 4. Conventions
@@ -154,13 +154,14 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
 - The cassettes of the expensive services (AWS `ec2`, `rds`, `eks`; GCP `compute`, `sql`, `gke`;
   Azure `compute`, `aks`, `sql`, `cosmos`) are re-recorded about once a quarter by the manually
   dispatched cassette refresh, which creates short-lived tagged resources, records, scrubs with
-  `scripts/cassettescrub` behind a fail-closed redaction gate, pushes a `cassette-refresh/<run id>`
-  branch and always tears down; an hourly sweeper deletes anything left
+  `scripts/cassettescrub` behind a fail-closed redaction gate, pushes one
+  `cassette-refresh/<run id>-<cloud>` branch per cloud and always tears down; a sweeper deletes anything left
   ([cassette-refresh.md](../claude/cassette-refresh.md)). Until its first run, the AWS `rds` and
   `eks` cassettes stay hand-authored.
 - `scripts/cassettescrub scrub` also replaces what the recorder's hook misses: GCP project IDs
   and numbers, Azure subscription, tenant and other GUIDs (with letters-only placeholders), public
-  IPv4 addresses (`203.0.113.x`), RDS and EKS endpoint hashes and the run's name suffix. Its
+  IPv4 addresses (`203.0.113.x`), RDS and EKS endpoint hashes, the run's name suffix, and encoded
+  tokens that hold any of these (an Azure `$skiptoken` holds the subscription ID). Its
   `check` mode fails on any of them without printing the value.
 - Some cassettes stay hand-authored because the posture cannot be produced cheaply: GCP `scc`
   and `directory`, Azure `defender` and `certs`, and the Entra MFA registration report
@@ -252,7 +253,7 @@ cross-repo view of the tiers is in the `cross-repo-testing` skill.
 | T2 post-deploy smoke | after the dashboard or the Evidence SPA deploys | the deployed site answers. The SPA smoke also opens every form link the latest CLI prints in a failed `check`. A SigComply Cloud production deploy also dispatches the GitHub E2E gate on `latest`. Owned by those repos | $0 |
 | T3 release gates | every CLI release candidate; each gate runs when its repository variable is `on` | `LIVE_E2E`: the live E2E tier (`live-e2e.yml`) runs the prerelease against the AWS, GCP, Azure and SaaS fixture accounts and reads the vault back from real storage. Azure or SaaS can be switched off (`LIVE_E2E_AZURE`, `LIVE_E2E_SAAS` set to `off`), and Entra alone within SaaS (`LIVE_E2E_ENTRA`); promote then warns that the release was not live-tested there. `RELEASE_GATE`: `release-gate.yml` in the GitHub E2E repo runs the prerelease through the workflow `init-ci` generates, with an S3 vault and four AWS sources in the AWS test account the live tier shares, reads a manual PDF from the same bucket, checks the form links `check` prints, verifies the vault with the CLI and the SPA's verifier, submits counts to SigComply Cloud and reads them and the run's provenance back. The release becomes latest only if every gate that is on passes | cents per run, about $1 a month (release candidates only); SaaS accounts are free tiers |
 | T4 scheduled | daily, weekly, nightly by opt-in | the release gate on `latest` daily (skipped when the same release already passed on the same harness commit in the last 24 hours), the GitLab E2E pipeline daily, L3 weekly; the live E2E tier on `latest` nightly only when `LIVE_E2E_NIGHTLY` is `on` (off by default, since each run costs money in the cloud accounts) | well under $1 a month (the daily GitHub gate's AWS calls); the opt-in live nightly adds cents per run |
-| Cassette refresh | by hand, about once a quarter, with two owner approvals | `cassette-refresh.yml` creates short-lived tagged resources in the AWS, GCP and Azure test accounts (each can be switched off), re-records the L2 cassettes of the expensive services, pushes them to a branch for review and always tears down; the hourly `cassette-sweeper.yml` deletes anything left ([cassette-refresh.md](../claude/cassette-refresh.md)) | about $1 to $2 a run |
+| Cassette refresh | by hand, about once a quarter, with the owner's approval | `cassette-refresh.yml` creates short-lived tagged resources in the AWS, GCP and Azure test accounts (each can be switched off), re-records the L2 cassettes of the expensive services, pushes them to a branch per cloud for review and always tears down; `cassette-sweeper.yml` deletes anything left ([cassette-refresh.md](../claude/cassette-refresh.md)) | about $1 to $2 a run |
 
 The daily release-gate run on `latest` lives in the GitHub E2E repo, which is private. A failure shows
 as a red run in that repo, not as an issue here.
