@@ -801,6 +801,10 @@ func TestCassetteSweeper_DispatchIsADryRun(t *testing.T) {
 	}
 	sweeps := 0
 	for id, j := range cassetteWorkflows(t)[sweeperWorkflow].Jobs {
+		// A fork's pull request can start a workflow named like the refresh.
+		if !strings.Contains(j.If, "(github.event_name != 'workflow_run' || github.event.workflow_run.event == 'workflow_dispatch') &&") {
+			t.Errorf("%s: job %q follows a refresh that nobody dispatched", sweeperWorkflow, id)
+		}
 		for _, s := range j.Steps {
 			if !strings.Contains(s.Run, "scripts/refresh/sweep-") {
 				continue

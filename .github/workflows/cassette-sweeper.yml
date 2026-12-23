@@ -18,7 +18,11 @@ name: Cassette sweeper
 # cloud. GitHub pauses a schedule after 60 days without repository
 # activity. Setup: docs/claude/cassette-refresh.md.
 
-on:
+# zizmor flags every use of workflow_run. It is safe here: the jobs check out
+# and run main only, take nothing from the ended run but its numeric ID, delete
+# only resources tagged with that ID, and ignore a run that nobody dispatched
+# (a fork's pull request can start a workflow of the same name).
+on: # zizmor: ignore[dangerous-triggers]
   workflow_run:
     workflows: [Cassette refresh]
     types: [completed]
@@ -42,7 +46,7 @@ concurrency:
 jobs:
   aws:
     name: Sweep AWS
-    if: "vars.CASSETTE_REFRESH_AWS != 'off' && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    if: "vars.CASSETTE_REFRESH_AWS != 'off' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'workflow_dispatch') && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
     runs-on: ubuntu-latest
     environment: cassette-sweeper
     timeout-minutes: 30
@@ -80,7 +84,7 @@ jobs:
 
   gcp:
     name: Sweep GCP
-    if: "vars.CASSETTE_REFRESH_GCP != 'off' && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    if: "vars.CASSETTE_REFRESH_GCP != 'off' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'workflow_dispatch') && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
     runs-on: ubuntu-latest
     environment: cassette-sweeper
     timeout-minutes: 30
@@ -117,7 +121,7 @@ jobs:
 
   azure:
     name: Sweep Azure
-    if: "vars.CASSETTE_REFRESH_AZURE != 'off' && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    if: "vars.CASSETTE_REFRESH_AZURE != 'off' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'workflow_dispatch') && github.ref == 'refs/heads/main' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
     runs-on: ubuntu-latest
     environment: cassette-sweeper
     timeout-minutes: 30
