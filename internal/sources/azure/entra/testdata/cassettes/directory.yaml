@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 121
-        body: '{"value":[{"id":"u-alice","isAdmin":true,"isMfaRegistered":true},{"id":"u-bob","isAdmin":false,"isMfaRegistered":false}]}'
+        content_length: 178
+        body: '{"value":[{"id":"u-alice","isAdmin":true,"isMfaRegistered":true},{"id":"u-bob","isAdmin":false,"isMfaRegistered":false},{"id":"u-guest","isAdmin":false,"isMfaRegistered":false}]}'
         headers:
             Content-Length:
-                - "121"
+                - "178"
             Content-Type:
                 - application/json
             Date:
@@ -40,7 +40,7 @@ interactions:
         host: 127.0.0.1:56632
         form:
             $select:
-                - id,userPrincipalName,mail,displayName,accountEnabled,signInActivity
+                - id,userPrincipalName,mail,displayName,accountEnabled,userType,signInActivity
             $top:
                 - "500"
         headers:
@@ -48,17 +48,17 @@ interactions:
                 - application/json
             Authorization:
                 - REDACTED
-        url: https://graph.microsoft.com/v1.0/users?$select=id,userPrincipalName,mail,displayName,accountEnabled,signInActivity&$top=500
+        url: https://graph.microsoft.com/v1.0/users?$select=id,userPrincipalName,mail,displayName,accountEnabled,userType,signInActivity&$top=500
         method: GET
       response:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 396
-        body: '{"value":[{"id":"u-alice","userPrincipalName":"alice@example.com","mail":"alice@example.com","displayName":"Alice Admin","accountEnabled":true,"signInActivity":{"lastSignInDateTime":"2026-06-20T10:00:00Z"}},{"id":"u-bob","userPrincipalName":"bob@example.com","mail":"bob@example.com","displayName":"Bob User","accountEnabled":true,"signInActivity":{"lastSignInDateTime":"2026-06-15T10:00:00Z"}}]}'
+        content_length: 671
+        body: '{"value":[{"id":"u-alice","userPrincipalName":"alice@example.com","mail":"alice@example.com","displayName":"Alice Admin","accountEnabled":true,"signInActivity":{"lastSignInDateTime":"2026-06-20T10:00:00Z"},"userType":"Member"},{"id":"u-bob","userPrincipalName":"bob@example.com","mail":"bob@example.com","displayName":"Bob User","accountEnabled":true,"signInActivity":{"lastSignInDateTime":"2026-06-15T10:00:00Z"},"userType":"Member"},{"id":"u-guest","userPrincipalName":"guest_example.org#EXT#@example.com","mail":"guest@example.org","displayName":"Guest Partner","accountEnabled":true,"userType":"Guest","signInActivity":{"lastSignInDateTime":"2026-06-10T10:00:00Z"}}]}'
         headers:
             Content-Length:
-                - "396"
+                - "671"
             Content-Type:
                 - application/json
             Date:

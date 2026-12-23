@@ -150,7 +150,10 @@ Rules:
    cannot observe is not.
 5. **Optional fields** (`email`, `is_external`, `is_service_account`, `mfa_factor_count`,
    `last_login_at`) may be omitted. A policy that reads them must `is_set`-guard them, in the
-   condition or the filter.
+   condition or the filter. When a policy's answer depends on the field, guard it in the filter
+   (`soc2.cc6.3.no_external_admins` filters on `is_set(is_external)`), so an estate where no
+   source sets it reads as a vacuous pass rather than a silent one. `is_external` is set by
+   `github`, `azure.entra` (Guest or `#EXT#`) and `gcp.directory` (always `false`).
 
 Known limits:
 

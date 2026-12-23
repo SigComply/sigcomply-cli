@@ -11,7 +11,8 @@
 //     own per-user computed flags isMfaRegistered (→ mfa_enabled) and isAdmin
 //     (→ is_admin). One report covers both, so no directoryRoles traversal.
 //   - GET /users — accountEnabled (→ is_active), mail (→ email), displayName,
-//     and signInActivity.lastSignInDateTime (→ last_login_at).
+//     userType plus the #EXT# UPN marker (→ is_external), and
+//     signInActivity.lastSignInDateTime (→ last_login_at).
 //
 // Raw REST (net/http) rather than github.com/microsoftgraph/msgraph-sdk-go:
 // the Kiota-generated SDK adds minutes to build/test/lint and a large
@@ -126,7 +127,8 @@ type User struct {
 	IsActive    bool
 	IsAdmin     bool
 	MFAEnabled  bool
-	LastLoginAt time.Time // zero when never signed in / unavailable without P1/P2
+	UserType    string    // "Member" or "Guest"; empty when Graph returns none
+	LastLoginAt time.Time // zero when never signed in
 }
 
 // RosterUser is one /users entry as the roster_entry mapping reads it. Mail
@@ -297,6 +299,7 @@ type userPayload struct {
 	MFAEnabled  bool       `json:"mfa_enabled"`
 	IsAdmin     bool       `json:"is_admin"`
 	IsActive    bool       `json:"is_active"`
+	IsExternal  *bool      `json:"is_external,omitempty"`
 	LastLoginAt *time.Time `json:"last_login_at,omitempty"`
 }
 
@@ -357,6 +360,20 @@ func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.Evid
 // license-gated too: on a tenant without P1/P2 it fails, it does not just
 // omit the field. A user who never signed in has no lastSignInDateTime, and
 // only then is last_login_at omitted.
+// isExternal maps Graph's userType to directory_user.is_external. A B2B
+// user can be converted to userType Member and still be an external
+// account; its UPN keeps the #EXT# marker, so that wins over userType. With
+// no userType and no marker the field is omitted: the external-admin policy
+// then leaves the user out instead of counting it as a member.
+func isExternal(u *User) *bool {
+	userType := strings.TrimSpace(u.UserType)
+	ext := strings.Contains(strings.ToUpper(u.UPN), "#EXT#") || strings.EqualFold(userType, "Guest")
+	if !ext && !strings.EqualFold(userType, "Member") {
+		return nil
+	}
+	return &ext
+}
+
 func (p *Plugin) collectUsers(ctx context.Context) ([]core.EvidenceRecord, error) {
 	users, err := p.api.ListUsers(ctx)
 	if err != nil {
@@ -377,6 +394,7 @@ func (p *Plugin) collectUsers(ctx context.Context) ([]core.EvidenceRecord, error
 			MFAEnabled:  u.MFAEnabled,
 			IsAdmin:     u.IsAdmin,
 			IsActive:    u.IsActive,
+			IsExternal:  isExternal(&u),
 		}
 		if !u.LastLoginAt.IsZero() {
 			t := u.LastLoginAt
@@ -633,6 +651,7 @@ type graphUser struct {
 	Mail              *string         `json:"mail"`
 	DisplayName       string          `json:"displayName"`
 	AccountEnabled    bool            `json:"accountEnabled"`
+	UserType          string          `json:"userType"`
 	SignInActivity    *signInActivity `json:"signInActivity"`
 }
 
@@ -807,12 +826,13 @@ func (r *realGraph) ListUsers(ctx context.Context) ([]User, error) {
 
 	// 2. Users, joined to the report on object id.
 	var out []User
-	err = graphList(ctx, r, token, r.base+"/users?$select=id,userPrincipalName,mail,displayName,accountEnabled,signInActivity&$top=500", func(u *graphUser) {
+	err = graphList(ctx, r, token, r.base+"/users?$select=id,userPrincipalName,mail,displayName,accountEnabled,userType,signInActivity&$top=500", func(u *graphUser) {
 		usr := User{
 			ID:          u.ID,
 			UPN:         u.UserPrincipalName,
 			DisplayName: u.DisplayName,
 			IsActive:    u.AccountEnabled,
+			UserType:    u.UserType,
 		}
 		if u.Mail != nil {
 			usr.Email = strings.TrimSpace(*u.Mail)

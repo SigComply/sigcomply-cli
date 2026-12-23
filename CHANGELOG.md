@@ -52,6 +52,13 @@ this file lists the changes a user notices.
 - The config `sigcomply init` writes lists only the AWS sources that a policy of the chosen
   framework reads. `aws.lambda` (no framework reads it) and, for ISO 27001, `aws.iam_access_key`,
   `aws.backup` and `aws.security_alert` only drew an `unbound-source` warning.
+- `soc2.cc6.3.no_external_admins` judges only identities whose source says whether they are
+  external. When no source says so, the policy reports a pass that examined nothing (vacuous)
+  instead of a plain pass. `azure.entra` now reports guests and B2B accounts as external, and
+  `gcp.directory` reports every Workspace user as a member. Okta, GitLab, Active Directory and
+  the AWS sources still don't say, so their users are not checked by this policy.
+- The `gcp.cloud_identity` entries in earlier releases said six password policies; there are
+  seven (five SOC 2, two ISO 27001).
 - `azure.certs` reads the expiry of App Service certificates. The certificates list API
   (2025-05-01) leaves out `expirationDate`, so every App Service certificate had an empty
   `not_after`, failed the `tls_certificate` schema, and both TLS policies were `error`. A listed

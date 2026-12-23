@@ -61,7 +61,10 @@ func exposurePolicies() []core.Policy {
 			accepts: directoryUserTypes,
 			desc:    "No external identity (outside collaborator, guest) holds administrator access.",
 			rem:     "Remove admin rights from external identities, or bring the person into the organization.",
-			clause:  none(allOf(isSet("payload.is_external"), leaf("payload.is_external", "eq", true), isSet("payload.is_admin"), leaf("payload.is_admin", "eq", true)), "external user {{.payload.display_name}} has administrator access"),
+			// Only identities whose source tells membership are judged, so an
+			// estate where no source sets is_external is a vacuous pass, not
+			// a silent one.
+			clause: noneWhere(isSet("payload.is_external"), allOf(leaf("payload.is_external", "eq", true), isSet("payload.is_admin"), leaf("payload.is_admin", "eq", true)), "external user {{.payload.display_name}} has administrator access"),
 		}.policy(),
 		autoPolicy{
 			// CIS GitHub 1.2.2 (only admins create public repositories).

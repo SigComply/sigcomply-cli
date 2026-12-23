@@ -187,6 +187,10 @@ locally. All `gcp.*` sources share one identity per run.
 - `gcp.directory` requests the scope `https://www.googleapis.com/auth/admin.directory.user.readonly`.
   Without a Workspace admin context the API returns 403 and the source fails. With a service
   account that is not in the domain, set `customer_id` explicitly.
+- `gcp.directory` reports every user as a member of the organization (`is_external` is
+  `false`): the Directory API lists only the domain's own accounts. People outside the domain
+  reach Workspace through sharing, which the source does not read, so
+  `soc2.cc6.3.no_external_admins` never fails on Workspace users.
 - `gcp.cloud_identity` requests `https://www.googleapis.com/auth/cloud-identity.policies.readonly`.
   For domain-wide delegation, allow-list that exact scope string for the service account's client
   ID; a broader scope fails with `unauthorized_client`. If you delegate both Workspace sources,
@@ -297,6 +301,9 @@ Assign roles on the subscription.
   and set `has_exclusions`. Report-only policies, policies narrowed by app, client type, risk,
   platform, location or device, and per-user MFA do not count. With security defaults off and no
   P1/P2 license the Conditional Access read fails, so the two-factor policies get status `error`.
+- `azure.entra` `directory_user` reports a user as external when its user type is Guest or its
+  user principal name contains `#EXT#` (a B2B account), and as a member otherwise. A user without
+  a user type is left out of `soc2.cc6.3.no_external_admins`.
 - `azure.certs` reads App Service certificates and certificate orders. It does not read Key
   Vault certificates.
 - If ARM does not report a server's public network access flag, `azure.sql` reads the server as

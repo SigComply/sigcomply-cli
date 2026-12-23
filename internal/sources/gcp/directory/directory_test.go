@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -116,6 +117,14 @@ func TestCollect_HappyPath_SortsByID_AndMapsFields(t *testing.T) {
 	wantZoe := userPayload{ID: "200", DisplayName: "Zoe Zane", Email: "zoe@acme.com", MFAEnabled: true, IsAdmin: false, IsActive: true}
 	if got := decodePayload(t, &records[1]); !reflect.DeepEqual(got, wantZoe) {
 		t.Errorf("zoe payload = %+v; want %+v", got, wantZoe)
+	}
+	// A Workspace directory lists only member accounts, so every record
+	// says so explicitly instead of leaving the external-admin policy
+	// nothing to judge.
+	for i := range records {
+		if !strings.Contains(string(records[i].Payload), `"is_external":false`) {
+			t.Errorf("record %s payload lacks is_external=false: %s", records[i].ID, records[i].Payload)
+		}
 	}
 }
 

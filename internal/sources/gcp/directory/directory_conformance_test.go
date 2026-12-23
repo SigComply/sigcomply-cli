@@ -38,7 +38,7 @@ func TestGCPDirectoryConformance(t *testing.T) {
 		OptionalFields: []string{
 			"directory_user.username", // primaryEmail is the only login
 			"directory_user.mfa_factor_count", "directory_user.is_service_account",
-			"directory_user.is_external", "directory_user.last_login_at", "directory_user.created_at",
+			"directory_user.last_login_at", "directory_user.created_at",
 		},
 	})
 	if len(recs) != 3 {

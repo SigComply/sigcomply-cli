@@ -284,7 +284,7 @@ func newGraphFixture(t *testing.T) *httptest.Server {
 			writeJSON(t, w, map[string]any{
 				"@odata.nextLink": srv.URL + "/users?page=2",
 				graphKeyValue: []map[string]any{
-					{"id": userIDAdele, graphKeyUPN: emailAdele, graphKeyMail: emailAdele, graphKeyDisplayName: displayNameAdele, graphKeyAccountEnabled: true,
+					{"id": userIDAdele, graphKeyUPN: emailAdele, graphKeyMail: emailAdele, graphKeyDisplayName: displayNameAdele, graphKeyAccountEnabled: true, graphKeyUserType: userTypeMember,
 						"signInActivity": map[string]any{"lastSignInDateTime": "2026-05-01T09:30:00Z"}},
 					{"id": userIDBob, graphKeyUPN: emailBob, graphKeyMail: emailBob, graphKeyDisplayName: "Bob", graphKeyAccountEnabled: true},
 				},
@@ -323,6 +323,9 @@ func TestRealGraph_ListUsers_MergesAndPaginates(t *testing.T) {
 	for i := range want {
 		got := byID[want[i].ID]
 		assertEntraUser(t, &got, &want[i])
+	}
+	if got := byID[userIDAdele].UserType; got != userTypeMember {
+		t.Errorf("Adele userType = %q, want Member (the users read must select userType)", got)
 	}
 }
 
@@ -509,3 +512,40 @@ func TestResolveTenant_LookupFailureDoesNotFallBackToTheDeclaredValue(t *testing
 		t.Errorf("error %q leaks the declared value as if it were observed", err)
 	}
 }
+
+// is_external comes from Graph's userType, and a B2B user Graph lists as a
+// Member still carries #EXT# in its UPN. A user with no userType is
+// omitted, never reported as a member: the external-admin policy must not
+// judge what Graph did not say.
+func TestCollect_IsExternalFromUserType(t *testing.T) {
+	t.Parallel()
+	api := &fakeAPI{users: []User{
+		{ID: "u-guest", UPN: upnGuestExt, UserType: userTypeGuest, IsActive: true},
+		{ID: "u-ext-member", UPN: upnGuestExt, UserType: userTypeMember, IsActive: true},
+		{ID: "u-member", UPN: emailAdele, UserType: userTypeMember, IsActive: true},
+		{ID: "u-unknown", UPN: emailBob, IsActive: true},
+	}}
+	p := New(Options{API: api, Now: fixedNow})
+	records, err := p.Collect(context.Background(), acceptDirectoryUser())
+	if err != nil {
+		t.Fatalf("Collect: %v", err)
+	}
+	want := map[string]*bool{"u-guest": ptrBool(true), "u-ext-member": ptrBool(true), "u-member": ptrBool(false), "u-unknown": nil}
+	for _, r := range records {
+		var got struct {
+			IsExternal *bool `json:"is_external"`
+		}
+		if err := json.Unmarshal(r.Payload, &got); err != nil {
+			t.Fatal(err)
+		}
+		w := want[r.ID]
+		switch {
+		case w == nil && got.IsExternal != nil:
+			t.Errorf("%s: is_external = %v, want omitted", r.ID, *got.IsExternal)
+		case w != nil && (got.IsExternal == nil || *got.IsExternal != *w):
+			t.Errorf("%s: is_external = %v, want %v", r.ID, got.IsExternal, *w)
+		}
+	}
+}
+
+func ptrBool(b bool) *bool { return &b }

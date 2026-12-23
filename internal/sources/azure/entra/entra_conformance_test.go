@@ -18,7 +18,7 @@ import (
 // so the cassette is hand-authored (httptest-record) rather than recorded live,
 // per "Entra's P2-gated surfaces are the one L4a exception" in
 // docs/architecture/11-testing-strategy.md. Joins the report rows with /users:
-// one admin with MFA + one standard user without.
+// one admin with MFA, one standard user without, and one guest (is_external).
 func TestAzureEntraConformance(t *testing.T) {
 	newPlugin := func() core.SourcePlugin { return newCassettePlugin(t) }
 	recs := sourcetest.RunConformance(t, &sourcetest.Options{
@@ -26,10 +26,10 @@ func TestAzureEntraConformance(t *testing.T) {
 		EvidenceTypes:  sourcetest.BuiltinEvidenceTypes(t),
 		OptionalFields: conformanceOptionalUserFields,
 	})
-	if len(recs) != 2 {
-		t.Fatalf("directory_user records = %d, want 2", len(recs))
+	if len(recs) != 3 {
+		t.Fatalf("directory_user records = %d, want 3", len(recs))
 	}
-	var admins, mfa int
+	var admins, mfa, external int
 	for _, r := range recs {
 		var p userPayload
 		if err := json.Unmarshal(r.Payload, &p); err != nil {
@@ -41,9 +41,12 @@ func TestAzureEntraConformance(t *testing.T) {
 		if p.MFAEnabled {
 			mfa++
 		}
+		if p.IsExternal != nil && *p.IsExternal {
+			external++
+		}
 	}
-	if admins != 1 || mfa != 1 {
-		t.Errorf("admins=%d mfa=%d, want 1/1", admins, mfa)
+	if admins != 1 || mfa != 1 || external != 1 {
+		t.Errorf("admins=%d mfa=%d external=%d, want 1/1/1", admins, mfa, external)
 	}
 }
 
@@ -52,7 +55,7 @@ func TestAzureEntraConformance(t *testing.T) {
 var conformanceOptionalUserFields = []string{
 	"directory_user.username", // UPN doubles as email
 	"directory_user.mfa_factor_count", "directory_user.is_service_account",
-	"directory_user.is_external", "directory_user.created_at",
+	"directory_user.created_at",
 }
 
 // cassetteTenant is the tenant the cassette's /organization response

@@ -144,6 +144,10 @@ type userPayload struct {
 	MFAEnabled  bool   `json:"mfa_enabled"`
 	IsAdmin     bool   `json:"is_admin"`
 	IsActive    bool   `json:"is_active"`
+	// IsExternal is always false: the Directory API lists only the
+	// domain's own user accounts. People outside the domain reach
+	// Workspace through sharing, not as directory users.
+	IsExternal bool `json:"is_external"`
 }
 
 // Collect lists the customer's users once and emits, per accepted type,
