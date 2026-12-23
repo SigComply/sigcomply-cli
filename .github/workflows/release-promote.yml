@@ -136,6 +136,7 @@ jobs:
     # on the path passes them on (scripts/release_workflows_test.go
     # TestLiveE2E_SecretsReachTheLiveTier). The only repository secret is
     # E2E_GATE_TOKEN; the rest stay in the protected live-e2e environment.
+    # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit -- the live-e2e environment secrets must reach the called live tier (TestLiveE2E_SecretsReachTheLiveTier)
     secrets: inherit # zizmor: ignore[secrets-inherit]
     permissions:
       contents: read
