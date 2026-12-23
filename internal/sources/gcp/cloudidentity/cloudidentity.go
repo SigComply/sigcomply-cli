@@ -1,7 +1,7 @@
 // Package cloudidentity implements the gcp.cloud_identity source plugin:
 // it reads the Google Workspace / Cloud Identity password policies
 // through the Cloud Identity Policy API and emits password_policy.v2
-// records, so the six password controls (SOC 2 CC6.1 ×4, ISO 27001 8.5
+// records, so the seven password controls (SOC 2 CC6.1 ×5, ISO 27001 8.5
 // ×2) evaluate automatically on a Google-backed estate instead of
 // skipping.
 //
@@ -195,7 +195,7 @@ func (*Plugin) Init(context.Context, map[string]any) error { return nil }
 // rather than from an administrator's decision. Reporting absence instead
 // would be MORE misleading in effect, not less — every consuming clause
 // guards its reads with is_set, so a never-configured tenant would
-// produce six vacuous passes and this collector would fail to close the
+// produce seven vacuous passes and this collector would fail to close the
 // exact gap it was written to close.
 //
 // not_configurable is absent by construction: every attribute here IS

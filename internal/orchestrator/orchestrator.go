@@ -407,7 +407,7 @@ func stampNextDue(results []core.PolicyResult, plan *planner.RunPlan, startedAt 
 // type in any version" said nothing until renderSkipExplanations printed
 // after the run. That asymmetry matters because a skipped policy leaves
 // the compliance-score denominator (aggregator: total-skipped-na), so an
-// estate whose provider cannot answer six password controls submits a
+// estate whose provider cannot answer seven password controls submits a
 // HIGHER score than one that answers and fails them. The operator has to
 // learn that before the numbers are believed, not after.
 //

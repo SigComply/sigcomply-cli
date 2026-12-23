@@ -228,7 +228,7 @@ func TestPasswordPolicyV2_UnionAndRequiredFieldsEnforced(t *testing.T) {
 }
 
 // v1 stays registered and unchanged: a project-local plugin may still emit
-// it, and the six password policies accept both versions so that such a
+// it, and the seven password policies accept both versions so that such a
 // plugin keeps binding. Deleting v1 would make those records unbindable
 // and the policies would skip in silence.
 func TestPasswordPolicyV1_StillRegisteredAndUnchanged(t *testing.T) {

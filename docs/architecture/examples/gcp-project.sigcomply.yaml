@@ -169,7 +169,7 @@ policies:
       evidence: [gcp.scc]
     cadence: hourly
 
-  # The six password_* controls used to be declared `na` here, because the
+  # The seven password_* controls used to be declared `na` here, because the
   # Admin SDK exposes no password-policy object and the only honest option
   # was a manual export. That is no longer true: the Cloud Identity POLICY
   # API (GA 2025-02-20) reads the real settings, and gcp.cloud_identity
