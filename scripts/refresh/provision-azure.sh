@@ -7,7 +7,7 @@
 #   VM          Linux, no public IP, platform-encrypted disk, NIC and disk
 #               deleted with it. Size: AZURE_VM_SIZE, default the size the
 #               conformance test pins
-#   AKS         free tier, one Standard_B2s node, RBAC on (default)
+#   AKS         free tier, one Standard_B2als_v2 node, RBAC on (default)
 #   SQL         logical server without public network access, one Basic
 #               database (westus3)
 #   PostgreSQL  flexible server, Burstable B1ms, no public access (westus3)
@@ -48,7 +48,7 @@ create() {
 
   echo "starting AKS cluster $AKS_NAME and VM $VM_NAME"
   az aks create -g "$RG_EASTUS" -n "$AKS_NAME" --tier free --node-count 1 \
-    --node-vm-size Standard_B2s --generate-ssh-keys --tags "${TAGS[@]}" --no-wait -o none
+    --node-vm-size Standard_B2als_v2 --generate-ssh-keys --tags "${TAGS[@]}" --no-wait -o none
   az vm create -g "$RG_EASTUS" -n "$VM_NAME" --image Ubuntu2204 --size "$VM_SIZE" \
     --public-ip-address "" --nsg "" --admin-username e2eadmin --generate-ssh-keys \
     --os-disk-delete-option Delete --nic-delete-option Delete --storage-sku StandardSSD_LRS \
