@@ -192,26 +192,27 @@ func TestInit_GitignoreHint(t *testing.T) {
 	}
 }
 
-// typesReadByPolicies is every evidence type some shipped policy accepts,
-// over all in-tree frameworks.
-func typesReadByPolicies(t *testing.T) map[string]bool {
+// typesReadByPolicies is every evidence type some policy of the framework
+// accepts.
+func typesReadByPolicies(t *testing.T, fwID string) map[string]bool {
 	t.Helper()
+	fw, ok := frameworks.Lookup(fwID)
+	if !ok {
+		t.Fatalf("framework %s is not registered", fwID)
+	}
+	set := registry.NewSet()
+	if err := evidencetypes.Register(set); err != nil {
+		t.Fatalf("register evidence types: %v", err)
+	}
+	if err := fw.Register(set); err != nil {
+		t.Fatalf("register framework %s: %v", fwID, err)
+	}
 	read := map[string]bool{}
-	for _, fwID := range frameworks.IDs() {
-		fw, _ := frameworks.Lookup(fwID)
-		set := registry.NewSet()
-		if err := evidencetypes.Register(set); err != nil {
-			t.Fatalf("register evidence types: %v", err)
-		}
-		if err := fw.Register(set); err != nil {
-			t.Fatalf("register framework %s: %v", fwID, err)
-		}
-		policies := set.Policies.All()
-		for i := range policies {
-			for _, slot := range policies[i].Slots {
-				for _, et := range slot.Accepts {
-					read[et] = true
-				}
+	policies := set.Policies.All()
+	for i := range policies {
+		for _, slot := range policies[i].Slots {
+			for _, et := range slot.Accepts {
+				read[et] = true
 			}
 		}
 	}
@@ -220,17 +221,20 @@ func typesReadByPolicies(t *testing.T) map[string]bool {
 
 // Enabling every AWS service must be a matter of uncommenting lines: the
 // scaffold names every registered aws.* source, active or commented, that
-// some shipped policy reads. It names no other: a source nothing reads
-// only earns the customer an `unbound-source` warning.
-func TestStarterConfig_ListsEveryAWSSourceAPolicyReads(t *testing.T) {
+// a policy of its framework reads. It names no other: a source nothing
+// reads only earns the customer an `unbound-source` warning.
+func TestStarterConfig_ListsTheAWSSourcesItsFrameworkReads(t *testing.T) {
 	// AWS factories resolve credentials at construction, with no network
-	// call: static dummies keep them constructible on a bare machine.
+	// call: static dummies, and no ambient profile or config file, build
+	// them the same way on every machine.
 	t.Setenv("AWS_ACCESS_KEY_ID", "AKIAIOSFODNN7EXAMPLE")
 	t.Setenv("AWS_SECRET_ACCESS_KEY", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+	t.Setenv("AWS_PROFILE", "")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", filepath.Join(t.TempDir(), "none"))
+	t.Setenv("AWS_CONFIG_FILE", filepath.Join(t.TempDir(), "none"))
 	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
 
-	read := typesReadByPolicies(t)
-	body := starterConfig(defaultFW)
+	emits := map[string][]string{}
 	env := sources.Env{Config: map[string]any{"region": testAWSRegion}}
 	for _, id := range sources.IDs() {
 		if !strings.HasPrefix(id, "aws.") {
@@ -240,14 +244,24 @@ func TestStarterConfig_ListsEveryAWSSourceAPolicyReads(t *testing.T) {
 		if err != nil {
 			t.Fatalf("build %s: %v", id, err)
 		}
-		want := slices.ContainsFunc(src.Emits(), func(et string) bool { return read[et] })
-		listed := strings.Contains(body, "\n  "+id+":") || strings.Contains(body, "\n  # "+id+":")
-		switch {
-		case want && !listed:
-			t.Errorf("starter config does not list %s, which a policy reads", id)
-		case !want && listed:
-			t.Errorf("starter config lists %s, but no policy reads what it emits (%v)", id, src.Emits())
-		}
+		emits[id] = src.Emits()
+	}
+
+	for _, fw := range frameworks.IDs() {
+		t.Run(fw, func(t *testing.T) {
+			read := typesReadByPolicies(t, fw)
+			body := starterConfig(fw)
+			for id, types := range emits {
+				want := slices.ContainsFunc(types, func(et string) bool { return read[et] })
+				listed := strings.Contains(body, "\n  "+id+":") || strings.Contains(body, "\n  # "+id+":")
+				switch {
+				case want && !listed:
+					t.Errorf("starter config does not list %s, which a policy reads", id)
+				case !want && listed:
+					t.Errorf("starter config lists %s, but no policy reads what it emits (%v)", id, types)
+				}
+			}
+		})
 	}
 }
 

@@ -196,7 +196,8 @@ A source of AWS, GCP or Azure:
    Only a value that identifies nothing may be `vars.<NAME>`, and it must be added to the
    `allowed` map in `TestLiveE2E_IdentifiersAreSecrets` (`scripts/release_workflows_test.go`).
 4. A new `aws.*` source that a shipped policy reads also goes in `awsSourcesCommented` in
-   `cmd/sigcomply/init.go` (`TestStarterConfig_ListsEveryAWSSourceAPolicyReads`). This is the
+   `cmd/sigcomply/init.go`, and in `awsSourcesUnread` for a framework that doesn't read it
+   (`TestStarterConfig_ListsTheAWSSourcesItsFrameworkReads`). This is the
    customer's starter config, not the live tier, but the test fails without it.
 
 A SaaS vendor:

@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -115,25 +116,42 @@ func resolveInitFramework(flag string) string {
 	return defaultFramework
 }
 
-// awsSourcesCommented lists, in the order docs/reference/sources.md
-// does, every aws.* source the starter config shows commented out. With
-// the three active IAM sources it must cover every registered aws.*
-// source some shipped policy reads, and no other
-// (TestStarterConfig_ListsEveryAWSSourceAPolicyReads), so enabling AWS
-// fully is a matter of uncommenting lines, not reading the reference.
-// aws.lambda is absent because no policy reads serverless_function yet.
-var awsSourcesCommented = []string{
-	"aws.acm", "aws.backup", "aws.cloudtrail", "aws.cloudwatch", "aws.config",
-	"aws.dynamodb", "aws.ec2", "aws.ecr", "aws.eks", "aws.guardduty",
-	"aws.identity_center", "aws.inspector", "aws.kms", "aws.rds",
-	"aws.s3", "aws.secretsmanager", "aws.security_alert", "aws.security_group",
-	"aws.security_services", "aws.vpc",
-}
+// awsSourcesActive are the aws.* sources the starter config turns on:
+// they read only IAM, which every AWS account has. awsSourcesCommented
+// lists, in the order docs/reference/sources.md does, the ones it shows
+// commented out. Together, minus awsSourcesUnread, they must be every
+// registered aws.* source a policy of the framework reads, and no other
+// (TestStarterConfig_ListsTheAWSSourcesItsFrameworkReads), so enabling
+// AWS fully is a matter of uncommenting lines, not reading the reference.
+// aws.lambda is absent because no framework reads serverless_function yet.
+var (
+	awsSourcesActive    = []string{"aws.iam", "aws.iam_access_key", "aws.password_policy"}
+	awsSourcesCommented = []string{
+		"aws.acm", "aws.backup", "aws.cloudtrail", "aws.cloudwatch", "aws.config",
+		"aws.dynamodb", "aws.ec2", "aws.ecr", "aws.eks", "aws.guardduty",
+		"aws.identity_center", "aws.inspector", "aws.kms", "aws.rds",
+		"aws.s3", "aws.secretsmanager", "aws.security_alert", "aws.security_group",
+		"aws.security_services", "aws.vpc",
+	}
+	// awsSourcesUnread names, per framework, the sources above that none
+	// of its policies read: configured, they only draw an unbound-source
+	// warning.
+	awsSourcesUnread = map[string][]string{
+		"iso27001": {"aws.backup", "aws.iam_access_key", "aws.security_alert"},
+	}
+)
 
-func commentedAWSSources() string {
+func starterAWSSources(fw string) string {
 	var b strings.Builder
+	for _, id := range awsSourcesActive {
+		if !slices.Contains(awsSourcesUnread[fw], id) {
+			fmt.Fprintf(&b, "  %s:\n    region: us-east-1\n", id)
+		}
+	}
 	for _, id := range awsSourcesCommented {
-		fmt.Fprintf(&b, "  # %s: { region: us-east-1 }\n", id)
+		if !slices.Contains(awsSourcesUnread[fw], id) {
+			fmt.Fprintf(&b, "  # %s: { region: us-east-1 }\n", id)
+		}
 	}
 	return b.String()
 }
@@ -161,17 +179,11 @@ framework: ` + fw + `
 # the AWS sources below with the ones you actually use.
 #
 # AWS has one source per service; all read the same AWS credentials. The
-# three active ones cover IAM users, access keys and the password policy.
-# Uncomment the rest to cover every AWS service SigComply reads (what each
-# one reads and the IAM actions it needs: docs/reference/sources.md#aws).
+# active ones cover IAM. Uncomment the rest to cover every AWS service the
+# ` + fw + ` policies read (what each one reads and the IAM actions it needs:
+# docs/reference/sources.md#aws).
 sources:
-  aws.iam:
-    region: us-east-1
-  aws.iam_access_key:
-    region: us-east-1
-  aws.password_policy:
-    region: us-east-1
-` + commentedAWSSources() + `  # github:
+` + starterAWSSources(fw) + `  # github:
   #   org: your-org
   # okta:
   #   org_url: https://your-org.okta.com

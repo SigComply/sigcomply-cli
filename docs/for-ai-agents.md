@@ -44,7 +44,7 @@ instead, or pass `--force` only if the customer agrees to replace it.
 ## 3. Declare sources
 
 Edit `sources:` to list every provider the customer uses. A provider is only read if it is
-listed; credentials alone don't add it. `init` writes three `aws.*` sources; remove them if the
+listed; credentials alone don't add it. `init` writes the AWS IAM sources (`aws.*`); remove them if the
 customer has no AWS, because a listed source without credentials exits `3`. Look up each source's ID, keys, credentials and
 permissions in [Sources](reference/sources.md).
 
