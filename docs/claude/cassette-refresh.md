@@ -13,7 +13,7 @@ current responses.
 |---|---|---|
 | AWS (us-east-1) | `aws/ec2`, `aws/rds`, `aws/eks` | t3.micro; PostgreSQL db.t4g.micro; EKS control plane only, with a KMS key and a one-day log group |
 | GCP (us-east1) | `gcp/compute`, `gcp/sql`, `gcp/gke` | e2-micro; Cloud SQL db-f1-micro; zonal GKE with one e2-small spot node |
-| Azure | `azure/compute`, `azure/aks`, `azure/sql`, `azure/cosmos` | one VM, free-tier AKS with one B2als_v2 node, SQL Basic database, PostgreSQL flexible B1ms, serverless Cosmos DB |
+| Azure | `azure/compute`, `azure/aks`, `azure/sql`, `azure/cosmos` | one VM, free-tier AKS with one D2as_v4 node, SQL Basic database, PostgreSQL flexible B1ms, serverless Cosmos DB |
 
 Each resource takes the cheapest shape that still shows the posture the package's conformance test
 asserts. The shapes are in the header of each `scripts/refresh/provision-*.sh`. A run lasts about
