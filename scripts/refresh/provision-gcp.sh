@@ -27,8 +27,8 @@ GKE_NAME="sigcomply-e2e-gke"
 
 labels() {
   printf '%s=%s,%s=%s,%s=%s,%s=%s' \
-    "$REFRESH_TAG_KEY" "$REFRESH_TAG_VALUE" "$REFRESH_RUN_KEY" "$REFRESH_RUN_ID" \
-    "$REFRESH_CREATED_KEY" "$REFRESH_CREATED" "$REFRESH_EXPIRES_KEY" "$REFRESH_EXPIRES"
+    "$REFRESH_TAG_NAME" "$REFRESH_TAG_VALUE" "$REFRESH_RUN_TAG" "$REFRESH_RUN_ID" \
+    "$REFRESH_CREATED_TAG" "$REFRESH_CREATED" "$REFRESH_EXPIRES_TAG" "$REFRESH_EXPIRES"
 }
 
 # A Cloud SQL name stays reserved for up to a week after deletion, so it

@@ -14,3 +14,11 @@ f9c7176f8ab2f14de157866e3334a47f92a8e582:internal/sources/sourcetest/cassette_te
 # Policy-table text (a resource type and a condition) in a removed plan.
 0a1d36f8bc3677ff964a8e9f8888cfb4f3209d4b:docs/claude/implementation-plan-policy-library.md:generic-api-key:838
 0a1d36f8bc3677ff964a8e9f8888cfb4f3209d4b:docs/claude/implementation-plan-policy-library.md:generic-api-key:841
+# Cassette-refresh tag names ("sigcomply-e2e-run", "sigcomply-e2e-expires")
+# assigned to *_KEY variables and stub tag lists, read as generic keys.
+# Renamed and rebuilt in the next commit; these lines stay in history.
+e467d4bed96320a684285575c5fc617928ccbd12:scripts/refresh/lib.sh:generic-api-key:17
+e467d4bed96320a684285575c5fc617928ccbd12:scripts/refresh/lib.sh:generic-api-key:19
+e467d4bed96320a684285575c5fc617928ccbd12:scripts/refresh_sweeper_test.go:generic-api-key:125
+e467d4bed96320a684285575c5fc617928ccbd12:scripts/refresh_sweeper_test.go:generic-api-key:150
+e467d4bed96320a684285575c5fc617928ccbd12:scripts/refresh_sweeper_test.go:generic-api-key:151

@@ -14,11 +14,11 @@
 # are past their expiry or older than --age, or when a teardown names their
 # run with --run-id and --age 0.
 
-REFRESH_TAG_KEY="sigcomply-e2e"
+REFRESH_TAG_NAME="sigcomply-e2e"
 REFRESH_TAG_VALUE="cassette-refresh"
-REFRESH_RUN_KEY="sigcomply-e2e-run"
-REFRESH_CREATED_KEY="sigcomply-e2e-created"
-REFRESH_EXPIRES_KEY="sigcomply-e2e-expires"
+REFRESH_RUN_TAG="sigcomply-e2e-run"
+REFRESH_CREATED_TAG="sigcomply-e2e-created"
+REFRESH_EXPIRES_TAG="sigcomply-e2e-expires"
 # Three hours: the provision, record and teardown jobs time out well inside it.
 REFRESH_TTL="${REFRESH_TTL:-10800}"
 
@@ -109,8 +109,8 @@ wait_for() {
 
 SWEEP_USAGE="usage: $(basename "$0") [--force] [--run-id ID] [--age SECONDS] [--wait-gone SECONDS]
 
-Deletes resources tagged ${REFRESH_TAG_KEY}=${REFRESH_TAG_VALUE} that are past
-their ${REFRESH_EXPIRES_KEY} time or older than --age (default ${REFRESH_TTL}).
+Deletes resources tagged ${REFRESH_TAG_NAME}=${REFRESH_TAG_VALUE} that are past
+their ${REFRESH_EXPIRES_TAG} time or older than --age (default ${REFRESH_TTL}).
 Without --force it only prints what it would delete.
   --run-id ID       only resources of that run
   --age 0           every resource of that run, whatever its age (needs --run-id)

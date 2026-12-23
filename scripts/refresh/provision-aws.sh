@@ -32,15 +32,15 @@ EKS_ZONES="us-east-1a,us-east-1b"
 create() {
   [ -n "${AWS_EKS_CLUSTER_ROLE_ARN:-}" ] || die "set AWS_EKS_CLUSTER_ROLE_ARN"
   local tags_kv tags_key tags_rds tags_kms ec2_tags subnets subnet_list ami key_arn
-  tags_kv="${REFRESH_TAG_KEY}=${REFRESH_TAG_VALUE},${REFRESH_RUN_KEY}=${REFRESH_RUN_ID},${REFRESH_CREATED_KEY}=${REFRESH_CREATED},${REFRESH_EXPIRES_KEY}=${REFRESH_EXPIRES}"
-  tags_key="{Key=${REFRESH_TAG_KEY},Value=${REFRESH_TAG_VALUE}},{Key=${REFRESH_RUN_KEY},Value=${REFRESH_RUN_ID}},{Key=${REFRESH_CREATED_KEY},Value=${REFRESH_CREATED}},{Key=${REFRESH_EXPIRES_KEY},Value=${REFRESH_EXPIRES}}"
+  tags_kv="${REFRESH_TAG_NAME}=${REFRESH_TAG_VALUE},${REFRESH_RUN_TAG}=${REFRESH_RUN_ID},${REFRESH_CREATED_TAG}=${REFRESH_CREATED},${REFRESH_EXPIRES_TAG}=${REFRESH_EXPIRES}"
+  tags_key="{Key=${REFRESH_TAG_NAME},Value=${REFRESH_TAG_VALUE}},{Key=${REFRESH_RUN_TAG},Value=${REFRESH_RUN_ID}},{Key=${REFRESH_CREATED_TAG},Value=${REFRESH_CREATED}},{Key=${REFRESH_EXPIRES_TAG},Value=${REFRESH_EXPIRES}}"
   tags_rds=(
-    "Key=${REFRESH_TAG_KEY},Value=${REFRESH_TAG_VALUE}" "Key=${REFRESH_RUN_KEY},Value=${REFRESH_RUN_ID}"
-    "Key=${REFRESH_CREATED_KEY},Value=${REFRESH_CREATED}" "Key=${REFRESH_EXPIRES_KEY},Value=${REFRESH_EXPIRES}"
+    "Key=${REFRESH_TAG_NAME},Value=${REFRESH_TAG_VALUE}" "Key=${REFRESH_RUN_TAG},Value=${REFRESH_RUN_ID}"
+    "Key=${REFRESH_CREATED_TAG},Value=${REFRESH_CREATED}" "Key=${REFRESH_EXPIRES_TAG},Value=${REFRESH_EXPIRES}"
   )
   tags_kms=(
-    "TagKey=${REFRESH_TAG_KEY},TagValue=${REFRESH_TAG_VALUE}" "TagKey=${REFRESH_RUN_KEY},TagValue=${REFRESH_RUN_ID}"
-    "TagKey=${REFRESH_CREATED_KEY},TagValue=${REFRESH_CREATED}" "TagKey=${REFRESH_EXPIRES_KEY},TagValue=${REFRESH_EXPIRES}"
+    "TagKey=${REFRESH_TAG_NAME},TagValue=${REFRESH_TAG_VALUE}" "TagKey=${REFRESH_RUN_TAG},TagValue=${REFRESH_RUN_ID}"
+    "TagKey=${REFRESH_CREATED_TAG},TagValue=${REFRESH_CREATED}" "TagKey=${REFRESH_EXPIRES_TAG},TagValue=${REFRESH_EXPIRES}"
   )
 
   subnets="$(aws ec2 describe-subnets --region "$REGION" \
@@ -90,7 +90,7 @@ create() {
 wait_ready() {
   echo "waiting for EC2"
   aws ec2 wait instance-running --region "$REGION" \
-    --filters "Name=tag:${REFRESH_RUN_KEY},Values=${REFRESH_RUN_ID}"
+    --filters "Name=tag:${REFRESH_RUN_TAG},Values=${REFRESH_RUN_ID}"
   echo "waiting for RDS"
   aws rds wait db-instance-available --region "$REGION" --db-instance-identifier "$RDS_ID"
   echo "waiting for EKS"

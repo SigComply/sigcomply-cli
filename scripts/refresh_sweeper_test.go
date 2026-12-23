@@ -1,10 +1,13 @@
 package scripts_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -119,11 +122,43 @@ func (s *stubEnv) run(t *testing.T, script string, env []string, args ...string)
 	return code, string(b), string(logged)
 }
 
+// The refresh's tag names (scripts/refresh/lib.sh). The selector's value
+// is the same string as the refresh's GitHub environment.
+const (
+	tagSelector = "sigcomply-e2e"
+	tagExpires  = "sigcomply-e2e-expires"
+)
+
 // Tag sets. "old" is past its expiry, "young" was created a minute ago,
-// "other" carries the key with a different value, "untagged" has none.
+// "other" carries the tag with a different value, "untagged" has none.
 func awsTags(run string, created, expires int) string {
-	return fmt.Sprintf(`[{"Key":"sigcomply-e2e","Value":"cassette-refresh"},{"Key":"sigcomply-e2e-run","Value":%q},`+
-		`{"Key":"sigcomply-e2e-created","Value":"%d"},{"Key":"sigcomply-e2e-expires","Value":"%d"}]`, run, created, expires)
+	return awsTagList(map[string]string{
+		tagSelector: refreshEnvironment, "sigcomply-e2e-run": run,
+		"sigcomply-e2e-created": strconv.Itoa(created), tagExpires: strconv.Itoa(expires),
+	})
+}
+
+// awsTagList renders tags as the AWS CLI's [{"Key": ..., "Value": ...}]
+// list, sorted so the fixtures are stable.
+func awsTagList(tags map[string]string) string {
+	type pair struct {
+		K string `json:"Key"`
+		V string `json:"Value"`
+	}
+	names := make([]string, 0, len(tags))
+	for n := range tags {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	list := make([]pair, 0, len(names))
+	for _, n := range names {
+		list = append(list, pair{K: n, V: tags[n]})
+	}
+	b, err := json.Marshal(list)
+	if err != nil {
+		panic(err)
+	}
+	return string(b)
 }
 
 func tagMap(run string, created, expires int) string {
@@ -147,14 +182,14 @@ func awsRules() []stubRule {
 		{pattern: "aws rds describe-db-instances*", body: `{"DBInstances":[
 			{"DBInstanceIdentifier":"old-rds","DBInstanceStatus":"available","TagList":` + awsTags("222", oldCreated, oldExpires) + `},
 			{"DBInstanceIdentifier":"young-rds","DBInstanceStatus":"available","TagList":` + awsTags("222", youngCreated, youngExpires) + `},
-			{"DBInstanceIdentifier":"other-rds","DBInstanceStatus":"available","TagList":[{"Key":"sigcomply-e2e","Value":"live-fixture"},{"Key":"sigcomply-e2e-expires","Value":"1"}]},
-			{"DBInstanceIdentifier":"norun-rds","DBInstanceStatus":"available","TagList":[{"Key":"sigcomply-e2e","Value":"cassette-refresh"},{"Key":"sigcomply-e2e-expires","Value":"1"}]},
+			{"DBInstanceIdentifier":"other-rds","DBInstanceStatus":"available","TagList":` + awsTagList(map[string]string{tagSelector: "live-fixture", tagExpires: "1"}) + `},
+			{"DBInstanceIdentifier":"norun-rds","DBInstanceStatus":"available","TagList":` + awsTagList(map[string]string{tagSelector: refreshEnvironment, tagExpires: "1"}) + `},
 			{"DBInstanceIdentifier":"prod-rds","DBInstanceStatus":"available"}]}`},
 		// The stub ignores --filters, so the untagged instance proves the
 		// script checks the tag itself.
 		{pattern: "aws ec2 describe-instances*", body: `{"Reservations":[{"Instances":[
 			{"InstanceId":"i-old","State":{"Name":"running"},"Tags":` + awsTags("111", oldCreated, oldExpires) + `},
-			{"InstanceId":"i-prod","State":{"Name":"running"},"Tags":[{"Key":"Name","Value":"prod"}]}]}]}`},
+			{"InstanceId":"i-prod","State":{"Name":"running"},"Tags":` + awsTagList(map[string]string{"Name": "prod"}) + `}]}]}`},
 		{pattern: "aws resourcegroupstaggingapi get-resources*", body: `{"ResourceTagMappingList":[
 			{"ResourceARN":"arn:aws:kms:us-east-1:000000000000:key/key-old","Tags":` + awsTags("111", oldCreated, oldExpires) + `},
 			{"ResourceARN":"arn:aws:kms:us-east-1:000000000000:key/key-pending","Tags":` + awsTags("111", oldCreated, oldExpires) + `},

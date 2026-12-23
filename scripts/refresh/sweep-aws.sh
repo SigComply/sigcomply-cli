@@ -20,8 +20,8 @@ TSV_JQ='select(.tags[$k] == $v)
   | map(tostring) | join("\u001f")'
 
 tsv() { # <kind>; reads objects {id, tags, extra, label} on stdin
-  jq -r --arg kind "$1" --arg k "$REFRESH_TAG_KEY" --arg v "$REFRESH_TAG_VALUE" \
-    --arg run "$REFRESH_RUN_KEY" --arg created "$REFRESH_CREATED_KEY" --arg expires "$REFRESH_EXPIRES_KEY" \
+  jq -r --arg kind "$1" --arg k "$REFRESH_TAG_NAME" --arg v "$REFRESH_TAG_VALUE" \
+    --arg run "$REFRESH_RUN_TAG" --arg created "$REFRESH_CREATED_TAG" --arg expires "$REFRESH_EXPIRES_TAG" \
     "$TSV_JQ"
 }
 
@@ -43,7 +43,7 @@ sweep_list() {
     tsv rds || return 1
 
   aws ec2 describe-instances --region "$REGION" \
-    --filters "Name=tag:${REFRESH_TAG_KEY},Values=${REFRESH_TAG_VALUE}" \
+    --filters "Name=tag:${REFRESH_TAG_NAME},Values=${REFRESH_TAG_VALUE}" \
     "Name=instance-state-name,Values=pending,running,shutting-down,stopping,stopped" \
     --output json |
     jq -c '.Reservations[]?.Instances[]? | {id: .InstanceId, extra: .State.Name,
@@ -54,7 +54,7 @@ sweep_list() {
   # names the account.
   local mappings arn id kstate
   mappings="$(aws resourcegroupstaggingapi get-resources --region "$REGION" \
-    --tag-filters "Key=${REFRESH_TAG_KEY},Values=${REFRESH_TAG_VALUE}" \
+    --tag-filters "Key=${REFRESH_TAG_NAME},Values=${REFRESH_TAG_VALUE}" \
     --resource-type-filters kms:key logs:log-group --output json)" || return 1
   while IFS= read -r obj; do
     [ -n "$obj" ] || continue

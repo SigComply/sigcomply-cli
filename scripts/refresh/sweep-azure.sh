@@ -19,9 +19,9 @@ SWEEP_GONE='ResourceNotFound|ResourceGroupNotFound|NotFound|could not be found|w
 # its network. Within a rank, deletion order does not matter. The label is
 # type/name: a resource ID holds the subscription ID, and the log is public.
 sweep_list() {
-  az resource list --tag "${REFRESH_TAG_KEY}=${REFRESH_TAG_VALUE}" -o json |
-    jq -r --arg k "$REFRESH_TAG_KEY" --arg v "$REFRESH_TAG_VALUE" --arg rg "$RG_PREFIX" \
-      --arg run "$REFRESH_RUN_KEY" --arg created "$REFRESH_CREATED_KEY" --arg expires "$REFRESH_EXPIRES_KEY" '
+  az resource list --tag "${REFRESH_TAG_NAME}=${REFRESH_TAG_VALUE}" -o json |
+    jq -r --arg k "$REFRESH_TAG_NAME" --arg v "$REFRESH_TAG_VALUE" --arg rg "$RG_PREFIX" \
+      --arg run "$REFRESH_RUN_TAG" --arg created "$REFRESH_CREATED_TAG" --arg expires "$REFRESH_EXPIRES_TAG" '
       def rank: ascii_downcase as $t
         | if ($t | test("/(virtualmachines|managedclusters|databaseaccounts|flexibleservers)$")) then 0
           elif ($t | test("^microsoft.sql/servers/databases$")) then 1

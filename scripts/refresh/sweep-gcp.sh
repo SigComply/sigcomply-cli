@@ -22,8 +22,8 @@ TSV_JQ='.[]? | .labels = (.labels // {}) | select(.labels[$k] == $v)
   | map(tostring) | join("\u001f")'
 
 tsv() { # <kind>; reads a JSON array of {name, labels, extra}
-  jq -r --arg kind "$1" --arg k "$REFRESH_TAG_KEY" --arg v "$REFRESH_TAG_VALUE" \
-    --arg run "$REFRESH_RUN_KEY" --arg created "$REFRESH_CREATED_KEY" --arg expires "$REFRESH_EXPIRES_KEY" \
+  jq -r --arg kind "$1" --arg k "$REFRESH_TAG_NAME" --arg v "$REFRESH_TAG_VALUE" \
+    --arg run "$REFRESH_RUN_TAG" --arg created "$REFRESH_CREATED_TAG" --arg expires "$REFRESH_EXPIRES_TAG" \
     "$TSV_JQ"
 }
 
@@ -31,15 +31,15 @@ tsv() { # <kind>; reads a JSON array of {name, labels, extra}
 # what decides.
 sweep_list() {
   gcloud container clusters list --project "$GCP_PROJECT" \
-    --filter="resourceLabels.${REFRESH_TAG_KEY}=${REFRESH_TAG_VALUE}" --format=json |
+    --filter="resourceLabels.${REFRESH_TAG_NAME}=${REFRESH_TAG_VALUE}" --format=json |
     jq '[.[]? | {name, labels: .resourceLabels, extra: .location}]' | tsv gke || return 1
 
   gcloud sql instances list --project "$GCP_PROJECT" \
-    --filter="settings.userLabels.${REFRESH_TAG_KEY}=${REFRESH_TAG_VALUE}" --format=json |
+    --filter="settings.userLabels.${REFRESH_TAG_NAME}=${REFRESH_TAG_VALUE}" --format=json |
     jq '[.[]? | {name, labels: .settings.userLabels, extra: .state}]' | tsv sql || return 1
 
   gcloud compute instances list --project "$GCP_PROJECT" \
-    --filter="labels.${REFRESH_TAG_KEY}=${REFRESH_TAG_VALUE}" --format=json |
+    --filter="labels.${REFRESH_TAG_NAME}=${REFRESH_TAG_VALUE}" --format=json |
     jq '[.[]? | {name, labels, extra: (.zone | split("/") | last)}]' | tsv gce || return 1
 }
 
