@@ -238,20 +238,21 @@ spec-shape changes with no accounts; L4a catches behaviour a spec diff cannot se
 
 ## 8. System tiers
 
-The layers above sit in four tiers across the SigComply repos. Each tier runs at a different
-moment and costs a different amount. The cross-repo view of the tiers is in the
-`cross-repo-testing` skill.
+The layers above sit in four tiers across the SigComply repos, plus the manually dispatched
+cassette refresh. Each tier runs at a different moment and costs a different amount. The
+cross-repo view of the tiers is in the `cross-repo-testing` skill.
 
 | Tier | When | What runs | Cost |
 |---|---|---|---|
 | T1 per-push gate | every push, in each repo | unit, integration, cross-repo goldens and the repo's own E2E layer. Here: L0 to L2 and the binary E2E tests in `test.yml`, which a release waits for | $0 |
 | T2 post-deploy smoke | after the dashboard or the Evidence SPA deploys | the deployed site answers. The SPA smoke also opens every form link the latest CLI prints in a failed `check`. A SigComply Cloud production deploy also dispatches the GitHub E2E gate on `latest`. Owned by those repos | $0 |
 | T3 release gates | every CLI release candidate; each gate runs when its repository variable is `on` | `LIVE_E2E`: the live E2E tier (`live-e2e.yml`) runs the prerelease against the AWS, GCP, Azure and SaaS fixture accounts and reads the vault back from real storage. Azure or SaaS can be switched off (`LIVE_E2E_AZURE`, `LIVE_E2E_SAAS` set to `off`), and Entra alone within SaaS (`LIVE_E2E_ENTRA`); promote then warns that the release was not live-tested there. `RELEASE_GATE`: `release-gate.yml` in the GitHub E2E repo runs the prerelease through the workflow `init-ci` generates, with an S3 vault and four AWS sources in the AWS test account the live tier shares, reads a manual PDF from the same bucket, checks the form links `check` prints, verifies the vault with the CLI and the SPA's verifier, submits counts to SigComply Cloud and reads them and the run's provenance back. The release becomes latest only if every gate that is on passes | cents per run, about $1 a month (release candidates only); SaaS accounts are free tiers |
-| T4 scheduled | daily, weekly, nightly by opt-in | the release gate on `latest` daily, the GitLab E2E pipeline daily, L3 weekly; the live E2E tier on `latest` nightly only when `LIVE_E2E_NIGHTLY` is `on` (off by default, since each run costs money in the cloud accounts) | well under $1 a month (the daily GitHub gate's AWS calls); the opt-in live nightly adds cents per run |
+| T4 scheduled | daily, weekly, nightly by opt-in | the release gate on `latest` daily (skipped when the same release already passed on the same harness commit in the last 24 hours), the GitLab E2E pipeline daily, L3 weekly; the live E2E tier on `latest` nightly only when `LIVE_E2E_NIGHTLY` is `on` (off by default, since each run costs money in the cloud accounts) | well under $1 a month (the daily GitHub gate's AWS calls); the opt-in live nightly adds cents per run |
+| Cassette refresh | by hand, about once a quarter, with two owner approvals | `cassette-refresh.yml` creates short-lived tagged resources in the AWS, GCP and Azure test accounts (each can be switched off), re-records the L2 cassettes of the expensive services, pushes them to a branch for review and always tears down; the hourly `cassette-sweeper.yml` deletes anything left ([cassette-refresh.md](../claude/cassette-refresh.md)) | about $1 to $2 a run |
 
 The daily release-gate run on `latest` lives in the GitHub E2E repo, which is private. A failure shows
 as a red run in that repo, not as an issue here.
 
-No tier provisions clusters, databases or VMs per run. Their list APIs are still called live and
+No tier T1 to T4 provisions clusters, databases or VMs. Their list APIs are still called live and
 return empty; their non-empty mapping stays covered by L2 cassettes, which the quarterly cassette
 refresh re-records ([cassette-refresh.md](../claude/cassette-refresh.md)).
