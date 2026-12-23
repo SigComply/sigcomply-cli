@@ -689,16 +689,77 @@ func TestProvisionAzure_PostgresTriesTheNextRegion(t *testing.T) {
 		body    string
 		skipped bool
 	}{
-		"open":       {`[{"supportedFeatures":[{"name":"OfferRestricted","status":"Disabled"}],` + listed + `}]`, false},
-		"restricted": {`[{"supportedFeatures":[{"name":"OfferRestricted","status":"Enabled"}],` + listed + `}]`, true},
-		"no size":    {`[{"supportedFeatures":[],"supportedServerEditions":[]}]`, true},
-		"empty list": {`[]`, true},
+		"open":         {`[{"supportedFeatures":[{"name":"OfferRestricted","status":"Disabled"}],` + listed + `}]`, false},
+		"restricted":   {`[{"supportedFeatures":[{"name":"OfferRestricted","status":"Enabled"}],` + listed + `}]`, true},
+		"no size":      {`[{"supportedFeatures":[],"supportedServerEditions":[]}]`, true},
+		"empty list":   {`[]`, true},
+		"no editions":  {`[{"supportedFeatures":[]}]`, false},
+		"not readable": {`oops`, false},
 	} {
 		s := newStubs(t, []stubRule{{pattern: skus, body: tc.body}})
 		_, _, calls := lostRecorders(t, s, verbCreate)
 		if got := !strings.Contains(calls, "-n sigcomply-e2e-pg1-"); got != tc.skipped {
 			t.Errorf("%s: westus3 skipped = %v; want %v:\n%s", name, got, tc.skipped, calls)
 		}
+	}
+}
+
+// Every create that blocks has a time limit, and running into it counts as a
+// refusal: a hang would take the other recordings with it.
+func TestProvisionAzure_CreatesHaveATimeLimit(t *testing.T) {
+	s := newStubs(t, nil)
+	// This timeout kills whatever goes to westus3 and logs the rest.
+	stub := "#!/usr/bin/env bash\nshift\necho \"limited $*\" >>\"$STUB_LOG\"\ncase \"$*\" in *\"-l westus3 --tier\"*) exit 124 ;; esac\nexec \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(s.dir, "bin", "timeout"), []byte(stub), 0o700); err != nil { //nolint:gosec // #nosec G306 -- an executable test stub
+		t.Fatal(err)
+	}
+	lost, _, calls := lostRecorders(t, s, verbCreate)
+	if lost != "" || !strings.Contains(calls, "az postgres flexible-server create -g sigcomply-e2e-refresh-eastus2 -n sigcomply-e2e-pg2-") {
+		t.Errorf("lost %q; want the next region after a timeout:\n%s", lost, calls)
+	}
+	for _, c := range []string{"sql server create", "sql db create", "cosmosdb create", "postgres flexible-server create", "postgres flexible-server delete"} {
+		if !strings.Contains(calls, "limited az "+c) {
+			t.Errorf("az %s has no time limit:\n%s", c, calls)
+		}
+	}
+}
+
+// A server whose delete failed is deleted again once another region worked,
+// and the log says so if it stays.
+func TestProvisionAzure_FailedPostgresIsDeletedAgain(t *testing.T) {
+	s := newStubs(t, []stubRule{
+		{pattern: "az postgres flexible-server create*-l westus3*", exit: 1},
+		{pattern: "az postgres flexible-server delete*", exit: 1},
+	})
+	_, out, calls := lostRecorders(t, s, verbCreate)
+	if n := strings.Count(calls, "az postgres flexible-server delete"); n != 2 {
+		t.Errorf("%d deletes; want a second try:\n%s", n, calls)
+	}
+	if !strings.Contains(out, "a failed PostgreSQL server is still there") {
+		t.Errorf("the leftover server is not reported:\n%s", out)
+	}
+}
+
+// create and wait share one time budget.
+func TestProvisionAzure_WaitUsesWhatCreateLeft(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "not-created.txt")
+	s := newStubs(t, []stubRule{{pattern: "az * show*", body: "Creating\n"}})
+	if code, out, _ := s.run(t, azProvision, []string{runEnv, "REFRESH_NOT_CREATED=" + file}, verbCreate); code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	b, err := os.ReadFile(file + ".deadline") //nolint:gosec // #nosec G304 -- test file
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.TrimSpace(string(b)), strconv.Itoa(sweepNow+2400); got != want {
+		t.Errorf("deadline = %s, want %s", got, want)
+	}
+	src, err := os.ReadFile(filepath.Join("refresh", azProvision))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(src), `"$(time_left)" Succeeded`); n != 2 {
+		t.Errorf("%d waits use the budget; want the VM and AKS", n)
 	}
 }
 

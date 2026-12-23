@@ -35,7 +35,11 @@ AKS_SIZE="Standard_D2as_v4"
 PG_SIZE="Standard_D2ds_v5"
 # A resource's region need not be its group's, so all tries share one group.
 PG_REGIONS=(westus3 centralus canadacentral)
-PG_TIMEOUT=600 # seconds a region gets; all of them fit in the job
+PG_TIMEOUT=600     # seconds a region gets
+CREATE_TIMEOUT=900 # seconds each other blocking create gets
+# create and wait share this, so a slow Azure still leaves the 60-minute job
+# time to compile before them and to record after them.
+BUDGET=2400
 
 tags() {
   TAGS=(
@@ -107,19 +111,26 @@ is_lost() { grep -qxF "$1" "$NOT_CREATED"; }
 # postgres_offered <region>: false only when Azure says the region or the size
 # is closed to the subscription. An open answer is no promise of capacity.
 postgres_offered() {
-  local caps
+  local caps rc=0
   caps="$(az postgres flexible-server list-skus -l "$1" -o json 2>/dev/null)" && [ -n "$caps" ] || return 0
   jq -e --arg sku "$PG_SIZE" '
     (length > 0)
     and ([.[].supportedFeatures[]? | select(.name == "OfferRestricted" and .status == "Enabled")] | length == 0)
+    and ([.[].supportedServerEditions] | any(. == null) | not or error("no editions"))
     and ([.[].supportedServerEditions[]?.supportedServerSkus[]?.name | ascii_downcase] | index($sku | ascii_downcase) != null)
-  ' <<<"$caps" >/dev/null
+  ' <<<"$caps" >/dev/null || rc=$?
+  # Only a clear "no" (1) closes a region; an answer jq cannot read does not.
+  [ "$rc" != 1 ]
+}
+
+delete_postgres() {
+  limit 120 az postgres flexible-server delete -g "$RG_EASTUS2" -n "$1" --yes -o none 2>/dev/null
 }
 
 # create_postgres <password>: the first region that takes the server. Each try
 # has its own name, since a refused one can stay reserved.
 create_postgres() {
-  local region name n=0
+  local region name undeleted=() n=0
   for region in "${PG_REGIONS[@]}"; do
     n=$((n + 1))
     name="sigcomply-e2e-pg${n}-${REFRESH_SUFFIX}"
@@ -132,12 +143,15 @@ create_postgres() {
       --tier GeneralPurpose --sku-name "$PG_SIZE" --storage-size 32 --version 16 \
       --public-access Disabled --admin-user e2eadmin --admin-password "$1" \
       --tags "${TAGS[@]}" --yes -o none; then
+      for name in ${undeleted[@]+"${undeleted[@]}"}; do
+        delete_postgres "$name" || echo "::warning::a failed PostgreSQL server is still there; the SQL recording may be refused"
+      done
       return 0
     fi
     echo "::warning::PostgreSQL could not be created in $region"
     # Remove what the failed create may have left: a second server would end
     # up in the cassette.
-    limit 120 az postgres flexible-server delete -g "$RG_EASTUS2" -n "$name" --yes -o none 2>/dev/null || true
+    delete_postgres "$name" || undeleted+=("$name")
   done
   return 1
 }
@@ -145,6 +159,7 @@ create_postgres() {
 create() {
   local password sql_server cosmos pids=() tests=() names=() i
   tags
+  echo $(($(now) + BUDGET)) >"$NOT_CREATED.deadline"
   password="$(random_password)"
   # Server and account names are global DNS names, so they carry the run's
   # suffix (removed from the cassettes by scripts/cassettescrub).
@@ -165,10 +180,10 @@ create() {
   # These commands have no reliable --no-wait; run them side by side.
   echo "creating SQL server, PostgreSQL server and Cosmos DB account"
   (
-    az sql server create -g "$RG_WESTUS3" -n "$sql_server" -l westus3 \
+    limit "$CREATE_TIMEOUT" az sql server create -g "$RG_WESTUS3" -n "$sql_server" -l westus3 \
       --admin-user e2eadmin --admin-password "$password" --enable-public-network false \
       --tags "${TAGS[@]}" -o none
-    az sql db create -g "$RG_WESTUS3" -s "$sql_server" -n e2edb --service-objective Basic \
+    limit "$CREATE_TIMEOUT" az sql db create -g "$RG_WESTUS3" -s "$sql_server" -n e2edb --service-objective Basic \
       --backup-storage-redundancy Local --tags "${TAGS[@]}" -o none
   ) &
   pids+=("$!")
@@ -178,7 +193,7 @@ create() {
   pids+=("$!")
   tests+=(TestRecordSQL)
   names+=("PostgreSQL server")
-  az cosmosdb create -g "$RG_EASTUS2" -n "$cosmos" \
+  limit "$CREATE_TIMEOUT" az cosmosdb create -g "$RG_EASTUS2" -n "$cosmos" \
     --locations regionName=eastus2 failoverPriority=0 isZoneRedundant=False \
     --capabilities EnableServerless --backup-policy-type Continuous --continuous-tier Continuous7Days \
     --public-network-access DISABLED --tags "${TAGS[@]}" -o none &
@@ -190,18 +205,30 @@ create() {
   done
 }
 
+# time_left: seconds of the budget left, at least a minute and at most 20.
+time_left() {
+  local left=1200 deadline
+  if [ -s "$NOT_CREATED.deadline" ]; then
+    deadline="$(cat "$NOT_CREATED.deadline")"
+    left=$((deadline - $(now)))
+  fi
+  [ "$left" -le 1200 ] || left=1200
+  [ "$left" -ge 60 ] || left=60
+  echo "$left"
+}
+
 # Not `az ... wait`: that exits 0 when it times out.
 wait_ready() {
   local WAIT_FAIL_STATES="Failed Canceled"
   if ! is_lost TestRecordCompute; then
     echo "waiting for the VM"
-    (wait_for "VM $VM_NAME" 1200 Succeeded \
+    (wait_for "VM $VM_NAME" "$(time_left)" Succeeded \
       az vm show -g "$RG_EASTUS" -n "$VM_NAME" --query provisioningState -o tsv) ||
       lost TestRecordCompute "the VM did not become ready"
   fi
   if ! is_lost TestRecordAKS; then
     echo "waiting for AKS"
-    (wait_for "AKS $AKS_NAME" 1200 Succeeded \
+    (wait_for "AKS $AKS_NAME" "$(time_left)" Succeeded \
       az aks show -g "$RG_EASTUS" -n "$AKS_NAME" --query provisioningState -o tsv) ||
       lost TestRecordAKS "the AKS cluster did not become ready"
   fi

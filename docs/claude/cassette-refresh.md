@@ -45,7 +45,8 @@ at a time:
      `sigcomply-e2e-expires` (three hours later). Names that must be globally unique carry a suffix
      derived from the run ID.
    - On Azure, a resource that is refused or never becomes ready costs only its own recording: the
-     others go on, and the job fails at the end.
+     others go on, and the job fails at the end. Creating and waiting share 40 minutes, so a slow
+     Azure still leaves time to record.
    - Logs in to Azure again: the login's GitHub token lasts five minutes.
    - Deletes each cassette and runs the package's `-tags record` driver with only that cloud's
      credentials (`env -i`), up to three times. A driver that still fails keeps its old cassette, the
