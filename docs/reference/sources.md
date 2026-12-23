@@ -302,7 +302,7 @@ Assign roles on the subscription.
   platform, location or device, and per-user MFA do not count. With security defaults off and no
   P1/P2 license the Conditional Access read fails, so the two-factor policies get status `error`.
 - `azure.entra` `directory_user` reports a user as external when its user type is Guest or its
-  user principal name contains `#EXT#` (a B2B account), and as a member otherwise. A user without
+  user principal name contains `#EXT#` (a B2B account, including a user synced from another tenant of a multitenant organization), and as a member otherwise. A user without
   a user type is left out of `soc2.cc6.3.no_external_admins`.
 - `azure.certs` reads App Service certificates and certificate orders. It does not read Key
   Vault certificates.

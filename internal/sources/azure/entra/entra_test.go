@@ -281,6 +281,9 @@ func newGraphFixture(t *testing.T) *httptest.Server {
 				{"id": userIDCarol, graphKeyUPN: emailCarol, graphKeyMail: nil, graphKeyDisplayName: displayNameCarol, graphKeyAccountEnabled: false},
 			}})
 		case strings.HasPrefix(r.URL.Path, "/users"):
+			if sel := r.URL.Query().Get("$select"); !strings.Contains(sel, graphKeyUserType) {
+				t.Errorf("users $select = %q, want it to include userType", sel)
+			}
 			writeJSON(t, w, map[string]any{
 				"@odata.nextLink": srv.URL + "/users?page=2",
 				graphKeyValue: []map[string]any{
