@@ -10,7 +10,8 @@
 #   AKS         free tier, one Standard_D2as_v4 node, RBAC on (default)
 #   SQL         logical server without public network access, one Basic
 #               database (westus3)
-#   PostgreSQL  flexible server, Burstable B1ms, no public access (westus3)
+#   PostgreSQL  flexible server, Burstable B1ms, no public access (eastus2:
+#               westus3 has no Burstable capacity for the test subscription)
 #   Cosmos DB   serverless, continuous (point-in-time) backup (eastus2)
 # Every resource carries the refresh tags (scripts/refresh/lib.sh).
 #
@@ -64,7 +65,7 @@ create() {
       --backup-storage-redundancy Local --tags "${TAGS[@]}" -o none
   ) &
   pids+=("$!")
-  az postgres flexible-server create -g "$RG_WESTUS3" -n "$pg_server" -l westus3 \
+  az postgres flexible-server create -g "$RG_EASTUS2" -n "$pg_server" -l eastus2 \
     --tier Burstable --sku-name Standard_B1ms --storage-size 32 --version 16 \
     --public-access Disabled --admin-user e2eadmin --admin-password "$password" \
     --tags "${TAGS[@]}" --yes -o none &
