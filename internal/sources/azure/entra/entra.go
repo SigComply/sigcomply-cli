@@ -342,8 +342,10 @@ func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.Evid
 // P1/P2 license. If that read fails the plugin returns an error (which tags
 // only the Entra-bound policies `error` — not a run crash) rather than
 // fabricating mfa_enabled=false for every user, which would be misleading
-// evidence. last_login_at degrades silently (omitted) when signInActivity is
-// unavailable.
+// evidence. The users read selects signInActivity (last_login_at), which is
+// license-gated too: on a tenant without P1/P2 it fails, it does not just
+// omit the field. A user who never signed in has no lastSignInDateTime, and
+// only then is last_login_at omitted.
 func (p *Plugin) collectUsers(ctx context.Context) ([]core.EvidenceRecord, error) {
 	users, err := p.api.ListUsers(ctx)
 	if err != nil {

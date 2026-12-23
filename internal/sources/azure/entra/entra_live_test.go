@@ -18,8 +18,10 @@ import (
 // confirms it can mint a Graph token, then runs the plugin. The MFA
 // registration report (userRegistrationDetails) needs an Entra P1/P2 license;
 // on a non-premium tenant the plugin errors by design (never emits false MFA),
-// so this test treats that specific error as a clean skip (auth already proven)
-// and otherwise schema-validates the directory_user records. TestEntraLiveRoster
+// so this test skips on any error from that read (the wrapped error always
+// names P1/P2) and otherwise schema-validates the directory_user records. The
+// skip cannot tell a missing licence from a missing AuditLog.Read.All
+// consent; newLivePlugin has only proven that a Graph token can be minted. TestEntraLiveRoster
 // covers roster_entry, which needs only User.Read.All, so it has NO P1/P2 skip.
 // Gated on creds.
 //
@@ -29,8 +31,8 @@ func TestEntraLive(t *testing.T) {
 	p := newLivePlugin(ctx, t)
 	recs, err := p.Collect(ctx, core.SlotRequest{AcceptedTypes: []string{EvidenceTypeID}})
 	if err != nil {
-		// The MFA registration report is Entra-P1/P2-gated; reaching that error
-		// proves auth + AuditLog.Read.All worked (a bad token 401s earlier).
+		// The MFA registration report is Entra-P1/P2-gated. Every error from
+		// that read carries the P1/P2 hint, a 403 for a missing consent too.
 		if strings.Contains(err.Error(), "P1/P2") {
 			t.Skipf("graph auth OK; MFA registration report is Entra-P1/P2-gated on this tenant (expected): %s", sourcetest.PublicError(err))
 		}
