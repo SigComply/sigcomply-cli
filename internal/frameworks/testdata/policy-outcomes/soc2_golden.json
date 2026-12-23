@@ -767,10 +767,11 @@
     },
     "noncompliant": {
       "status": "fail",
-      "resources_evaluated": 5,
-      "resources_failed": 2,
+      "resources_evaluated": 6,
+      "resources_failed": 3,
       "violated": [
         "acme-labs",
+        "customers/C0second/two_step_verification_enforcement/default",
         "policies/workspace-contractors"
       ]
     },

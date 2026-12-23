@@ -49,6 +49,15 @@ import (
 // pass it. An empty listing is still no evidence of anything, and emits
 // nothing.
 //
+// # What it cannot see
+//
+// The API returns no organizational-unit tree, so the plugin cannot tell
+// the root OU from a sub-OU or list the OUs no policy names. If the only
+// 2SV policies enforce it on some OUs or groups, the records say so and the
+// remaining OUs, which fall back to Google's default (not enforced), are not
+// represented. Answering for them needs the Admin SDK's OU listing, a second
+// scope; until then docs/reference/sources.md states the limit.
+//
 // Not read: the enrollment grace period, the allowed factor set and the
 // other 2SV settings. They are separate setting types, mfa_policy has no
 // field for them and no clause asks.
@@ -90,7 +99,9 @@ type twoStepEnforcement struct {
 // enforcedFrom that is not an RFC 3339 timestamp is an error, never false:
 // it is the one field, and guessing it would decide the verdict.
 func (s twoStepEnforcement) enforcedAt(now time.Time) (bool, error) {
-	if s.EnforcedFrom == nil {
+	// Absent, null and blank all mean "not set", which is Google's
+	// documented "Unset": not enforced.
+	if s.EnforcedFrom == nil || strings.TrimSpace(*s.EnforcedFrom) == "" {
 		return false, nil
 	}
 	from, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(*s.EnforcedFrom))

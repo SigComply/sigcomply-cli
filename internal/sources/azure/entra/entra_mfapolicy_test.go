@@ -122,9 +122,31 @@ func TestMFA_HasExclusionsIsFalseWhenAnyQualifyingPolicyExcludesNobody(t *testin
 	clean := mfaAllUsers()
 	clean.ID = "ca-2"
 	clean.Conditions.Users = &caUsers{IncludeUsers: []string{caAll}}
-	got := collectMFA(t, &fakeAPI{mfaFake: mfaFake{caPolicies: []ConditionalAccessPolicy{mfaAllUsers(), clean}}})
-	if got["has_exclusions"] != false {
-		t.Errorf("has_exclusions = %v, want false", got["has_exclusions"])
+	for name, order := range map[string][]ConditionalAccessPolicy{
+		"excluding_first": {mfaAllUsers(), clean},
+		"clean_first":     {clean, mfaAllUsers()},
+	} {
+		got := collectMFA(t, &fakeAPI{mfaFake: mfaFake{caPolicies: order}})
+		if got["has_exclusions"] != false {
+			t.Errorf("%s: has_exclusions = %v, want false", name, got["has_exclusions"])
+		}
+	}
+}
+
+// Every kind of exclusion Graph has sets has_exclusions.
+func TestMFA_EveryExclusionKindIsReported(t *testing.T) {
+	for name, users := range map[string]*caUsers{
+		"users":  {IncludeUsers: []string{caAll}, ExcludeUsers: []string{"u"}},
+		"groups": {IncludeUsers: []string{caAll}, ExcludeGroups: []string{"g"}},
+		"roles":  {IncludeUsers: []string{caAll}, ExcludeRoles: []string{"r"}},
+		"guests": {IncludeUsers: []string{caAll}, ExcludeGuestsOrExternalUsers: json.RawMessage(`{"guestOrExternalUserTypes":"b2bCollaborationGuest"}`)},
+	} {
+		p := mfaAllUsers()
+		p.Conditions.Users = users
+		got := collectMFA(t, &fakeAPI{mfaFake: mfaFake{caPolicies: []ConditionalAccessPolicy{p}}})
+		if got["has_exclusions"] != true || got[keyTwoFactor] != true {
+			t.Errorf("%s: payload = %v, want required with exclusions", name, got)
+		}
 	}
 }
 
@@ -180,6 +202,15 @@ func TestMFA_PoliciesThatDoNotCoverEverySignIn(t *testing.T) {
 		"weak_auth_strength": func(p *ConditionalAccessPolicy) {
 			p.GrantControls = &caGrantControls{Operator: "AND", AuthenticationStrength: &caAuthStrength{RequirementsSatisfied: "none"}}
 		},
+		// Under OR, each of these is an alternative a user can satisfy
+		// instead of MFA.
+		"mfa_or_weak_auth_strength": func(p *ConditionalAccessPolicy) {
+			p.GrantControls.AuthenticationStrength = &caAuthStrength{RequirementsSatisfied: "none"}
+		},
+		"mfa_or_custom_factor": func(p *ConditionalAccessPolicy) {
+			p.GrantControls.CustomAuthenticationFactors = []string{"factor"}
+		},
+		"mfa_or_terms_of_use": func(p *ConditionalAccessPolicy) { p.GrantControls.TermsOfUse = []string{"terms"} },
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {

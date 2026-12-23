@@ -171,10 +171,11 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
   needs a tenant with Conditional Access, which needs P1/P2). Hand-authored cassettes are still
   validated against the vendor spec.
 - `gcp.cloud_identity` has no cassette on purpose. Google publishes no sample response for
-  `settings/security.password` or `settings/security.two_step_verification_enforcement`, so a hand-written fixture would only re-assert the mapper's own
-  guesses. Its decoders accept every shape the unverified details could take and turn anything
-  else into an error, not a zero. `cloudidentity_live_test.go` logs the raw bodies; recording a
-  cassette from a real Workspace tenant retires the exemption. Do not hand-author one.
+  `settings/security.password` or `settings/security.two_step_verification_enforcement`, so a
+  hand-written fixture would only re-assert the mapper's own guesses. Its decoders accept every
+  shape the unverified details could take and turn anything else into an error, not a zero.
+  `cloudidentity_live_test.go` logs the raw bodies; recording a cassette from a real Workspace
+  tenant retires the exemption. Do not hand-author one.
 
 ## 5. Tooling
 
@@ -231,7 +232,7 @@ the `cross-repo-testing` skill. The SaaS accounts:
 | GitHub | `GITHUB_TEST_TOKEN`, `GITHUB_TEST_ORG` | `GH_TEST_TOKEN`, `GH_TEST_ORG` | A free org that enforces 2FA (the test asserts `two_factor_required`); classic PAT with `read:org`, `admin:org`, `repo` |
 | GitLab | `GITLAB_TEST_TOKEN`, `GITLAB_TEST_GROUP`, optional `GITLAB_TEST_BASE_URL` | same names | gitlab.com free group; classic `read_api` PAT (fine-grained tokens get 403 on `/user`) |
 | Okta | `OKTA_TEST_TOKEN`, `OKTA_TEST_ORG_URL` | same names | Okta Integrator Free Plan org; SSWS API token whose owner can read policies and roles (the test expects at least one `password_policy`, so zero means missing permission) |
-| Entra | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | same names | Free Azure tenant; app registration with admin-consented application permissions `User.Read.All`, `AuditLog.Read.All`, `Domain.Read.All`, `Policy.Read.All`. Without P1/P2, `TestEntraLive` (users) skips on any error from the registration-report read, so it cannot tell a missing licence from a missing `AuditLog.Read.All` consent; by then the test has proven only that the credential mints a Graph token and reads its own tenant. `TestEntraLiveRoster` has no skip. The password-policy test skips on `Authorization_RequestDenied`. The full run in `TestLiveE2E_SaaS` drops `azure.entra` when `LIVE_E2E_ENTRA` is `off` |
+| Entra | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | same names | Free Azure tenant; app registration with admin-consented application permissions `User.Read.All`, `AuditLog.Read.All`, `Domain.Read.All`, `Policy.Read.All`. Without P1/P2, `TestEntraLive` (users) skips on any error from the registration-report read, so it cannot tell a missing licence from a missing `AuditLog.Read.All` consent; by then the test has proven only that the credential mints a Graph token and reads its own tenant. `TestEntraLiveRoster` has no skip. The password-policy and MFA-policy tests skip on `Authorization_RequestDenied`; the MFA-policy test expects security defaults on, and with them off needs P1/P2 for Conditional Access. The full run in `TestLiveE2E_SaaS` drops `azure.entra` when `LIVE_E2E_ENTRA` is `off` |
 | Active Directory | `SIGCOMPLY_AD_TEST_URL`, `SIGCOMPLY_AD_TEST_BIND_DN`, `SIGCOMPLY_AD_TEST_PASSWORD`, optional `SIGCOMPLY_AD_TEST_*` | none (not in `live-e2e.yml`) | Local `diegogslomp/samba-ad-dc` container; see the header of `activedirectory_live_test.go` |
 | GCP Cloud Identity | `GCP_TEST_TARGET_SERVICE_ACCOUNT`, `GCP_TEST_IMPERSONATE_SUBJECT` | none (not in `live-e2e.yml`) | A Workspace or Cloud Identity tenant; see `cloudidentity_live_test.go` |
 

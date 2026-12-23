@@ -913,6 +913,14 @@
       "payload": {"id": "policies/workspace-contractors", "provider": "google_workspace", "scope": "org_unit", "precedence": 1, "two_factor_required": false}
     },
     {
+      "scenarios": ["noncompliant"],
+      "type": "mfa_policy",
+      "id": "customers/C0second/two_step_verification_enforcement/default",
+      "source_id": "gcp.cloud_identity",
+      "why": "a second Workspace customer that never set 2-Step Verification enforcement: Google's default",
+      "payload": {"id": "customers/C0second/two_step_verification_enforcement/default", "provider": "google_workspace", "scope": "account", "two_factor_required": false, "defaulted": ["two_factor_required"]}
+    },
+    {
       "scenarios": ["compliant", "noncompliant"],
       "type": "source_control_org_policy",
       "id": "acme",

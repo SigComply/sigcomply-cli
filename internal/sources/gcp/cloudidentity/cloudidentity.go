@@ -129,12 +129,12 @@ type Plugin struct {
 	api API
 	now func() time.Time
 
-	// The listing is fetched once and shared by both evidence types (see
-	// listing). Its error is shared too: a second slot retrying a failed
-	// listing at once would hit the same quota.
-	listOnce sync.Once
+	// A successful listing is kept and shared by both evidence types (see
+	// listing). A failed one is not kept, so the collector's retry, with
+	// its backoff, calls the API again.
+	listMu   sync.Mutex
+	listed   bool
 	policies []*ciapi.Policy
-	listErr  error
 }
 
 // Options is the constructor input.
@@ -266,15 +266,19 @@ func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.Evid
 }
 
 // listing returns the customer's policy listing, fetched on first use and
-// shared by every later call in the run.
+// shared by every later call in the run once it has succeeded.
 func (p *Plugin) listing(ctx context.Context) ([]*ciapi.Policy, error) {
-	p.listOnce.Do(func() {
-		p.policies, p.listErr = p.api.ListPolicies(ctx)
-		if p.listErr != nil {
-			p.listErr = fmt.Errorf("gcp.cloud_identity: list policies: %w", p.listErr)
-		}
-	})
-	return p.policies, p.listErr
+	p.listMu.Lock()
+	defer p.listMu.Unlock()
+	if p.listed {
+		return p.policies, nil
+	}
+	policies, err := p.api.ListPolicies(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("gcp.cloud_identity: list policies: %w", err)
+	}
+	p.policies, p.listed = policies, true
+	return policies, nil
 }
 
 // collectPasswordPolicies keeps the password policies of the listing,

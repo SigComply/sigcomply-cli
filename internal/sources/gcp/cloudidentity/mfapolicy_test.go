@@ -200,11 +200,24 @@ func TestMFA_UndecodableEnforcedFromIsAnError(t *testing.T) {
 	}
 }
 
-// A null enforcedFrom is "not set", like every other field of the API.
-func TestMFA_NullEnforcedFromIsNotEnforced(t *testing.T) {
-	got := byID(t, collectMFA(t, newPlugin(twoSV("policies/x", "ADMIN", 1, orgUnit("a"), `{"enforcedFrom":null}`))))
-	if got["policies/x"][keyTwoFactorRequired] != false {
-		t.Errorf("payload = %v", got["policies/x"])
+// A null or blank enforcedFrom is "not set", like every other field of the
+// API.
+func TestMFA_NullOrBlankEnforcedFromIsNotEnforced(t *testing.T) {
+	for _, value := range []string{`{"enforcedFrom":null}`, `{"enforcedFrom":""}`, `{"enforcedFrom":"  "}`} {
+		got := byID(t, collectMFA(t, newPlugin(twoSV("policies/x", "ADMIN", 1, orgUnit("a"), value))))
+		if got["policies/x"][keyTwoFactorRequired] != false {
+			t.Errorf("%s: payload = %v", value, got["policies/x"])
+		}
+	}
+}
+
+// Pins the documented limit: with no OU tree, an estate whose only 2SV
+// policy enforces one group yields that record alone. OUs no policy names
+// are not represented (see "What it cannot see" in mfapolicy.go).
+func TestMFA_OnlyNamedPopulationsAreReported(t *testing.T) {
+	recs := collectMFA(t, newPlugin(twoSV("policies/eng", "ADMIN", 300, group("eng"), enforcedPast)))
+	if len(recs) != 1 || recs[0].ID != "policies/eng" {
+		t.Fatalf("records = %+v, want the one named policy", recs)
 	}
 }
 
@@ -231,16 +244,41 @@ func TestCollect_ListsOncePerRunForBothTypes(t *testing.T) {
 			t.Errorf("%v: ListPolicies called %d times, want 1", order, api.calls)
 		}
 	}
+}
 
-	api := &fakeAPI{err: errors.New("quota")}
-	p := New(Options{API: api, Now: func() time.Time { return fixedNow }})
-	for _, typ := range []string{EvidenceTypeID, EvidenceTypeMFAPolicy} {
-		if _, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{typ}}); err == nil || !strings.Contains(err.Error(), "quota") {
-			t.Errorf("collect %s error = %v, want the listing error", typ, err)
-		}
+// flakyAPI fails its first listing and succeeds afterwards, like a 429 on
+// the 1 QPS quota.
+type flakyAPI struct {
+	calls    int
+	policies []*ciapi.Policy
+}
+
+func (f *flakyAPI) ListPolicies(context.Context) ([]*ciapi.Policy, error) {
+	f.calls++
+	if f.calls == 1 {
+		return nil, errors.New("quota")
 	}
-	if api.calls != 1 {
-		t.Errorf("ListPolicies called %d times after an error, want 1", api.calls)
+	return f.policies, nil
+}
+
+// A failed listing is not kept: the collector retries Collect with
+// backoff, and the retry must reach the API rather than replay the error.
+func TestCollect_AFailedListingIsRetried(t *testing.T) {
+	api := &flakyAPI{policies: []*ciapi.Policy{twoSV("policies/2sv", "ADMIN", 1, orgUnit("root"), enforcedPast)}}
+	p := New(Options{API: api, Now: func() time.Time { return fixedNow }})
+	req := core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}}
+	if _, err := p.Collect(context.Background(), req); err == nil || !strings.Contains(err.Error(), "quota") {
+		t.Fatalf("first collect error = %v, want the listing error", err)
+	}
+	recs, err := p.Collect(context.Background(), req)
+	if err != nil || len(recs) != 1 {
+		t.Fatalf("retry = %d records, err %v; want the listing to be fetched again", len(recs), err)
+	}
+	if _, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeID}}); err != nil {
+		t.Fatal(err)
+	}
+	if api.calls != 2 {
+		t.Errorf("ListPolicies called %d times, want 2 (one failure, then one shared success)", api.calls)
 	}
 }
 

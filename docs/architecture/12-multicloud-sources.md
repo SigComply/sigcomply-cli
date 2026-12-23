@@ -199,8 +199,9 @@ Why the type exists and shares the org-wide MFA slot:
   RFC 3339 timestamp is an error. Each policy is judged on its own value, with no gap-filling from
   lower-ranked policies, so an OU left unenforced under an enforcing root reads `false`. A listing
   with policies but none of this type gives one `account` record with Google's documented default
-  (`false`, `defaulted: [two_factor_required]`); an empty listing gives none. The enrollment grace
-  period and allowed factors are not read.
+  (`false`, `defaulted: [two_factor_required]`); an empty listing gives none. OUs no policy names
+  are not represented: the API returns no OU tree. The enrollment grace period and allowed factors
+  are not read.
 - `azure.entra` emits one record per tenant (`id` = tenant ID, `scope: account`), needing
   `Policy.Read.All`. Security defaults on is `true` (`enforced_by: security_defaults`) and
   Conditional Access is not read. Otherwise one enabled Conditional Access policy that includes all
