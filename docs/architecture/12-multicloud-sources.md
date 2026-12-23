@@ -188,6 +188,31 @@ versions](04a-evidence-type-registry.md#password_policy-versions). Per-emitter b
   domain-wide delegation with `cloud-identity.policies.readonly`. It has no L2 cassette by design
   ([11](11-testing-strategy.md#recorded-and-hand-authored-cassettes)).
 
+## `mfa_policy` emitters
+
+Why the type exists and shares the org-wide MFA slot:
+[04a](04a-evidence-type-registry.md#mfa_policy-and-the-org-wide-mfa-slot).
+
+- `gcp.cloud_identity` emits one record per `settings/security.two_step_verification_enforcement`
+  policy from the same listing as the password records (listed once per run). `enforcedFrom` at or
+  before the run time is `true`; absent, null or in the future is `false`; anything that is not an
+  RFC 3339 timestamp is an error. Each policy is judged on its own value, with no gap-filling from
+  lower-ranked policies, so an OU left unenforced under an enforcing root reads `false`. A listing
+  with policies but none of this type gives one `account` record with Google's documented default
+  (`false`, `defaulted: [two_factor_required]`); an empty listing gives none. The enrollment grace
+  period and allowed factors are not read.
+- `azure.entra` emits one record per tenant (`id` = tenant ID, `scope: account`), needing
+  `Policy.Read.All`. Security defaults on is `true` (`enforced_by: security_defaults`) and
+  Conditional Access is not read. Otherwise one enabled Conditional Access policy that includes all
+  users and all resources, has no narrowing condition (client app types, risk levels, platforms,
+  locations, devices, authentication flows, user actions, authentication context) and whose grant
+  always requires MFA (built-in `mfa` or an authentication strength satisfying `mfa`, under `AND`,
+  or as the only alternatives under `OR`) is `true` (`enforced_by: conditional_access`). User,
+  group, role and guest exclusions are allowed, as in Microsoft's own template, and set
+  `has_exclusions`. Anything else is `false`. A failed read is an error, never `false`: a Free
+  tenant with security defaults off cannot read Conditional Access (P1/P2), so its org-wide MFA
+  policies report `error`.
+
 A control no configured source can answer can be marked `na` with a reason under
 `policies.<id>.exceptions` ([`../configuration.md`](../configuration.md)). `na` leaves the score
 denominator like `skip` does, but the exclusion is recorded in the config.

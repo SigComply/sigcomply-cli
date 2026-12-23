@@ -270,7 +270,9 @@ denominator, so the score rises while those controls go unchecked. The run still
 Fix it one of two ways:
 
 - Add a source that emits the type. For `password_policy`: `aws.password_policy`, `okta`,
-  `gcp.cloud_identity` or `azure.entra` ([sources reference](../reference/sources.md)).
+  `gcp.cloud_identity` or `azure.entra`. For the org-wide two-factor policies
+  (`*.org_2fa_required`): `github`, `gcp.cloud_identity` or `azure.entra`
+  ([sources reference](../reference/sources.md)).
 - If no source of yours can answer the control, record the decision so it appears in the
   Statement of Applicability. This does not change the score:
 

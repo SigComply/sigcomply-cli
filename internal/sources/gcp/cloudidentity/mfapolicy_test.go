@@ -1,0 +1,272 @@
+package cloudidentity
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	ciapi "google.golang.org/api/cloudidentity/v1"
+
+	"github.com/sigcomply/sigcomply-cli/internal/core"
+	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
+)
+
+// mfapolicy_test.go covers the mfa_policy half of the plugin through the
+// API seam. Like the password half it has no cassette: Google publishes no
+// sample body for settings/security.two_step_verification_enforcement.
+
+// twoSV builds a 2SV enforcement policy with the given setting value.
+func twoSV(name, typ string, sortOrder float64, q *ciapi.PolicyQuery, value string) *ciapi.Policy {
+	p := pol(name, typ, sortOrder, q, value)
+	p.Setting.Type = settingTypeTwoStepEnforcement
+	return p
+}
+
+func collectMFA(t *testing.T, p *Plugin) []core.EvidenceRecord {
+	t.Helper()
+	recs, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}})
+	if err != nil {
+		t.Fatalf("collect mfa_policy: %v", err)
+	}
+	return recs
+}
+
+func byID(t *testing.T, recs []core.EvidenceRecord) map[string]map[string]any {
+	t.Helper()
+	out := map[string]map[string]any{}
+	for i := range recs {
+		out[recs[i].ID] = payload(t, &recs[i])
+	}
+	return out
+}
+
+// Payload keys and the fake customer, named so goconst stays quiet.
+const (
+	keyProvider    = "provider"
+	keyScope       = "scope"
+	keyPrecedence  = "precedence"
+	testCustomerID = "C03abc123"
+)
+
+// fixedNow is 2026-09-21T12:00:00Z.
+const (
+	enforcedPast   = `{"enforcedFrom":"2026-01-01T00:00:00Z"}`
+	enforcedNow    = `{"enforcedFrom":"2026-09-21T12:00:00Z"}`
+	enforcedFuture = `{"enforcedFrom":"2026-10-01T00:00:00Z"}`
+	notEnforced    = `{}`
+)
+
+func TestMFA_Conformance(t *testing.T) {
+	recs := sourcetest.RunConformance(t, &sourcetest.Options{
+		Plugin: newPlugin(
+			twoSV("policies/root", "ADMIN", 100, orgUnit("root"), enforcedPast),
+			twoSV("policies/eng", "ADMIN", 300, group("eng"), enforcedPast),
+		),
+		Request:       core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}},
+		EvidenceTypes: sourcetest.BuiltinEvidenceTypes(t),
+		WantScope:     &core.RecordScope{Account: testCustomerID},
+		OptionalFields: []string{
+			// The Policy API returns no display name for a policy.
+			"mfa_policy.name",
+			// Google has one mechanism (2SV enforcement), so naming it
+			// would repeat provider.
+			"mfa_policy.enforced_by",
+			// A 2SV policy targets one OU or group; Google has no
+			// exclusion list on it.
+			"mfa_policy.has_exclusions",
+			// Only on the synthesized default record;
+			// TestMFA_NoEnforcementPolicyIsTheDocumentedDefault covers it.
+			"mfa_policy.defaulted",
+		},
+	})
+	if len(recs) != 2 {
+		t.Fatalf("records = %d, want 2", len(recs))
+	}
+}
+
+// An enforcedFrom at or before the run time is enforcement in force; a
+// future one is a scheduled rollout, which does not yet require anything.
+func TestMFA_EnforcedFromDecidesTheAnswer(t *testing.T) {
+	got := byID(t, collectMFA(t, newPlugin(
+		twoSV("policies/past", "ADMIN", 400, orgUnit("a"), enforcedPast),
+		twoSV("policies/now", "ADMIN", 300, orgUnit("b"), enforcedNow),
+		twoSV("policies/future", "ADMIN", 200, orgUnit("c"), enforcedFuture),
+		twoSV("policies/off", "ADMIN", 100, orgUnit("d"), notEnforced),
+	)))
+	want := map[string]bool{
+		"policies/past": true, "policies/now": true,
+		"policies/future": false, "policies/off": false,
+	}
+	for id, w := range want {
+		if got[id][keyTwoFactorRequired] != w {
+			t.Errorf("%s two_factor_required = %v, want %v", id, got[id][keyTwoFactorRequired], w)
+		}
+	}
+}
+
+// A policy of this setting type without enforcedFrom is how an OU is left
+// unenforced. It must not inherit the root's enforcement the way a password
+// policy inherits fields from lower-ranked policies: doing so would turn an
+// exempted OU into a pass.
+func TestMFA_NoGapFillFromLowerRankedPolicies(t *testing.T) {
+	got := byID(t, collectMFA(t, newPlugin(
+		twoSV("policies/root", "ADMIN", 100, orgUnit("root"), enforcedPast),
+		twoSV("policies/contractors", "ADMIN", 300, orgUnit("contractors"), notEnforced),
+	)))
+	if got["policies/contractors"][keyTwoFactorRequired] != false {
+		t.Errorf("unenforced OU inherited enforcement: %v", got["policies/contractors"])
+	}
+	if got["policies/root"][keyTwoFactorRequired] != true {
+		t.Errorf("root = %v, want enforced", got["policies/root"])
+	}
+}
+
+func TestMFA_RankAndScopeReachTheRecord(t *testing.T) {
+	got := byID(t, collectMFA(t, newPlugin(
+		twoSV("policies/system", "SYSTEM", 9999, nil, notEnforced),
+		twoSV("policies/root", "ADMIN", 100, orgUnit("root"), enforcedPast),
+		twoSV("policies/eng", "ADMIN", 300, group("eng"), enforcedPast),
+	)))
+	want := map[string]map[string]any{
+		"policies/eng":    {keyPrecedence: float64(1), keyScope: scopeGroup},
+		"policies/root":   {keyPrecedence: float64(2), keyScope: scopeOrgUnit},
+		"policies/system": {keyPrecedence: float64(3), keyScope: scopeAccount},
+	}
+	for id, w := range want {
+		for k, v := range w {
+			if got[id][k] != v {
+				t.Errorf("%s %s = %v, want %v", id, k, got[id][k], v)
+			}
+		}
+		if got[id][keyProvider] != providerGoogle {
+			t.Errorf("%s provider = %v", id, got[id][keyProvider])
+		}
+	}
+}
+
+// The listing answered for this customer (it carries other settings) but no
+// policy sets 2SV enforcement. Google documents the default as "Unset", which
+// is "not enforced", so the answer is a defaulted false. Emitting nothing
+// would let a passing GitHub org in the same slot hide a Workspace that never
+// enforced 2SV.
+func TestMFA_NoEnforcementPolicyIsTheDocumentedDefault(t *testing.T) {
+	recs := collectMFA(t, newPlugin(
+		pol("policies/pw", "ADMIN", 100, orgUnit("root"), `{"minimumLength":12}`),
+	))
+	if len(recs) != 1 {
+		t.Fatalf("records = %d, want 1", len(recs))
+	}
+	got := payload(t, &recs[0])
+	want := map[string]any{
+		"id":                 "customers/C03abc123/two_step_verification_enforcement/default",
+		keyProvider:          providerGoogle,
+		keyScope:             scopeAccount,
+		keyTwoFactorRequired: false,
+		"defaulted":          []any{keyTwoFactorRequired},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("payload = %#v\nwant %#v", got, want)
+	}
+	if recs[0].ID != want["id"] || recs[0].Scope == nil || recs[0].Scope.Account != testCustomerID {
+		t.Errorf("record id/scope = %q/%+v", recs[0].ID, recs[0].Scope)
+	}
+}
+
+// An empty listing is no evidence that the API answered for anyone, so
+// nothing is synthesized (the package rule for both halves).
+func TestMFA_EmptyListingEmitsNothing(t *testing.T) {
+	if recs := collectMFA(t, newPlugin()); len(recs) != 0 {
+		t.Fatalf("records = %d, want 0", len(recs))
+	}
+}
+
+func TestMFA_UndecodableEnforcedFromIsAnError(t *testing.T) {
+	for name, value := range map[string]string{
+		"number":     `{"enforcedFrom":1700000000}`,
+		"not_a_time": `{"enforcedFrom":"next tuesday"}`,
+		"empty":      ``,
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newPlugin(twoSV("policies/x", "ADMIN", 1, orgUnit("a"), value))
+			_, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}})
+			if err == nil {
+				t.Fatal("Collect returned no error for an undecodable enforcedFrom")
+			}
+		})
+	}
+}
+
+// A null enforcedFrom is "not set", like every other field of the API.
+func TestMFA_NullEnforcedFromIsNotEnforced(t *testing.T) {
+	got := byID(t, collectMFA(t, newPlugin(twoSV("policies/x", "ADMIN", 1, orgUnit("a"), `{"enforcedFrom":null}`))))
+	if got["policies/x"][keyTwoFactorRequired] != false {
+		t.Errorf("payload = %v", got["policies/x"])
+	}
+}
+
+// Both halves of the plugin read one listing, and the Policy API allows one
+// query per second per customer: the second slot must not list again, and
+// must see the same error the first did.
+func TestCollect_ListsOncePerRunForBothTypes(t *testing.T) {
+	for _, order := range [][]string{{EvidenceTypeID, EvidenceTypeMFAPolicy}, {EvidenceTypeMFAPolicy, EvidenceTypeID}} {
+		api := &fakeAPI{policies: []*ciapi.Policy{
+			pol("policies/pw", "ADMIN", 100, orgUnit("root"), `{"minimumLength":12}`),
+			twoSV("policies/2sv", "ADMIN", 100, orgUnit("root"), enforcedPast),
+		}}
+		p := New(Options{API: api, Now: func() time.Time { return fixedNow }})
+		for _, typ := range order {
+			recs, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{typ}})
+			if err != nil {
+				t.Fatalf("%v: collect %s: %v", order, typ, err)
+			}
+			if len(recs) != 1 || recs[0].Type != typ {
+				t.Fatalf("%v: collect %s = %+v", order, typ, recs)
+			}
+		}
+		if api.calls != 1 {
+			t.Errorf("%v: ListPolicies called %d times, want 1", order, api.calls)
+		}
+	}
+
+	api := &fakeAPI{err: errors.New("quota")}
+	p := New(Options{API: api, Now: func() time.Time { return fixedNow }})
+	for _, typ := range []string{EvidenceTypeID, EvidenceTypeMFAPolicy} {
+		if _, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{typ}}); err == nil || !strings.Contains(err.Error(), "quota") {
+			t.Errorf("collect %s error = %v, want the listing error", typ, err)
+		}
+	}
+	if api.calls != 1 {
+		t.Errorf("ListPolicies called %d times after an error, want 1", api.calls)
+	}
+}
+
+// Collectors for different slots may run concurrently.
+func TestCollect_ConcurrentSlotsShareOneListing(t *testing.T) {
+	api := &fakeAPI{policies: []*ciapi.Policy{twoSV("policies/2sv", "ADMIN", 1, orgUnit("root"), enforcedPast)}}
+	p := New(Options{API: api, Now: func() time.Time { return fixedNow }})
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}}); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	if api.calls != 1 {
+		t.Errorf("ListPolicies called %d times, want 1", api.calls)
+	}
+}
+
+func TestCollect_RejectsASlotThatWantsNeitherType(t *testing.T) {
+	_, err := newPlugin().Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{"directory_user"}})
+	if err == nil {
+		t.Fatal("Collect accepted a slot that wants neither type")
+	}
+}

@@ -2576,15 +2576,16 @@
   "iso27001.8.5.org_2fa_required": {
     "compliant": {
       "status": "pass",
-      "resources_evaluated": 1,
+      "resources_evaluated": 3,
       "resources_failed": 0
     },
     "noncompliant": {
       "status": "fail",
-      "resources_evaluated": 2,
-      "resources_failed": 1,
+      "resources_evaluated": 5,
+      "resources_failed": 2,
       "violated": [
-        "acme-labs"
+        "acme-labs",
+        "policies/workspace-contractors"
       ]
     },
     "sparse": {

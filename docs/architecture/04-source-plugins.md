@@ -173,6 +173,7 @@ in a row can stand in for any other.
 | `iam_access_key` | ✓ | | | | | | | |
 | `iam_binding` | ✓³ | | ✓ | | | | | |
 | `password_policy` (v2) | ✓ | ✓⁴ | ✓⁵ | | | ✓ | | |
+| `mfa_policy` | | ✓⁶ | ✓⁶ | | | | | |
 | `okta_app` | | | | | | ✓ | | |
 | `compute_instance` | ✓ | ✓ | ✓ | | | | | |
 | `serverless_function` | ✓ | | | | | | | |
@@ -227,6 +228,11 @@ above the system baseline) and lists fields that fell back to Google's documente
 `defaulted`. It needs super-admin domain-wide delegation, paces itself to the 1 QPS quota, and
 has no cassette ([12](12-multicloud-sources.md)).
 
+⁶ `gcp.cloud_identity` emits one `mfa_policy` per 2-Step Verification enforcement policy;
+`azure.entra` emits one per tenant (security defaults, else Conditional Access). The org-wide MFA
+policies accept it next to `source_control_org_policy`
+([04a](04a-evidence-type-registry.md#mfa_policy-and-the-org-wide-mfa-slot)).
+
 ### Plugins that emit more than one type
 
 Every other plugin emits one type; read its `Emits()`.
@@ -235,8 +241,9 @@ Every other plugin emits one type; read its `Emits()`.
 |---|---|
 | `aws.identity_center` | `directory_user`, `roster_entry`, `iam_binding` (a roster-only slot skips the permission-set traversal) |
 | `gcp.directory` | `directory_user`, `roster_entry` |
+| `gcp.cloud_identity` | `password_policy.v2`, `mfa_policy` (one listing serves both) |
 | `gcp.scc` | `threat_detection_service`, `security_service`, `vulnerability_finding` (org-scoped: `organization_id`) |
-| `azure.entra` | `directory_user`, `roster_entry`, `password_policy.v2` |
+| `azure.entra` | `directory_user`, `roster_entry`, `password_policy.v2`, `mfa_policy` |
 | `azure.network` | `firewall_rule` (NSG Allow rules only), `network` |
 | `azure.keyvault` | `kms_key`, `secret` (management plane only) |
 | `azure.monitor` | `log_group`, `audit_log_trail` |

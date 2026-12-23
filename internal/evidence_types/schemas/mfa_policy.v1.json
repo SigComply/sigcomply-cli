@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://schemas.sigcomply.io/evidence_types/mfa_policy/v1.json",
+  "title": "mfa_policy",
+  "version": 1,
+  "description": "An identity provider's rule that requires a second authentication factor at sign-in, for the population it governs: a Google Workspace 2-Step Verification enforcement policy for one organizational unit or group, or the Microsoft Entra tenant's requirement (security defaults, or a Conditional Access policy requiring MFA for all users and all resources). It answers the same question as source_control_org_policy.two_factor_required, with the same field name, for the system the workforce signs in to, so the org-wide MFA policies accept both types in one slot. It says nothing about whether a given person has enrolled a factor: that is directory_user.mfa_enabled. A source emits one record per rule in force and the consuming policies quantify over all of them, which reads as \"every MFA rule in force requires a second factor\". A source that cannot tell whether the requirement holds returns an error rather than a record.",
+  "type": "object",
+  "required": ["id", "provider", "scope", "two_factor_required"],
+  "properties": {
+    "id":                  { "type": "string", "minLength": 1, "description": "Unique within the emitting source: the vendor's policy identifier where there is one (Google: the policy resource name), else a stable identifier for the singleton (Entra: the tenant ID). Violations are deduplicated by it, so two records must never share one." },
+    "provider":            { "type": "string", "minLength": 1, "description": "Short name of the system enforcing the rule: google_workspace, entra." },
+    "scope":               { "type": "string", "enum": ["account", "domain", "org_unit", "group", "user"], "description": "The kind of population this rule governs, in password_policy.v2's vocabulary: account = every identity in the tenant or customer; org_unit = one branch of a directory tree (Google); group = the members of a group." },
+    "two_factor_required": { "type": "boolean", "description": "The rule requires every identity it governs to complete a second factor at sign-in, and the requirement is in force at collection time: not scheduled for a later date, not merely allowed or offered, and not a per-user opt-in. false is an observed answer (the rule exists and does not require it, or no rule requires it)." },
+    "name":                { "type": "string", "description": "Human-readable rule name as an administrator sees it. Optional; no shipped clause reads it." },
+    "precedence":          { "type": "integer", "minimum": 1, "description": "Rank among rules that compete for the same identity, 1 = wins, with the same meaning as in password_policy.v2. Omit it when the emitted rules do not compete." },
+    "enforced_by":         { "type": "string", "minLength": 1, "description": "The platform mechanism that makes two_factor_required true, for sources with more than one (Entra: security_defaults or conditional_access). Omitted when the provider has one mechanism or nothing enforces it. No shipped clause reads it." },
+    "has_exclusions":      { "type": "boolean", "description": "The requirement exempts some identities, for example emergency-access accounts excluded from an Entra Conditional Access policy (Microsoft's own template recommends it). Omitted when the source cannot tell. No shipped clause reads it; it is there so an auditor does not read the record as covering everyone." },
+    "defaulted":           { "type": "array", "uniqueItems": true, "items": { "type": "string", "enum": ["two_factor_required"] }, "description": "Fields whose value is the platform's documented default because no policy sets them, with the same meaning as password_policy.v2's defaulted: the API was asked about this tenant and its contract defines the omission as \"the default applies\". Omit when every value was set explicitly." }
+  },
+  "additionalProperties": true
+}

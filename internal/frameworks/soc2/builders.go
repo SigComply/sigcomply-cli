@@ -62,6 +62,7 @@ const (
 	etManagedDatabaseInstance = "managed_database_instance"
 	etNoSQLTable              = "nosql_table"
 	etObjectStorageBucket     = "object_storage_bucket"
+	etMFAPolicy               = "mfa_policy"
 	etPasswordPolicy          = "password_policy"
 	etPasswordPolicyV2        = "password_policy.v2"
 	etPullRequest             = "pull_request"

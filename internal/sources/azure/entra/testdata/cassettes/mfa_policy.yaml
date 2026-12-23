@@ -1,0 +1,93 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 0
+        host: 127.0.0.1:56632
+        headers:
+            Accept:
+                - application/json
+            Authorization:
+                - REDACTED
+        url: https://graph.microsoft.com/v1.0/organization?$select=id
+        method: GET
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 57
+        body: '{"value":[{"id":"9f8a7b6c-5d4e-3f2a-1b0c-9d8e7f6a5b4c"}]}'
+        headers:
+            Content-Length:
+                - "57"
+            Content-Type:
+                - application/json
+            Date:
+                - Sun, 28 Jun 2026 14:21:20 GMT
+        status: 200 OK
+        code: 200
+        duration: 200µs
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 0
+        host: 127.0.0.1:56632
+        headers:
+            Accept:
+                - application/json
+            Authorization:
+                - REDACTED
+        url: https://graph.microsoft.com/v1.0/policies/identitySecurityDefaultsEnforcementPolicy
+        method: GET
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 502
+        body: '{"@odata.context":"https://graph.microsoft.com/v1.0/$metadata#policies/identitySecurityDefaultsEnforcementPolicy/$entity","description":"Security defaults is a set of basic identity security mechanisms recommended by Microsoft. When enabled, these recommendations will be automatically enforced in your organization. Administrators and users will be better protected from common identity related attacks.","displayName":"Security Defaults","id":"00000000-0000-0000-0000-000000000000","isEnabled":false}'
+        headers:
+            Content-Length:
+                - "502"
+            Content-Type:
+                - application/json
+            Date:
+                - Sun, 28 Jun 2026 14:21:20 GMT
+        status: 200 OK
+        code: 200
+        duration: 200µs
+    - id: 2
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 0
+        host: 127.0.0.1:56632
+        headers:
+            Accept:
+                - application/json
+            Authorization:
+                - REDACTED
+        url: https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies
+        method: GET
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 3742
+        body: '{"@odata.context":"https://graph.microsoft.com/v1.0/$metadata#identity/conditionalAccess/policies","value":[{"id":"6b5e999b-0ba8-4186-a106-e0296c1c4358","templateId":null,"displayName":"Require multifactor authentication for all users","createdDateTime":"2026-06-01T10:00:00Z","modifiedDateTime":null,"state":"enabled","sessionControls":null,"conditions":{"userRiskLevels":[],"signInRiskLevels":[],"clientAppTypes":["all"],"servicePrincipalRiskLevels":[],"insiderRiskLevels":null,"platforms":null,"locations":null,"devices":null,"clientApplications":null,"authenticationFlows":null,"applications":{"includeApplications":["All"],"excludeApplications":[],"includeUserActions":[],"includeAuthenticationContextClassReferences":[],"applicationFilter":null},"users":{"includeUsers":["All"],"excludeUsers":["00000000-0000-0000-0000-00000000e001"],"includeGroups":[],"excludeGroups":[],"includeRoles":[],"excludeRoles":[],"includeGuestsOrExternalUsers":null,"excludeGuestsOrExternalUsers":null}},"grantControls":{"operator":"OR","builtInControls":[],"customAuthenticationFactors":[],"termsOfUse":[],"authenticationStrength":{"id":"00000000-0000-0000-0000-000000000000","createdDateTime":"2021-12-01T08:00:00Z","modifiedDateTime":"2021-12-01T08:00:00Z","displayName":"Multifactor authentication","description":"Combinations of methods that satisfy strong authentication, such as a password + SMS","policyType":"builtIn","requirementsSatisfied":"mfa","allowedCombinations":["windowsHelloForBusiness","fido2","x509CertificateMultiFactor","deviceBasedPush","temporaryAccessPassOneTime","temporaryAccessPassMultiUse","password,microsoftAuthenticatorPush","password,softwareOath","password,hardwareOath","password,sms","password,voice"]}}},{"id":"7359d0e0-d8a9-4afa-8a93-e23e099d7be8","templateId":null,"displayName":"Require MFA for all users (report-only pilot)","createdDateTime":"2026-06-01T10:00:00Z","modifiedDateTime":null,"state":"enabledForReportingButNotEnforced","sessionControls":null,"conditions":{"userRiskLevels":[],"signInRiskLevels":[],"clientAppTypes":["all"],"servicePrincipalRiskLevels":[],"insiderRiskLevels":null,"platforms":null,"locations":null,"devices":null,"clientApplications":null,"authenticationFlows":null,"applications":{"includeApplications":["All"],"excludeApplications":[],"includeUserActions":[],"includeAuthenticationContextClassReferences":[],"applicationFilter":null},"users":{"includeUsers":["All"],"excludeUsers":[],"includeGroups":[],"excludeGroups":[],"includeRoles":[],"excludeRoles":[],"includeGuestsOrExternalUsers":null,"excludeGuestsOrExternalUsers":null}},"grantControls":{"operator":"OR","builtInControls":["mfa"],"customAuthenticationFactors":[],"termsOfUse":[],"authenticationStrength":null}},{"id":"9d6e9d73-2a8c-4c41-a7c0-1c5e2f3a4b5d","templateId":null,"displayName":"Require MFA for the Azure management portal","createdDateTime":"2026-06-01T10:00:00Z","modifiedDateTime":null,"state":"enabled","sessionControls":null,"conditions":{"userRiskLevels":[],"signInRiskLevels":[],"clientAppTypes":["all"],"servicePrincipalRiskLevels":[],"insiderRiskLevels":null,"platforms":null,"locations":null,"devices":null,"clientApplications":null,"authenticationFlows":null,"applications":{"includeApplications":["797f4846-ba00-4fd7-ba43-dac1f8f63013"],"excludeApplications":[],"includeUserActions":[],"includeAuthenticationContextClassReferences":[],"applicationFilter":null},"users":{"includeUsers":["All"],"excludeUsers":[],"includeGroups":[],"excludeGroups":[],"includeRoles":[],"excludeRoles":[],"includeGuestsOrExternalUsers":null,"excludeGuestsOrExternalUsers":null}},"grantControls":{"operator":"OR","builtInControls":["mfa"],"customAuthenticationFactors":[],"termsOfUse":[],"authenticationStrength":null}}]}'
+        headers:
+            Content-Length:
+                - "3742"
+            Content-Type:
+                - application/json
+            Date:
+                - Sun, 28 Jun 2026 14:21:20 GMT
+        status: 200 OK
+        code: 200
+        duration: 200µs

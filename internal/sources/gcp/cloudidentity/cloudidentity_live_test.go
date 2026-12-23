@@ -121,3 +121,46 @@ func TestCloudIdentityLive(t *testing.T) {
 		}
 	}
 }
+
+// TestCloudIdentityLiveMFA records what the wire says for
+// settings/security.two_step_verification_enforcement, for which Google
+// publishes no sample body either, and checks the records validate.
+func TestCloudIdentityLiveMFA(t *testing.T) {
+	env := sourcetest.RequireEnv(t, "GCP_TEST_TARGET_SERVICE_ACCOUNT", "GCP_TEST_IMPERSONATE_SUBJECT")
+	ctx := context.Background()
+	p, err := NewFromGCP(ctx, AuthConfig{
+		TargetServiceAccount: env["GCP_TEST_TARGET_SERVICE_ACCOUNT"],
+		ImpersonateSubject:   env["GCP_TEST_IMPERSONATE_SUBJECT"],
+	})
+	if err != nil {
+		t.Fatalf("build plugin: %v", err)
+	}
+	raw, err := p.listing(ctx)
+	if err != nil {
+		t.Fatalf("list policies: %v", err)
+	}
+	for _, pol := range raw {
+		if pol != nil && pol.Setting != nil && pol.Setting.Type == settingTypeTwoStepEnforcement {
+			t.Logf("2SV policy %s type=%s sortOrder=%v value=%s",
+				pol.Name, pol.Type, querySortOrder(pol.PolicyQuery), string(pol.Setting.Value))
+		}
+	}
+	recs, err := p.Collect(ctx, core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}})
+	if err != nil {
+		t.Fatalf("collect: %v", err)
+	}
+	types := sourcetest.BuiltinEvidenceTypes(t)
+	et, ok := types.Lookup(EvidenceTypeMFAPolicy)
+	if !ok {
+		t.Fatalf("no registered evidence type %q", EvidenceTypeMFAPolicy)
+	}
+	for i := range recs {
+		if err := evidencetypes.Validate(et.Schema, recs[i].Payload); err != nil {
+			t.Errorf("record %s: schema drift: %v", recs[i].ID, err)
+		}
+		t.Logf("emitted %s", string(recs[i].Payload))
+	}
+	if len(raw) > 0 && len(recs) == 0 {
+		t.Error("a non-empty listing produced no mfa_policy record")
+	}
+}

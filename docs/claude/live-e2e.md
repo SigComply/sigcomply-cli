@@ -43,7 +43,8 @@ has no Entra ID P1/P2 license: the source reads users from the registration deta
 needs one, and a failed read errors every policy bound to the source. Okta still feeds the same
 directory-user, roster and password policies, and the per-source Entra tests in the `saas` job still
 run (users skip without the license; roster and password policy need only `User.Read.All` and
-`Domain.Read.All`). What is lost is the end-to-end run of Entra through `check`. Promote warns on
+`Domain.Read.All`; the MFA policy needs `Policy.Read.All`, and with security defaults off also a
+P1/P2 license for Conditional Access). What is lost is the end-to-end run of Entra through `check`. Promote warns on
 every release while it is off; remove the variable once the tenant has a P1/P2 license.
 
 Each test, for SOC 2 and then ISO 27001:

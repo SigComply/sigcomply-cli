@@ -13,6 +13,12 @@ this file lists the changes a user notices.
 
 ### Added
 
+- `soc2.cc6.1.org_2fa_required` and `iso27001.8.5.org_2fa_required` now also check the identity
+  provider. A new evidence type, `mfa_policy`, says whether a second factor is required at sign-in:
+  `gcp.cloud_identity` emits one record per Google Workspace 2-Step Verification enforcement policy,
+  and `azure.entra` one per tenant (security defaults, or a Conditional Access policy requiring MFA
+  for all users and all resources). `azure.entra` needs the `Policy.Read.All` permission for it.
+
 - 12 SOC 2 policies that read fields the sources already collect, matching tests the SOC 2
   automation platforms and CIS benchmarks run:
   - `soc2.cc6.6.no_public_compute_instances`: running instances have no public IP (AWS, GCP,

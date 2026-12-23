@@ -890,6 +890,30 @@
     },
     {
       "scenarios": ["compliant", "noncompliant"],
+      "type": "mfa_policy",
+      "id": "policies/workspace-root",
+      "source_id": "gcp.cloud_identity",
+      "why": "2-Step Verification enforced for the root organizational unit",
+      "payload": {"id": "policies/workspace-root", "provider": "google_workspace", "scope": "org_unit", "precedence": 2, "two_factor_required": true}
+    },
+    {
+      "scenarios": ["compliant", "noncompliant"],
+      "type": "mfa_policy",
+      "id": "00000000-0000-0000-0000-00000000aaaa",
+      "source_id": "azure.entra",
+      "why": "security defaults on",
+      "payload": {"id": "00000000-0000-0000-0000-00000000aaaa", "provider": "entra", "scope": "account", "two_factor_required": true, "enforced_by": "security_defaults"}
+    },
+    {
+      "scenarios": ["noncompliant"],
+      "type": "mfa_policy",
+      "id": "policies/workspace-contractors",
+      "source_id": "gcp.cloud_identity",
+      "why": "an organizational unit left without 2-Step Verification enforcement",
+      "payload": {"id": "policies/workspace-contractors", "provider": "google_workspace", "scope": "org_unit", "precedence": 1, "two_factor_required": false}
+    },
+    {
+      "scenarios": ["compliant", "noncompliant"],
       "type": "source_control_org_policy",
       "id": "acme",
       "source_id": "github",

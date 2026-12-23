@@ -32,6 +32,11 @@
 // expiry and a not_configurable list and nothing else. See
 // collectPasswordPolicies for why nothing more may be emitted.
 //
+// mfa_policy uses a fifth, independent read — security defaults, then
+// Conditional Access when they are off — and needs Policy.Read.All
+// (Conditional Access also needs P1/P2). One record per tenant; see
+// mfapolicy.go.
+//
 // Auth: a DefaultAzureCredential (azcommon.NewCredential) mints a token for
 // the Microsoft Graph ".default" scope. The app registration needs the
 // application permissions User.Read.All + AuditLog.Read.All consented, and
@@ -172,6 +177,11 @@ type API interface {
 	// the one password attribute it lets a tenant configure. Needs the
 	// Domain.Read.All application permission; no P1/P2 license.
 	ListDomains(ctx context.Context) ([]Domain, error)
+	// SecurityDefaultsEnabled and ListConditionalAccessPolicies are the
+	// mfa_policy reads (mfapolicy.go). Policy.Read.All; Conditional Access
+	// also needs P1/P2.
+	SecurityDefaultsEnabled(ctx context.Context) (bool, error)
+	ListConditionalAccessPolicies(ctx context.Context) ([]ConditionalAccessPolicy, error)
 }
 
 // Plugin is the in-process azure.entra source.
@@ -267,7 +277,7 @@ func (*Plugin) ID() string { return SourceID }
 
 // Emits returns the evidence types this plugin can produce.
 func (*Plugin) Emits() []string {
-	return []string{EvidenceTypeID, EvidenceTypeRosterEntry, EvidenceTypePasswordPolicy}
+	return []string{EvidenceTypeID, EvidenceTypeRosterEntry, EvidenceTypePasswordPolicy, EvidenceTypeMFAPolicy}
 }
 
 // Init is a no-op — configuration is fixed at New.
@@ -314,6 +324,7 @@ func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.Evid
 		{EvidenceTypeID, p.collectUsers},
 		{EvidenceTypeRosterEntry, p.collectRoster},
 		{EvidenceTypePasswordPolicy, p.collectPasswordPolicies},
+		{EvidenceTypeMFAPolicy, p.collectMFAPolicy},
 	}
 	var out []core.EvidenceRecord
 	matched := false

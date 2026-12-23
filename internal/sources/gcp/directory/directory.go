@@ -195,7 +195,13 @@ func directoryUserRecord(u *admin.User, now time.Time, scope *core.RecordScope) 
 		DisplayName: userDisplayName(u),
 		Email:       u.PrimaryEmail,
 		// IsEnrolledIn2Sv is Google's 2-step-verification enrollment
-		// flag — the directory_user MFA signal for Workspace.
+		// flag — the directory_user MFA signal for Workspace. Enrolment
+		// is what makes Google ask this user for the second step at
+		// sign-in, so it already means "enrolled and required" for the
+		// identity. IsEnforcedIn2Sv is not ANDed in: it describes the
+		// org's policy, would mark voluntarily enrolled users as having
+		// no MFA, and the org policy is answered by gcp.cloud_identity's
+		// mfa_policy records instead.
 		MFAEnabled: u.IsEnrolledIn2Sv,
 		// Super-admins (IsAdmin) and delegated admins both hold
 		// account-wide elevated privileges, so both count as is_admin

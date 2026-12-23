@@ -25,6 +25,7 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/azure/entra"
 	_ "github.com/sigcomply/sigcomply-cli/internal/sources/builtin" // registers every source factory
 	gcpaudit "github.com/sigcomply/sigcomply-cli/internal/sources/gcp/audit"
+	"github.com/sigcomply/sigcomply-cli/internal/sources/gcp/cloudidentity"
 	"github.com/sigcomply/sigcomply-cli/internal/sources/gcp/firewall"
 	"github.com/sigcomply/sigcomply-cli/internal/spec"
 )
@@ -251,6 +252,17 @@ func frameworkPolicies(t *testing.T, fwID string) []core.Policy {
 // without a credential, so its static Emits() is read from a bare
 // instance. A plugin.* source is a stub emitting exactly its records'
 // types.
+// credentialFreeSources builds the in-tree sources whose factories need a
+// credential a hermetic test has not got (an Entra token, Google ADC, a GCP
+// project). Only their ID and Emits() matter here, so a bare instance is
+// enough.
+var credentialFreeSources = map[string]func() core.SourcePlugin{
+	entra.SourceID:         func() core.SourcePlugin { return entra.New(entra.Options{}) },
+	firewall.SourceID:      func() core.SourcePlugin { return firewall.New(firewall.Options{}) },
+	gcpaudit.SourceID:      func() core.SourcePlugin { return gcpaudit.New(gcpaudit.Options{}) },
+	cloudidentity.SourceID: func() core.SourcePlugin { return cloudidentity.New(cloudidentity.Options{}) },
+}
+
 func fixtureSources(t *testing.T, f *outcomeFixture) map[string]core.SourcePlugin {
 	t.Helper()
 	t.Setenv("AWS_ACCESS_KEY_ID", "test-access-key")
@@ -280,18 +292,11 @@ func fixtureSources(t *testing.T, f *outcomeFixture) map[string]core.SourcePlugi
 		if _, done := out[id]; done {
 			continue
 		}
-		switch {
+		switch bare, ok := credentialFreeSources[id]; {
 		case strings.HasPrefix(id, pluginSourcePrefix):
 			out[id] = stubSource{id: id, emits: pluginTypes[id]}
-		case id == entra.SourceID:
-			out[id] = entra.New(entra.Options{})
-		case id == firewall.SourceID:
-			// Its factory resolves Google ADC, which a hermetic test has
-			// not got; only its ID and Emits() matter here.
-			out[id] = firewall.New(firewall.Options{})
-		case id == gcpaudit.SourceID:
-			// Same: its factory needs a project and Google ADC.
-			out[id] = gcpaudit.New(gcpaudit.Options{})
+		case ok:
+			out[id] = bare()
 		default:
 			p, err := sources.Build(context.Background(), id, env)
 			if err != nil {

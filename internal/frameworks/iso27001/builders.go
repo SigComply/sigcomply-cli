@@ -52,6 +52,7 @@ const (
 	etIAMBinding              = "iam_binding"
 	etManagedDatabaseInstance = "managed_database_instance"
 	etObjectStorageBucket     = "object_storage_bucket"
+	etMFAPolicy               = "mfa_policy"
 	etPasswordPolicy          = "password_policy"
 	etPasswordPolicyV2        = "password_policy.v2"
 	etPullRequest             = "pull_request"

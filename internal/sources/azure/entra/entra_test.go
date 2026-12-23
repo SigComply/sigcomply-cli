@@ -54,6 +54,7 @@ const (
 
 // fakeAPI is the in-memory API seam for Collect-level tests.
 type fakeAPI struct {
+	mfaFake
 	users       []User
 	roster      []RosterUser
 	domains     []Domain
@@ -109,7 +110,7 @@ func TestPlugin_IDAndEmits(t *testing.T) {
 	if got := p.ID(); got != "azure.entra" {
 		t.Errorf("ID() = %q, want azure.entra", got)
 	}
-	want := []string{"directory_user", "roster_entry", "password_policy.v2"}
+	want := []string{"directory_user", "roster_entry", "password_policy.v2", "mfa_policy"}
 	if got := p.Emits(); !reflect.DeepEqual(got, want) {
 		t.Errorf("Emits() = %v, want %v", got, want)
 	}

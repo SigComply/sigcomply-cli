@@ -144,6 +144,33 @@ The consuming policies accept both versions (`passwordPolicyTypes` in
 `internal/frameworks/soc2/builders.go`) so a project-local plugin still on v1 keeps binding. Find
 the in-tree emitters with `grep -rln 'password_policy.v2' internal/sources`.
 
+### mfa_policy and the org-wide MFA slot
+
+`mfa_policy` is an identity provider's rule that requires a second factor at sign-in: a Google
+Workspace 2-Step Verification enforcement policy per organizational unit or group
+(`gcp.cloud_identity`), or the Entra tenant's requirement through security defaults or a
+Conditional Access policy (`azure.entra`). Its required `two_factor_required` has the same name and
+meaning as in `source_control_org_policy`, so `soc2.cc6.1.org_2fa_required` and
+`iso27001.8.5.org_2fa_required` accept both types in one slot.
+
+That is the "same entity, structurally different fields" case. A reviewer lists the GitHub org,
+the Workspace OUs and the Entra tenant together as "systems where MFA is required
+organization-wide". `source_control_org_policy` could not be reused: it requires
+`default_member_repository_permission`, which an identity provider does not have, and
+`repo_default_permission_least_privilege` reads the same type. A second policy per type would fork
+one control.
+
+Because the slot is shared, a source that stays silent can hide behind another: with no Google
+record, a passing GitHub org would pass the policy for a Workspace that never enforced 2SV. So
+`gcp.cloud_identity` emits Google's documented default (`false`, listed in `defaulted`) when the
+listing has policies but none for 2SV enforcement, and `azure.entra` returns an error rather than a
+record when it cannot read the tenant's answer.
+
+`directory_user.mfa_enabled` stays a per-identity fact and is not combined with the org rule. For
+Google it is `isEnrolledIn2Sv`: enrolment is what makes Google ask that user for the second step.
+ANDing `isEnforcedIn2Sv` would mark voluntarily enrolled users as having no MFA and repeat what
+`mfa_policy` answers. There is no `directory_user.mfa_enforced`.
+
 ## Cross-source identity
 
 When one entity can appear in several sources (a person in AWS IAM and in Okta), the plugin sets

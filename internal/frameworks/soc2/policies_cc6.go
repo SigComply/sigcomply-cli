@@ -568,10 +568,10 @@ func cc6OrgGovernancePolicies() []core.Policy {
 	return []core.Policy{
 		autoPolicy{
 			id: "soc2.cc6.1.org_2fa_required", control: ctrlCC61, severity: core.SeverityHigh, category: catAccess, cadence: cadenceDaily,
-			accepts: []string{etSourceControlOrgPolicy},
-			desc:    "The source-control organization enforces two-factor authentication for all members.",
-			rem:     "Enable the org-wide two-factor authentication requirement.",
-			clause:  all(leaf("payload.two_factor_required", "eq", true), "organization {{.payload.id}} does not require two-factor authentication"),
+			accepts: []string{etSourceControlOrgPolicy, etMFAPolicy},
+			desc:    "Two-factor authentication is required organization-wide in every bound sign-in system: the source-control organization, and the identity provider (Google Workspace 2-Step Verification enforcement per organizational unit or group; Microsoft Entra security defaults or a Conditional Access policy requiring MFA for all users).",
+			rem:     "Turn on the organization-wide two-factor requirement in each system that reports it off: the source-control organization's 2FA requirement, 2-Step Verification enforcement for every Google Workspace organizational unit and group, and Entra security defaults or a Conditional Access policy requiring MFA for all users and all resources.",
+			clause:  all(leaf("payload.two_factor_required", "eq", true), "{{.payload.id}} does not require two-factor authentication"),
 		}.policy(),
 		autoPolicy{
 			id: "soc2.cc6.3.repo_default_permission_least_privilege", control: ctrlCC63, severity: core.SeverityMedium, category: catAccess, cadence: cadenceDaily,

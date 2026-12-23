@@ -167,7 +167,7 @@ locally. All `gcp.*` sources share one identity per run.
 | `gcp.audit` | project | `audit_log_trail` | `roles/iam.securityReviewer` and `roles/logging.viewer` |
 | `gcp.backup` | project | `backup_plan` | `roles/backupdr.viewer` |
 | `gcp.certs` | project | `tls_certificate` | `roles/certificatemanager.viewer` |
-| `gcp.cloud_identity` | customer | `password_policy.v2` | Workspace super admin, normally through domain-wide delegation |
+| `gcp.cloud_identity` | customer | `password_policy.v2`, `mfa_policy` | Workspace super admin, normally through domain-wide delegation |
 | `gcp.compute` | project | `compute_instance` | `roles/compute.viewer` |
 | `gcp.directory` | customer | `directory_user`, `roster_entry` | Workspace admin role with Admin API privilege Users > Read, or domain-wide delegation |
 | `gcp.firestore` | project | `nosql_table` | `roles/datastore.viewer` |
@@ -193,7 +193,12 @@ locally. All `gcp.*` sources share one identity per run.
   allow-list both scopes. The IAM Service Account Credentials API must be enabled in the target
   service account's project.
 - `gcp.cloud_identity` is limited to 1 query per second per customer. Keep it on a daily or
-  slower cadence.
+  slower cadence. It lists the policies once per run for both evidence types.
+- `gcp.cloud_identity` `mfa_policy` has one record per 2-Step Verification enforcement policy.
+  Enforcement scheduled for a later date reads as not required until that date. An organizational
+  unit or group with its own policy that does not enforce 2SV reads as not required, even when its
+  parent enforces it. If no policy sets enforcement, one record reports Google's default, not
+  required. The new-user enrollment grace period is not read.
 - `gcp.scc` needs organization-level roles; a project-scoped CI service account usually lacks
   them.
 - `gcp.certs` skips certificates that have never been issued (no expiry time yet). For a
@@ -256,7 +261,7 @@ reaches the Azure CLI session, and the run exits `3` with `no usable Azure crede
 | `azure.compute` | `compute_instance` | Reader |
 | `azure.cosmos` | `nosql_table` | Reader |
 | `azure.defender` | `threat_detection_service`, `security_service`, `vulnerability_finding` | Security Reader or Reader |
-| `azure.entra` | `directory_user`, `roster_entry`, `password_policy.v2` | Microsoft Graph application permissions (below) |
+| `azure.entra` | `directory_user`, `roster_entry`, `password_policy.v2`, `mfa_policy` | Microsoft Graph application permissions (below) |
 | `azure.keyvault` | `kms_key`, `secret` | Reader |
 | `azure.monitor` | `log_group`, `audit_log_trail` | Reader |
 | `azure.network` | `firewall_rule`, `network` | Reader |
@@ -273,6 +278,7 @@ Assign roles on the subscription.
 | `directory_user` | `User.Read.All`, `AuditLog.Read.All` | Entra ID P1 or P2 |
 | `roster_entry` | `User.Read.All` | none |
 | `password_policy.v2` | `Domain.Read.All` | none |
+| `mfa_policy` | `Policy.Read.All` | none with security defaults on; Entra ID P1 or P2 to read Conditional Access |
 
 ### Caveats
 
@@ -282,6 +288,12 @@ Assign roles on the subscription.
   password expiry. Minimum length, complexity and reuse are not readable through Graph, so those
   policies have nothing to evaluate on an Entra-only estate.
 - `azure.entra` `roster_entry` excludes guest users.
+- `azure.entra` `mfa_policy` is one record per tenant. MFA counts as required when security
+  defaults are on, or when an enabled Conditional Access policy requires MFA for all users, all
+  resources and every sign-in. Excluded accounts, such as emergency-access accounts, are allowed
+  and set `has_exclusions`. Report-only policies, policies narrowed by app, client type, risk,
+  platform, location or device, and per-user MFA do not count. With security defaults off and no
+  P1/P2 license the Conditional Access read fails, so the two-factor policies get status `error`.
 - `azure.certs` reads App Service certificates and certificate orders. It does not read Key
   Vault certificates.
 - If ARM does not report a server's public network access flag, `azure.sql` reads the server as

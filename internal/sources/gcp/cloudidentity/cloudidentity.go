@@ -1,9 +1,10 @@
 // Package cloudidentity implements the gcp.cloud_identity source plugin:
-// it reads the Google Workspace / Cloud Identity password policies
-// through the Cloud Identity Policy API and emits password_policy.v2
-// records, so the seven password controls (SOC 2 CC6.1 ×5, ISO 27001 8.5
-// ×2) evaluate automatically on a Google-backed estate instead of
-// skipping.
+// it reads the Google Workspace / Cloud Identity password and 2-Step
+// Verification enforcement policies through the Cloud Identity Policy API
+// and emits password_policy.v2 and mfa_policy records, so the seven
+// password controls (SOC 2 CC6.1 ×5, ISO 27001 8.5 ×2) and the two
+// org-wide MFA controls evaluate automatically on a Google-backed estate
+// instead of skipping.
 //
 // # Why the plugin is named for the API and not for the setting
 //
@@ -28,6 +29,15 @@
 // schema's precedence) and for the field-by-field reduction the API
 // leaves to the caller.
 //
+// One mfa_policy record per policy the API returns for
+// `settings/security.two_step_verification_enforcement`, each judged on
+// its own value — see mfapolicy.go, which also explains the one case where
+// that half reports Google's documented default.
+//
+// Both halves read the same listing, fetched once per run (Plugin.listing):
+// the API allows one query per second per customer, so a second slot
+// listing again would spend that budget for the same bytes.
+//
 // Complexity is emitted as complexity_model "strength_enum" with
 // password_strength strong|weak, never as the four per-class booleans.
 // Google states in its own administrator documentation that a strong
@@ -36,7 +46,7 @@
 // screening, explicitly not a character-class rule — so mapping STRONG to
 // four trues would fabricate a claim the vendor itself disclaims.
 //
-// # Zero policies is a real answer, and it is not synthesized
+// # Zero password policies is a real answer, and it is not synthesized
 //
 // Whether a tenant is guaranteed to have at least one `security.password`
 // policy is unverified. If the listing contains none, this plugin emits
@@ -47,6 +57,9 @@
 // password_policy.v2 exists to prevent. Every consuming clause is
 // is_set-guarded, so zero records lands as an out-of-scope, vacuous
 // clause ("nothing here was examined") rather than as a false verdict.
+// The MFA half differs on purpose when the listing is non-empty: its slot
+// is shared with GitHub's org policy, so silence there could pass a
+// Workspace that never enforced 2SV (mfapolicy.go).
 //
 // # No L2 cassette — deliberately, and here is what closes it
 //
@@ -79,6 +92,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	ciapi "google.golang.org/api/cloudidentity/v1"
@@ -114,6 +128,13 @@ type API interface {
 type Plugin struct {
 	api API
 	now func() time.Time
+
+	// The listing is fetched once and shared by both evidence types (see
+	// listing). Its error is shared too: a second slot retrying a failed
+	// listing at once would hit the same quota.
+	listOnce sync.Once
+	policies []*ciapi.Policy
+	listErr  error
 }
 
 // Options is the constructor input.
@@ -153,7 +174,7 @@ func NewFromGCP(ctx context.Context, auth AuthConfig) (*Plugin, error) {
 func (*Plugin) ID() string { return SourceID }
 
 // Emits returns the evidence types this plugin can produce.
-func (*Plugin) Emits() []string { return []string{EvidenceTypeID} }
+func (*Plugin) Emits() []string { return []string{EvidenceTypeID, EvidenceTypeMFAPolicy} }
 
 // Init is a no-op for this plugin — configuration is fixed at New.
 func (*Plugin) Init(context.Context, map[string]any) error { return nil }
@@ -214,8 +235,50 @@ type passwordPolicyPayload struct {
 	Defaulted        []string `json:"defaulted,omitempty"`
 }
 
-// Collect lists every policy the customer has for this setting type,
-// keeps the password ones, ranks them and emits one record each.
+// Collect lists the customer's policies once and emits the records for
+// whichever of the two types the slot accepts.
+func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.EvidenceRecord, error) {
+	wantPassword, wantMFA := req.Accepts(EvidenceTypeID), req.Accepts(EvidenceTypeMFAPolicy)
+	if !wantPassword && !wantMFA {
+		return nil, fmt.Errorf("gcp.cloud_identity: slot AcceptedTypes %v does not include any of %q",
+			req.AcceptedTypes, p.Emits())
+	}
+	policies, err := p.listing(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []core.EvidenceRecord
+	if wantPassword {
+		rs, err := p.collectPasswordPolicies(policies)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rs...)
+	}
+	if wantMFA {
+		rs, err := p.collectMFAPolicies(policies)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rs...)
+	}
+	return out, nil
+}
+
+// listing returns the customer's policy listing, fetched on first use and
+// shared by every later call in the run.
+func (p *Plugin) listing(ctx context.Context) ([]*ciapi.Policy, error) {
+	p.listOnce.Do(func() {
+		p.policies, p.listErr = p.api.ListPolicies(ctx)
+		if p.listErr != nil {
+			p.listErr = fmt.Errorf("gcp.cloud_identity: list policies: %w", p.listErr)
+		}
+	})
+	return p.policies, p.listErr
+}
+
+// collectPasswordPolicies keeps the password policies of the listing,
+// ranks them and emits one record each.
 //
 // reuse_prevention_count is never emitted: Google exposes allowReuse as a
 // bare boolean and documents no history depth at all, so the depth clause
@@ -223,15 +286,7 @@ type passwordPolicyPayload struct {
 // rather than being answered with a guess. max/min-length ceilings and
 // enforceRequirementsAtLogin are read but not emitted — password_policy.v2
 // has no field for them and no clause asks.
-func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.EvidenceRecord, error) {
-	if !req.Accepts(EvidenceTypeID) {
-		return nil, fmt.Errorf("gcp.cloud_identity: slot AcceptedTypes %v does not include %q",
-			req.AcceptedTypes, EvidenceTypeID)
-	}
-	policies, err := p.api.ListPolicies(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("gcp.cloud_identity: list policies: %w", err)
-	}
+func (p *Plugin) collectPasswordPolicies(policies []*ciapi.Policy) ([]core.EvidenceRecord, error) {
 	ranked, err := matchPasswordPolicies(policies)
 	if err != nil {
 		return nil, err

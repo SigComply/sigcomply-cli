@@ -320,8 +320,8 @@ func TestPluginMetadata(t *testing.T) {
 	if p.ID() != SourceID {
 		t.Errorf("ID = %q, want %q", p.ID(), SourceID)
 	}
-	if !reflect.DeepEqual(p.Emits(), []string{EvidenceTypeID}) {
-		t.Errorf("Emits = %v, want [%s]", p.Emits(), EvidenceTypeID)
+	if want := []string{EvidenceTypeID, EvidenceTypeMFAPolicy}; !reflect.DeepEqual(p.Emits(), want) {
+		t.Errorf("Emits = %v, want %v", p.Emits(), want)
 	}
 	if err := p.Init(context.Background(), nil); err != nil {
 		t.Errorf("Init: %v", err)

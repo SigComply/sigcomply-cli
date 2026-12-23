@@ -4,6 +4,7 @@ package entra
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -135,4 +136,29 @@ func TestEntraLivePasswordPolicy(t *testing.T) {
 	if len(recs) < 1 {
 		t.Errorf("password_policy = %d, want >= 1 (every tenant has a verified initial domain)", len(recs))
 	}
+}
+
+// TestEntraLiveMFAPolicy reads the tenant's MFA requirement. The test
+// tenant keeps security defaults on, which needs no license, so one record
+// is expected; with security defaults off and no P1/P2 the Conditional
+// Access read fails and the test reports it.
+func TestEntraLiveMFAPolicy(t *testing.T) {
+	ctx := context.Background()
+	p := newLivePlugin(ctx, t)
+	recs, err := p.Collect(ctx, core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}})
+	if err != nil {
+		if strings.Contains(err.Error(), "Authorization_RequestDenied") {
+			t.Skipf("graph auth OK; Policy.Read.All is not consented on this app registration: %s", sourcetest.PublicError(err))
+		}
+		t.Fatalf("collect mfa policy: %s", sourcetest.PublicError(err))
+	}
+	validateLiveRecords(t, recs)
+	if len(recs) != 1 {
+		t.Fatalf("mfa_policy = %d records, want 1 per tenant", len(recs))
+	}
+	var got mfaPolicyPayload
+	if err := json.Unmarshal(recs[0].Payload, &got); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("two_factor_required=%v enforced_by=%q", got.TwoFactorRequired, got.EnforcedBy)
 }
