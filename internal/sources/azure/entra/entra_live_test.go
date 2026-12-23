@@ -20,8 +20,9 @@ import (
 // on a non-premium tenant the plugin errors by design (never emits false MFA),
 // so this test skips on any error from that read (the wrapped error always
 // names P1/P2) and otherwise schema-validates the directory_user records. The
-// skip cannot tell a missing licence from a missing AuditLog.Read.All
-// consent; newLivePlugin has only proven that a Graph token can be minted. TestEntraLiveRoster
+// skip cannot tell a missing license from a missing AuditLog.Read.All
+// consent; newLivePlugin has proven only that the credential mints a Graph
+// token and reads the tenant it belongs to. TestEntraLiveRoster
 // covers roster_entry, which needs only User.Read.All, so it has NO P1/P2 skip.
 // Gated on creds.
 //

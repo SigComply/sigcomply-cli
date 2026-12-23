@@ -470,12 +470,12 @@ func azDeleted(calls, id string) bool {
 	return false
 }
 
-// TestSweepAzure_SkipsIndexGhosts: the tag index can list a resource that
-// Azure already dropped. Teardown must count it as gone instead of waiting
-// for it until the job fails, and must still wait for a real resource.
 // azResourceList is the stub pattern for the sweeper's tagged-resource listing.
 const azResourceList = "az resource list*"
 
+// TestSweepAzure_SkipsIndexGhosts: the tag index can list a resource that
+// Azure already dropped. Teardown must count it as gone instead of waiting
+// for it until the job fails, and must still wait for a real resource.
 func TestSweepAzure_SkipsIndexGhosts(t *testing.T) {
 	run := tagMap("333", oldCreated, oldExpires)
 	list := stubRule{pattern: azResourceList, body: "[" +
