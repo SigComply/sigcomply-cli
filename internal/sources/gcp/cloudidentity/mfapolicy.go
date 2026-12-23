@@ -58,6 +58,14 @@ import (
 // represented. Answering for them needs the Admin SDK's OU listing, a second
 // scope; until then docs/reference/sources.md states the limit.
 //
+// The same missing tree decides how a Google SYSTEM policy is treated. If
+// Google returns a SYSTEM 2SV policy without enforcedFrom, it reads false
+// even when an administrator's root-OU policy enforces 2SV for everyone,
+// because the plugin cannot tell the root OU from a sub-OU and so cannot
+// tell that the baseline governs nobody. That is a false failure, the
+// direction this file chooses over a false pass. Whether Google returns
+// such a policy at all is unverified; TestCloudIdentityLiveMFA logs it.
+//
 // Not read: the enrollment grace period, the allowed factor set and the
 // other 2SV settings. They are separate setting types, mfa_policy has no
 // field for them and no clause asks.

@@ -146,6 +146,12 @@ func TestMFA_RankAndScopeReachTheRecord(t *testing.T) {
 			t.Errorf("%s provider = %v", id, got[id][keyProvider])
 		}
 	}
+	// A SYSTEM baseline without enforcedFrom reads false even under an
+	// enforcing root policy: a false failure, by design ("What it cannot
+	// see" in mfapolicy.go).
+	if got["policies/system"][keyTwoFactorRequired] != false {
+		t.Errorf("system baseline = %v, want false", got["policies/system"])
+	}
 }
 
 // The listing answered for this customer (it carries other settings) but no

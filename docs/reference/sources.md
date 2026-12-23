@@ -199,7 +199,9 @@ locally. All `gcp.*` sources share one identity per run.
   unit or group with its own policy that does not enforce 2SV reads as not required, even when its
   parent enforces it. If no policy sets enforcement, one record reports Google's default, not
   required. Organizational units that no policy names are not reported, because the API returns
-  no organizational-unit tree. The new-user enrollment grace period is not read.
+  no organizational-unit tree. For the same reason, a Google system default policy that does not
+  enforce 2SV reads as not required even when an administrator enforces it at the top-level
+  organizational unit. The new-user enrollment grace period is not read.
 - `gcp.scc` needs organization-level roles; a project-scoped CI service account usually lacks
   them.
 - `gcp.certs` skips certificates that have never been issued (no expiry time yet). For a
