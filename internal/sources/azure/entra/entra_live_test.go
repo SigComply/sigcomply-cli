@@ -147,7 +147,7 @@ func TestEntraLiveMFAPolicy(t *testing.T) {
 	p := newLivePlugin(ctx, t)
 	recs, err := p.Collect(ctx, core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}})
 	if err != nil {
-		if strings.Contains(err.Error(), "Authorization_RequestDenied") {
+		if policyReadNotConsented(err) {
 			t.Skipf("graph auth OK; Policy.Read.All is not consented on this app registration: %s", sourcetest.PublicError(err))
 		}
 		t.Fatalf("collect mfa policy: %s", sourcetest.PublicError(err))

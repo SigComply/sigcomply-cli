@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/sigcomply/sigcomply-cli/internal/core"
+	"github.com/sigcomply/sigcomply-cli/internal/sources"
 	"github.com/sigcomply/sigcomply-cli/internal/sources/azure/internal/azcommon"
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
@@ -376,5 +377,48 @@ func TestRealGraph_ConditionalAccessErrorCarriesTheHint(t *testing.T) {
 	_, err := newRealGraph(srv.URL).ListConditionalAccessPolicies(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "Policy.Read.All") || !strings.Contains(err.Error(), "P1") {
 		t.Fatalf("err = %v, want the permission and license hint", err)
+	}
+}
+
+// policyReadNotConsented reports whether the security defaults read was
+// refused for a missing Policy.Read.All. That read needs no license, so any
+// 403 means the permission; the error code differs between Graph endpoints. A
+// refused Conditional Access read can also be the license, so it is not one.
+// TestEntraLiveMFAPolicy skips on it.
+func policyReadNotConsented(err error) bool {
+	var apiErr *sources.APIError
+	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusForbidden &&
+		strings.Contains(err.Error(), "read security defaults")
+}
+
+func TestPolicyReadNotConsented(t *testing.T) {
+	const off = `{"isEnabled":false}`
+	for name, tc := range map[string]struct {
+		defaultsStatus int
+		want           bool
+	}{
+		"security defaults refused":     {http.StatusForbidden, true},
+		"security defaults unavailable": {http.StatusServiceUnavailable, false},
+		"conditional access refused":    {http.StatusOK, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != securityDefaultsPath {
+					w.WriteHeader(http.StatusForbidden)
+					return
+				}
+				w.WriteHeader(tc.defaultsStatus)
+				writeBody(t, w, off)
+			}))
+			defer srv.Close()
+			p := New(Options{API: newRealGraph(srv.URL)})
+			_, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}})
+			if err == nil {
+				t.Fatal("want an error")
+			}
+			if got := policyReadNotConsented(err); got != tc.want {
+				t.Errorf("policyReadNotConsented(%v) = %v, want %v", err, got, tc.want)
+			}
+		})
 	}
 }
