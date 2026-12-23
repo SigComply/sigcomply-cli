@@ -70,8 +70,11 @@ jobs:
       group: release
       cancel-in-progress: false
     uses: ./.github/workflows/auto-release-pipeline.yml
-    secrets:
-      E2E_GATE_TOKEN: ${{ secrets.E2E_GATE_TOKEN }}
+    # The live-e2e environment secrets reach live-e2e.yml only if every caller
+    # on the path passes them on (scripts/release_workflows_test.go
+    # TestLiveE2E_SecretsReachTheLiveTier). The only repository secret is
+    # E2E_GATE_TOKEN; the rest stay in the protected live-e2e environment.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
     permissions:
       contents: write      # push the tag, publish and promote the release
       id-token: write      # sign build provenance

@@ -91,6 +91,12 @@ All of these live in the `live-e2e` GitHub environment, except the switches (`LI
 the public log and masks only secrets (`TestLiveE2E_IdentifiersAreSecrets` pins this). Optional
 ones add env-gated sources.
 
+When `live-e2e.yml` runs as a called workflow (release candidates, the nightly), its jobs see
+these environment secrets only if every caller on the path passes them on. Without that they
+are empty strings and the cloud logins fail with missing inputs. Each job that calls
+`auto-release-pipeline.yml`, `release-promote.yml` or `live-e2e.yml` uses `secrets: inherit`
+(`TestLiveE2E_SecretsReachTheLiveTier` pins this); a new caller needs it too.
+
 | Name | Kind | Holds |
 |---|---|---|
 | `LIVE_E2E` | repository variable | `on` to gate every release on this tier |

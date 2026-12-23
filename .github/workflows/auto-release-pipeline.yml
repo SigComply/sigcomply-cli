@@ -368,8 +368,11 @@ jobs:
     uses: ./.github/workflows/release-promote.yml
     with:
       tag: ${{ needs.auto-release.outputs.new_tag }}
-    secrets:
-      E2E_GATE_TOKEN: ${{ secrets.E2E_GATE_TOKEN }}
+    # The live-e2e environment secrets reach live-e2e.yml only if every caller
+    # on the path passes them on (scripts/release_workflows_test.go
+    # TestLiveE2E_SecretsReachTheLiveTier). The only repository secret is
+    # E2E_GATE_TOKEN; the rest stay in the protected live-e2e environment.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
     permissions:
       contents: write
       id-token: write # the live E2E tier's cloud OIDC (release-promote.yml)

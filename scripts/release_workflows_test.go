@@ -683,3 +683,54 @@ func TestReleaseWorkflows_WindowsInstallIsASignalNotAGate(t *testing.T) {
 		}
 	}
 }
+
+// TestLiveE2E_SecretsReachTheLiveTier: a reusable workflow's job sees a
+// secret, an environment secret included, only when every caller on the
+// path to it passes it on; otherwise the secret is an empty string and no
+// step says so (GitHub docs, "Reuse workflows"). live-e2e.yml reads its
+// credentials from the live-e2e environment, so each job that calls a
+// workflow on the path from a trigger to live-e2e.yml uses
+// `secrets: inherit`. Naming each secret instead would have to repeat every
+// live-e2e secret at every level of the chain.
+func TestLiveE2E_SecretsReachTheLiveTier(t *testing.T) {
+	path := map[string]bool{
+		"./.github/workflows/auto-release-pipeline.yml": true,
+		promoteWorkflow:                       true,
+		"./.github/workflows/" + liveWorkflow: true,
+	}
+	paths, err := filepath.Glob(filepath.Join("..", ".github", "workflows", "*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := map[string]int{}
+	for _, p := range paths {
+		raw, err := os.ReadFile(p) //nolint:gosec // #nosec G304 -- repository workflow files
+		if err != nil {
+			t.Fatal(err)
+		}
+		var wf struct {
+			Jobs map[string]struct {
+				Uses    string    `yaml:"uses"`
+				Secrets yaml.Node `yaml:"secrets"`
+			} `yaml:"jobs"`
+		}
+		if err := yaml.Unmarshal(raw, &wf); err != nil {
+			t.Fatalf("%s: %v", p, err)
+		}
+		for id, j := range wf.Jobs {
+			if !path[j.Uses] {
+				continue
+			}
+			calls[j.Uses]++
+			if j.Secrets.Kind != yaml.ScalarNode || j.Secrets.Value != "inherit" {
+				t.Errorf("%s: job %q calls %s without `secrets: inherit`; the live-e2e environment secrets would be empty there",
+					filepath.Base(p), id, j.Uses)
+			}
+		}
+	}
+	for w := range path {
+		if calls[w] == 0 {
+			t.Errorf("no workflow calls %s; did the release chain change?", w)
+		}
+	}
+}

@@ -132,6 +132,11 @@ jobs:
     uses: ./.github/workflows/live-e2e.yml
     with:
       tag: ${{ inputs.tag }}
+    # The live-e2e environment secrets reach live-e2e.yml only if every caller
+    # on the path passes them on (scripts/release_workflows_test.go
+    # TestLiveE2E_SecretsReachTheLiveTier). The only repository secret is
+    # E2E_GATE_TOKEN; the rest stay in the protected live-e2e environment.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
     permissions:
       contents: read
       id-token: write # cloud OIDC in the live-e2e environment
