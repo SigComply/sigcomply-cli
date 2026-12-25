@@ -17,24 +17,24 @@ interactions:
             Authorization:
                 - REDACTED
             User-Agent:
-                - azsdk-go-armcontainerservice/v9.3.0 (go1.25.8; darwin)
+                - azsdk-go-armcontainerservice/v9.6.0 (go1.27.5; linux)
         url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.ContainerService/managedClusters?api-version=2026-07-01
         method: GET
       response:
         proto: HTTP/2.0
         proto_major: 2
         proto_minor: 0
-        content_length: 4178
-        body: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/sigcomply-e2e-rg/providers/Microsoft.ContainerService/managedClusters/sigcomply-e2e-aks","location":"eastus","name":"sigcomply-e2e-aks","type":"Microsoft.ContainerService/ManagedClusters","kind":"Base","properties":{"provisioningState":"Succeeded","powerState":{"code":"Running"},"kubernetesVersion":"1.35","currentKubernetesVersion":"1.35.6","dnsPrefix":"sigcomply--sigcomply-e2e-rg-1cd726","fqdn":"sigcomply--sigcomply-e2e-rg-1cd726-k0jpy10u.hcp.eastus.azmk8s.io","azurePortalFQDN":"sigcomply--sigcomply-e2e-rg-1cd726-k0jpy10u.portal.hcp.eastus.azmk8s.io","agentPoolProfiles":[{"name":"nodepool1","count":1,"vmSize":"Standard_D2als_v7","osDiskSizeGB":128,"osDiskType":"Managed","kubeletDiskType":"OS","maxPods":250,"type":"VirtualMachineScaleSets","enableAutoScaling":false,"scaleDownMode":"Delete","provisioningState":"Succeeded","powerState":{"code":"Running"},"orchestratorVersion":"1.35","currentOrchestratorVersion":"1.35.6","enableNodePublicIP":false,"mode":"System","enableEncryptionAtHost":false,"enableUltraSSD":false,"osType":"Linux","osSKU":"Ubuntu","nodeImageVersion":"AKSUbuntu-2404gen2containerd-202607.09.0","upgradeSettings":{"maxSurge":"10%","maxUnavailable":"0"},"enableFIPS":false,"securityProfile":{"sshAccess":"LocalUser","enableVTPM":false,"enableSecureBoot":false},"eTag":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaaa"}],"linuxProfile":{"adminUsername":"azureuser","ssh":{"publicKeys":[{"keyData":"ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCemA8HXFy2TaKUpO2bkLjz03KKKDYbjP099YYABaiav9V1A0YX7EAcRKNFTfNW1d5uLWl+/f6IqUmaqQJSniv/X6lazFhbSnN6Uw0ZGwRNqW6RJBX3mzVBxG17Uy6dlL/XxaLGHlwlGswOxDkBOU63CYv1DtEvopvDJTmx742hUeO9EVNlgBUwXLelR3AEmPB1t9nnp5jM31hclKF8Ehu6tqAOTrLmjBqcjxw1uhtjNl2A9SpaDIxJc94lABczWO74x6IoXSTsMxu+brYF7H0ftxDOaBFRvg6LitN2GDbvpYN2pFeBFwf01XTAykp3krwPfC3zJJjJUQ0EBPr9YU9X"}]}},"servicePrincipalProfile":{"clientId":"msi"},"nodeResourceGroup":"MC_sigcomply-e2e-rg_sigcomply-e2e-aks_eastus","enableRBAC":true,"supportPlan":"KubernetesOfficial","networkProfile":{"networkPlugin":"azure","networkPluginMode":"overlay","networkPolicy":"none","networkDataplane":"azure","loadBalancerSku":"standard","loadBalancerProfile":{"managedOutboundIPs":{"count":1},"effectiveOutboundIPs":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/MC_sigcomply-e2e-rg_sigcomply-e2e-aks_eastus/providers/Microsoft.Network/publicIPAddresses/cccccccc-cccc-cccc-cccc-aaaaaaaaaaab"}],"backendPoolType":"nodeIPConfiguration"},"podCidr":"10.244.0.0/16","serviceCidr":"10.0.0.0/16","dnsServiceIP":"10.0.0.10","outboundType":"loadBalancer","podCidrs":["10.244.0.0/16"],"serviceCidrs":["10.0.0.0/16"],"ipFamilies":["IPv4"]},"maxAgentPools":100,"identityProfile":{"kubeletidentity":{"resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/MC_sigcomply-e2e-rg_sigcomply-e2e-aks_eastus/providers/Microsoft.ManagedIdentity/userAssignedIdentities/sigcomply-e2e-aks-agentpool","clientId":"cccccccc-cccc-cccc-cccc-cccccccccccc","objectId":"dddddddd-dddd-dddd-dddd-dddddddddddd"}},"autoUpgradeProfile":{"nodeOSUpgradeChannel":"NodeImage"},"disableLocalAccounts":false,"securityProfile":{},"storageProfile":{"diskCSIDriver":{"enabled":true},"fileCSIDriver":{"enabled":true},"snapshotController":{"enabled":true}},"oidcIssuerProfile":{"enabled":true,"issuerURL":"https://eastus.oic.prod-aks.azure.com/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/ffffffff-ffff-ffff-ffff-ffffffffffff/"},"workloadAutoScalerProfile":{},"resourceUID":"6a664ef842ac450001954dd2","metricsProfile":{"costAnalysis":{"enabled":false}},"nodeProvisioningProfile":{"mode":"Manual"},"bootstrapProfile":{"artifactSource":"Direct"},"hostedSystemProfile":{"enabled":false}},"identity":{"type":"SystemAssigned","principalId":"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee","tenantId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"},"sku":{"name":"Base","tier":"Free"},"eTag":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaac"}],"nextLink":"https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.ContainerService/managedClusters?api-version=2026-03-01&%24skiptoken=opaque-token-aaaaaaaaaaaa"}'
+        content_length: 4345
+        body: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/sigcomply-e2e-refresh-eastus/providers/Microsoft.ContainerService/managedClusters/sigcomply-e2e-aks","location":"eastus","name":"sigcomply-e2e-aks","tags":{"sigcomply-e2e":"cassette-refresh","sigcomply-e2e-created":"1798067270","sigcomply-e2e-expires":"1798078070","sigcomply-e2e-run":"51458057229"},"type":"Microsoft.ContainerService/ManagedClusters","kind":"Base","properties":{"provisioningState":"Succeeded","powerState":{"code":"Running"},"kubernetesVersion":"1.36","currentKubernetesVersion":"1.36.6","dnsPrefix":"sigcomply-e2e-aks","fqdn":"sigcomply-e2e-aks-75svmfl8.hcp.eastus.azmk8s.io","azurePortalFQDN":"sigcomply-e2e-aks-75svmfl8.portal.hcp.eastus.azmk8s.io","agentPoolProfiles":[{"name":"nodepool1","count":1,"vmSize":"Standard_D2as_v4","osDiskSizeGB":128,"osDiskType":"Managed","kubeletDiskType":"OS","maxPods":250,"type":"VirtualMachineScaleSets","enableAutoScaling":false,"scaleDownMode":"Delete","provisioningState":"Succeeded","powerState":{"code":"Running"},"orchestratorVersion":"1.36","currentOrchestratorVersion":"1.36.6","enableNodePublicIP":false,"mode":"System","enableEncryptionAtHost":false,"enableUltraSSD":false,"osType":"Linux","osSKU":"Ubuntu","nodeImageVersion":"AKSUbuntu-2404gen2containerd-202612.10.0","upgradeSettings":{"maxSurge":"10%","maxUnavailable":"0"},"enableFIPS":false,"securityProfile":{"sshAccess":"LocalUser","enableVTPM":false,"enableSecureBoot":false},"eTag":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaaa"}],"linuxProfile":{"adminUsername":"azureuser","ssh":{"publicKeys":[{"keyData":"ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDVL+emBHYw4PdekwV0j8Sw3tLAnAZ+Z5zi3FsBi9/rTZltSEvzEC+6aSgUONtaGJmK64oOJ8G0XdENhV8an8PXBInu5Zp/I8dlYLR7yfuVXJ+74zELhmvYPcP/OiD72ymdZl3KFcOP/A3LTOU0Y6+bDX4vgh5ijRzIAUBzsCIBKXplFLf8YNLS3X73KadTkSjkqGJgdFAIIu99wvceeMTm9vE1L7rKD7K76lZsiz9QflLNzsgVRe4TBobGGf6zo24Ro0xal+rq9CvQzx0vi2NhmJTg7sgi68H9sGKrBT64trXyAutyZZnRczSOpSohmfTADOiLwl5Njl4Gdt3AlQFF"}]}},"servicePrincipalProfile":{"clientId":"msi"},"nodeResourceGroup":"MC_sigcomply-e2e-refresh-eastus_sigcomply-e2e-aks_eastus","enableRBAC":true,"supportPlan":"KubernetesOfficial","networkProfile":{"networkPlugin":"azure","networkPluginMode":"overlay","networkPolicy":"none","networkDataplane":"azure","loadBalancerSku":"standard","loadBalancerProfile":{"managedOutboundIPs":{"count":1},"effectiveOutboundIPs":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/MC_sigcomply-e2e-refresh-eastus_sigcomply-e2e-aks_eastus/providers/Microsoft.Network/publicIPAddresses/cccccccc-cccc-cccc-cccc-aaaaaaaaaaab"}],"backendPoolType":"nodeIPConfiguration"},"podCidr":"10.244.0.0/16","serviceCidr":"10.0.0.0/16","dnsServiceIP":"10.0.0.10","outboundType":"loadBalancer","podCidrs":["10.244.0.0/16"],"serviceCidrs":["10.0.0.0/16"],"ipFamilies":["IPv4"]},"maxAgentPools":100,"identityProfile":{"kubeletidentity":{"resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/MC_sigcomply-e2e-refresh-eastus_sigcomply-e2e-aks_eastus/providers/Microsoft.ManagedIdentity/userAssignedIdentities/sigcomply-e2e-aks-agentpool","clientId":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaac","objectId":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaad"}},"autoUpgradeProfile":{"nodeOSUpgradeChannel":"NodeImage"},"disableLocalAccounts":false,"securityProfile":{},"storageProfile":{"diskCSIDriver":{"enabled":true},"fileCSIDriver":{"enabled":true},"snapshotController":{"enabled":true}},"oidcIssuerProfile":{"enabled":true,"issuerURL":"https://eastus.oic.prod-aks.azure.com/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/cccccccc-cccc-cccc-cccc-aaaaaaaaaaae/"},"workloadAutoScalerProfile":{},"resourceUID":"6b2c544fc9748c00016cbcf4","metricsProfile":{"costAnalysis":{"enabled":false}},"nodeProvisioningProfile":{"mode":"Manual"},"bootstrapProfile":{"artifactSource":"Direct"},"hostedSystemProfile":{"enabled":false},"enableFIPS":false},"identity":{"type":"SystemAssigned","principalId":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaaf","tenantId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"},"sku":{"name":"Base","tier":"Free"},"eTag":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaba"}],"nextLink":"https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.ContainerService/managedClusters?api-version=2026-07-01&%24skiptoken=opaque-token-aaaaaaaaaaaa"}'
         headers:
             Cache-Control:
                 - no-cache
             Content-Length:
-                - "4475"
+                - "4638"
             Content-Type:
                 - application/json; charset=utf-8
             Date:
-                - Sun, 26 Jul 2026 18:21:52 GMT
+                - Wed, 23 Dec 2026 23:14:32 GMT
             Expires:
                 - "-1"
             Pragma:
@@ -46,22 +46,22 @@ interactions:
             X-Content-Type-Options:
                 - nosniff
             X-Ms-Correlation-Request-Id:
-                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaae
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabb
             X-Ms-Original-Request-Ids:
-                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaad
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabc
             X-Ms-Ratelimit-Remaining-Subscription-Global-Reads:
                 - "3749"
             X-Ms-Ratelimit-Remaining-Subscription-Reads:
                 - "249"
             X-Ms-Request-Id:
-                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaae
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabb
             X-Ms-Routing-Request-Id:
-                - CENTRALINDIA:20260726T182153Z:cccccccc-cccc-cccc-cccc-aaaaaaaaaaae
+                - WESTUS2-FDWEB3:20261223T231432Z:cccccccc-cccc-cccc-cccc-aaaaaaaaaabb
             X-Msedge-Ref:
-                - 'Ref A: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Ref B: MAA201060513029 Ref C: 2026-07-26T18:21:51Z'
+                - 'Ref A: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Ref B: CO6AA3150220025 Ref C: 2026-12-23T23:14:32Z'
         status: 200 OK
         code: 200
-        duration: 1.492178125s
+        duration: 635.129058ms
     - id: 1
       request:
         proto: HTTP/1.1
@@ -73,13 +73,13 @@ interactions:
             $skiptoken:
                 - opaque-token-aaaaaaaaaaaa
             api-version:
-                - "2026-03-01"
+                - "2026-07-01"
         headers:
             Authorization:
                 - REDACTED
             User-Agent:
-                - azsdk-go-armcontainerservice/v9.2.0 (go1.25.8; darwin)
-        url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.ContainerService/managedClusters?%24skiptoken=opaque-token-aaaaaaaaaaaa&api-version=2026-03-01
+                - azsdk-go-armcontainerservice/v9.6.0 (go1.27.5; linux)
+        url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.ContainerService/managedClusters?%24skiptoken=opaque-token-aaaaaaaaaaaa&api-version=2026-07-01
         method: GET
       response:
         proto: HTTP/2.0
@@ -95,7 +95,7 @@ interactions:
             Content-Type:
                 - application/json; charset=utf-8
             Date:
-                - Sun, 26 Jul 2026 18:21:54 GMT
+                - Wed, 23 Dec 2026 23:14:33 GMT
             Expires:
                 - "-1"
             Pragma:
@@ -107,22 +107,22 @@ interactions:
             X-Content-Type-Options:
                 - nosniff
             X-Ms-Correlation-Request-Id:
-                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaaf
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabe
             X-Ms-Original-Request-Ids:
-                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaba
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabd
             X-Ms-Ratelimit-Remaining-Subscription-Global-Reads:
                 - "3749"
             X-Ms-Ratelimit-Remaining-Subscription-Reads:
                 - "249"
             X-Ms-Request-Id:
-                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaaf
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabe
             X-Ms-Routing-Request-Id:
-                - SOUTHINDIA:20260726T182155Z:cccccccc-cccc-cccc-cccc-aaaaaaaaaaaf
+                - WESTUS2-FDWEB2:20261223T231434Z:cccccccc-cccc-cccc-cccc-aaaaaaaaaabe
             X-Msedge-Ref:
-                - 'Ref A: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Ref B: MAA201060513029 Ref C: 2026-07-26T18:21:54Z'
+                - 'Ref A: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Ref B: CO6AA3150220025 Ref C: 2026-12-23T23:14:33Z'
         status: 200 OK
         code: 200
-        duration: 1.290023917s
+        duration: 669.451817ms
     - id: 2
       request:
         proto: HTTP/1.1
@@ -139,8 +139,8 @@ interactions:
             Authorization:
                 - REDACTED
             User-Agent:
-                - azsdk-go-armmonitor/v0.11.0 (go1.25.8; darwin)
-        url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/sigcomply-e2e-rg/providers/Microsoft.ContainerService/managedClusters/sigcomply-e2e-aks/providers/Microsoft.Insights/diagnosticSettings?api-version=2021-05-01-preview
+                - azsdk-go-armmonitor/v0.14.0 (go1.27.5; linux)
+        url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/sigcomply-e2e-refresh-eastus/providers/Microsoft.ContainerService/managedClusters/sigcomply-e2e-aks/providers/Microsoft.Insights/diagnosticSettings?api-version=2021-05-01-preview
         method: GET
       response:
         proto: HTTP/2.0
@@ -156,7 +156,7 @@ interactions:
             Content-Type:
                 - application/json; charset=utf-8
             Date:
-                - Sun, 26 Jul 2026 18:21:57 GMT
+                - Wed, 23 Dec 2026 23:14:35 GMT
             Expires:
                 - "-1"
             Pragma:
@@ -168,19 +168,19 @@ interactions:
             X-Content-Type-Options:
                 - nosniff
             X-Ms-Correlation-Request-Id:
-                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabb
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabf
             X-Ms-Operation-Identifier:
-                - tenantId=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,objectId=bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/eastus/cccccccc-cccc-cccc-cccc-aaaaaaaaaabc
+                - appId=cccccccc-cccc-cccc-cccc-aaaaaaaaaacb,tenantId=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,objectId=cccccccc-cccc-cccc-cccc-aaaaaaaaaacc/eastus/cccccccc-cccc-cccc-cccc-aaaaaaaaaacd
             X-Ms-Ratelimit-Remaining-Subscription-Global-Reads:
                 - "3749"
             X-Ms-Ratelimit-Remaining-Subscription-Reads:
                 - "249"
             X-Ms-Request-Id:
-                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabd
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaca
             X-Ms-Routing-Request-Id:
-                - EASTUS:20260726T182158Z:cccccccc-cccc-cccc-cccc-aaaaaaaaaabb
+                - EASTUS-FDWEB3:20261223T231435Z:cccccccc-cccc-cccc-cccc-aaaaaaaaaabf
             X-Msedge-Ref:
-                - 'Ref A: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Ref B: MAA201060513029 Ref C: 2026-07-26T18:21:57Z'
+                - 'Ref A: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Ref B: CO6AA3150220025 Ref C: 2026-12-23T23:14:35Z'
         status: 200 OK
         code: 200
-        duration: 623.771084ms
+        duration: 559.184939ms

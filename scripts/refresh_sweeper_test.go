@@ -874,3 +874,21 @@ func TestProvision_RequiresARunID(t *testing.T) {
 		}
 	}
 }
+
+// az hides why a delete failed unless it is verbose. The log gets the code
+// and nothing else: the message holds the subscription ID.
+func TestSweepAzure_NamesTheReasonADeleteFailed(t *testing.T) {
+	const id = "/subscriptions/s/resourceGroups/sigcomply-e2e-refresh-eastus/providers/Microsoft.Compute/virtualMachines/vm"
+	list := fmt.Sprintf(`[{"id":%q,"name":"vm","type":"Microsoft.Compute/virtualMachines","resourceGroup":"sigcomply-e2e-refresh-eastus","tags":{"sigcomply-e2e":"cassette-refresh","sigcomply-e2e-run":"4242","sigcomply-e2e-created":"1"}}]`, id)
+	s := newStubs(t, []stubRule{
+		{pattern: "az resource list*", body: list},
+		{pattern: "az resource delete --verbose *", exit: 1, stderr: "INFO: (OperationNotAllowed) private detail " + id},
+	})
+	code, out, _ := s.run(t, "sweep-azure.sh", nil, "--force", "--run-id", "4242", "--age", "0")
+	if code == 0 || !strings.Contains(out, "failed (OperationNotAllowed)") {
+		t.Errorf("exit %d; want a failure that names the code:\n%s", code, out)
+	}
+	if strings.Contains(out, "private detail") || strings.Contains(out, "/subscriptions/") {
+		t.Errorf("the log holds more than the code:\n%s", out)
+	}
+}

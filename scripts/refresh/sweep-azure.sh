@@ -54,8 +54,10 @@ sweep_list() {
   rm -f "$tmp"
 }
 
+# Without --verbose, az says only that a delete failed, not why. The output
+# goes to a file, and lib.sh prints nothing of it but the error code.
 sweep_delete() {
-  az resource delete --ids "$2"
+  az resource delete --verbose --ids "$2"
 }
 
 sweep_main "$@"

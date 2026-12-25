@@ -1,20 +1,72 @@
-# PROVENANCE: PARTLY RECORDED, PARTLY HAND-AUTHORED.
-#
-# Interaction 0 (the statusOnly=true VM list) was recorded live on 2026-07-26
-# with TestRecordCompute against the E2E VM sigcomply-e2e-vm. Its body shows
-# that ARM strips every profile from a statusOnly answer.
-#
-# Interactions 1 (the plain VM list) and 2 (the NIC GET) were added by hand
-# when the adapter started making those calls. Their bodies follow the ARM
-# template that seeds that VM (sigcomply-cli-testing-project-github
-# scripts/azure-vm-template.json: Standard_D2als_v7, Ubuntu 22.04, one NIC with a
-# private IP only) and the ARM VirtualMachine / NetworkInterface models in
-# contracts/azure/. Re-recording with TestRecordCompute replaces all three and
-# drops this header.
 ---
 version: 2
 interactions:
     - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 0
+        host: management.azure.com
+        form:
+            api-version:
+                - "2026-04-01"
+        headers:
+            Accept:
+                - application/json
+            Authorization:
+                - REDACTED
+            User-Agent:
+                - azsdk-go-armcompute/v9.0.0 (go1.27.5; linux)
+        url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/virtualMachines?api-version=2026-04-01
+        method: GET
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 2388
+        body: '{"value":[{"name":"sigcomply-e2e-vm","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-REFRESH-EASTUS/providers/Microsoft.Compute/virtualMachines/sigcomply-e2e-vm","type":"Microsoft.Compute/virtualMachines","location":"eastus","tags":{"sigcomply-e2e":"cassette-refresh","sigcomply-e2e-run":"51458057229","sigcomply-e2e-created":"1798067270","sigcomply-e2e-expires":"1798078070"},"properties":{"hardwareProfile":{"vmSize":"Standard_D2als_v7"},"provisioningState":"Succeeded","vmId":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaaa","storageProfile":{"imageReference":{"publisher":"Canonical","offer":"0001-com-ubuntu-server-jammy","sku":"22_04-lts-gen2","version":"latest","exactVersion":"22.04.202612120"},"osDisk":{"osType":"Linux","name":"sigcomply-e2e-vm_disk1_49a8d2bc4bfd4aaeab4351e26ea4c269","createOption":"FromImage","caching":"ReadWrite","managedDisk":{"storageAccountType":"StandardSSD_LRS","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/sigcomply-e2e-refresh-eastus/providers/Microsoft.Compute/disks/sigcomply-e2e-vm_disk1_49a8d2bc4bfd4aaeab4351e26ea4c269"},"deleteOption":"Delete","diskSizeGB":30},"dataDisks":[],"diskControllerType":"NVMe"},"osProfile":{"computerName":"sigcomply-e2e-vm","linuxConfiguration":{"disablePasswordAuthentication":true,"ssh":{"publicKeys":[{"path":"/home/e2eadmin/.ssh/authorized_keys","keyData":"ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDVL+emBHYw4PdekwV0j8Sw3tLAnAZ+Z5zi3FsBi9/rTZltSEvzEC+6aSgUONtaGJmK64oOJ8G0XdENhV8an8PXBInu5Zp/I8dlYLR7yfuVXJ+74zELhmvYPcP/OiD72ymdZl3KFcOP/A3LTOU0Y6+bDX4vgh5ijRzIAUBzsCIBKXplFLf8YNLS3X73KadTkSjkqGJgdFAIIu99wvceeMTm9vE1L7rKD7K76lZsiz9QflLNzsgVRe4TBobGGf6zo24Ro0xal+rq9CvQzx0vi2NhmJTg7sgi68H9sGKrBT64trXyAutyZZnRczSOpSohmfTADOiLwl5Njl4Gdt3AlQFF"}]},"provisionVMAgent":true,"patchSettings":{"patchMode":"ImageDefault","assessmentMode":"ImageDefault"},"enableVMAgentPlatformUpdates":true},"secrets":[],"allowExtensionOperations":true,"requireGuestProvisionSignal":true,"adminUsername":"e2eadmin"},"securityProfile":{"securityType":"Standard"},"networkProfile":{"networkInterfaces":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/sigcomply-e2e-refresh-eastus/providers/Microsoft.Network/networkInterfaces/sigcomply-e2e-vmVMNic","properties":{"deleteOption":"Delete"}}]},"timeCreated":"2026-12-23T23:08:17.2894233+00:00"},"etag":"\"1\""}]}'
+        headers:
+            Cache-Control:
+                - no-cache
+            Content-Length:
+                - "2388"
+            Content-Type:
+                - application/json; charset=utf-8
+            Date:
+                - Wed, 23 Dec 2026 23:14:27 GMT
+            Expires:
+                - "-1"
+            Pragma:
+                - no-cache
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            X-Cache:
+                - CONFIG_NOCACHE
+            X-Content-Type-Options:
+                - nosniff
+            X-Ms-Correlation-Request-Id:
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaab
+            X-Ms-Need-To-Refresh-Epl-Cache:
+                - "False"
+            X-Ms-Original-Request-Ids:
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaac
+            X-Ms-Ratelimit-Remaining-Resource:
+                - Microsoft.Compute/HighCostGetSubscriptionMaximum;899
+            X-Ms-Ratelimit-Remaining-Subscription-Global-Reads:
+                - "3749"
+            X-Ms-Ratelimit-Remaining-Subscription-Reads:
+                - "249"
+            X-Ms-Request-Id:
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaab
+            X-Ms-Routing-Request-Id:
+                - WESTUS2-FDWEB:20261223T231428Z:cccccccc-cccc-cccc-cccc-aaaaaaaaaaab
+            X-Msedge-Ref:
+                - 'Ref A: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Ref B: CO6AA3150218053 Ref C: 2026-12-23T23:14:27Z'
+        status: 200 OK
+        code: 200
+        duration: 611.811296ms
+    - id: 1
       request:
         proto: HTTP/1.1
         proto_major: 1
@@ -32,24 +84,24 @@ interactions:
             Authorization:
                 - REDACTED
             User-Agent:
-                - azsdk-go-armcompute/v7.3.0 (go1.25.8; darwin)
+                - azsdk-go-armcompute/v9.0.0 (go1.27.5; linux)
         url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/virtualMachines?api-version=2026-04-01&statusOnly=true
         method: GET
       response:
         proto: HTTP/2.0
         proto_major: 2
         proto_minor: 0
-        content_length: 634
-        body: '{"value":[{"name":"sigcomply-e2e-vm","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-RG/providers/Microsoft.Compute/virtualMachines/sigcomply-e2e-vm","type":"Microsoft.Compute/virtualMachines","location":"eastus","properties":{"hardwareProfile":{},"provisioningState":"Succeeded","vmId":"3ec2e7ae-4adb-4725-963f-770c4e47f03a","instanceView":{"platformFaultDomain":0,"statuses":[{"code":"ProvisioningState/succeeded","level":"Info","displayStatus":"Provisioning succeeded","time":"2026-07-26T17:52:02.6114131+00:00"},{"code":"PowerState/running","level":"Info","displayStatus":"VM running"}]}}}]}'
+        content_length: 646
+        body: '{"value":[{"name":"sigcomply-e2e-vm","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-REFRESH-EASTUS/providers/Microsoft.Compute/virtualMachines/sigcomply-e2e-vm","type":"Microsoft.Compute/virtualMachines","location":"eastus","properties":{"hardwareProfile":{},"provisioningState":"Succeeded","vmId":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaaa","instanceView":{"platformFaultDomain":0,"statuses":[{"code":"ProvisioningState/succeeded","level":"Info","displayStatus":"Provisioning succeeded","time":"2026-12-23T23:08:27.0469575+00:00"},{"code":"PowerState/running","level":"Info","displayStatus":"VM running"}]}}}]}'
         headers:
             Cache-Control:
                 - no-cache
             Content-Length:
-                - "634"
+                - "646"
             Content-Type:
                 - application/json; charset=utf-8
             Date:
-                - Sun, 26 Jul 2026 17:52:26 GMT
+                - Wed, 23 Dec 2026 23:14:28 GMT
             Expires:
                 - "-1"
             Pragma:
@@ -61,59 +113,26 @@ interactions:
             X-Content-Type-Options:
                 - nosniff
             X-Ms-Correlation-Request-Id:
-                - c108a5c0-8063-4153-907e-000000000000
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaae
             X-Ms-Need-To-Refresh-Epl-Cache:
                 - "False"
             X-Ms-Original-Request-Ids:
-                - e2faa9b9-c8c4-4fef-a709-13829d3249ba
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaad
             X-Ms-Ratelimit-Remaining-Resource:
-                - Microsoft.Compute/HighCostGetSubscriptionMaximum;899
+                - Microsoft.Compute/HighCostGetSubscriptionMaximum;898
             X-Ms-Ratelimit-Remaining-Subscription-Global-Reads:
                 - "3749"
             X-Ms-Ratelimit-Remaining-Subscription-Reads:
                 - "249"
             X-Ms-Request-Id:
-                - c108a5c0-8063-4153-907e-000000000000
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaae
             X-Ms-Routing-Request-Id:
-                - WESTINDIA:20260726T175227Z:c108a5c0-8063-4153-907e-000000000000
+                - WESTUS2-FDWEB3:20261223T231429Z:cccccccc-cccc-cccc-cccc-aaaaaaaaaaae
             X-Msedge-Ref:
-                - 'Ref A: 7BA3AA1BD56243F493417750CD632099 Ref B: MAA211070116029 Ref C: 2026-07-26T17:52:26Z'
+                - 'Ref A: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Ref B: CO6AA3150218053 Ref C: 2026-12-23T23:14:28Z'
         status: 200 OK
         code: 200
-        duration: 1.129221375s
-    - id: 1
-      request:
-        proto: HTTP/1.1
-        proto_major: 1
-        proto_minor: 1
-        content_length: 0
-        host: management.azure.com
-        form:
-            api-version:
-                - "2026-04-01"
-        headers:
-            Accept:
-                - application/json
-            Authorization:
-                - REDACTED
-            User-Agent:
-                - azsdk-go-armcompute/v9.0.0 (go1.25.8; darwin)
-        url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/virtualMachines?api-version=2026-04-01
-        method: GET
-      response:
-        proto: HTTP/2.0
-        proto_major: 2
-        proto_minor: 0
-        content_length: 1157
-        body: '{"value":[{"name":"sigcomply-e2e-vm","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-RG/providers/Microsoft.Compute/virtualMachines/sigcomply-e2e-vm","type":"Microsoft.Compute/virtualMachines","location":"eastus","properties":{"hardwareProfile":{"vmSize":"Standard_D2als_v7"},"provisioningState":"Succeeded","vmId":"3ec2e7ae-4adb-4725-963f-770c4e47f03a","storageProfile":{"imageReference":{"publisher":"Canonical","offer":"0001-com-ubuntu-server-jammy","sku":"22_04-lts-gen2","version":"latest"},"osDisk":{"osType":"Linux","name":"sigcomply-e2e-vm_OsDisk_1","createOption":"FromImage","caching":"ReadWrite","managedDisk":{"storageAccountType":"Standard_LRS","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-RG/providers/Microsoft.Compute/disks/sigcomply-e2e-vm_OsDisk_1"},"deleteOption":"Detach","diskSizeGB":30},"dataDisks":[]},"networkProfile":{"networkInterfaces":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-RG/providers/Microsoft.Network/networkInterfaces/sigcomply-e2e-nic"}]},"timeCreated":"2026-07-26T17:50:41.1234567+00:00"}}]}'
-        headers:
-            Content-Length:
-                - "1157"
-            Content-Type:
-                - application/json; charset=utf-8
-        status: 200 OK
-        code: 200
-        duration: 0s
+        duration: 563.650889ms
     - id: 2
       request:
         proto: HTTP/1.1
@@ -130,20 +149,52 @@ interactions:
             Authorization:
                 - REDACTED
             User-Agent:
-                - azsdk-go-armnetwork/v12.1.0 (go1.25.8; darwin)
-        url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-RG/providers/Microsoft.Network/networkInterfaces/sigcomply-e2e-nic?api-version=2026-03-01
+                - azsdk-go-armnetwork/v12.1.0 (go1.27.5; linux)
+        url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/sigcomply-e2e-refresh-eastus/providers/Microsoft.Network/networkInterfaces/sigcomply-e2e-vmVMNic?api-version=2026-03-01
         method: GET
       response:
         proto: HTTP/2.0
         proto_major: 2
         proto_minor: 0
-        content_length: 1174
-        body: '{"name":"sigcomply-e2e-nic","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-RG/providers/Microsoft.Network/networkInterfaces/sigcomply-e2e-nic","type":"Microsoft.Network/networkInterfaces","location":"eastus","properties":{"provisioningState":"Succeeded","ipConfigurations":[{"name":"ipconfig1","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-RG/providers/Microsoft.Network/networkInterfaces/sigcomply-e2e-nic/ipConfigurations/ipconfig1","type":"Microsoft.Network/networkInterfaces/ipConfigurations","properties":{"provisioningState":"Succeeded","privateIPAddress":"10.0.0.4","privateIPAllocationMethod":"Dynamic","subnet":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-RG/providers/Microsoft.Network/virtualNetworks/sigcomply-e2e-vnet/subnets/default"},"primary":true,"privateIPAddressVersion":"IPv4"}}],"virtualMachine":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SIGCOMPLY-E2E-RG/providers/Microsoft.Compute/virtualMachines/sigcomply-e2e-vm"},"primary":true,"enableAcceleratedNetworking":false,"enableIPForwarding":false}}'
+        content_length: 1980
+        body: '{"name":"sigcomply-e2e-vmVMNic","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/sigcomply-e2e-refresh-eastus/providers/Microsoft.Network/networkInterfaces/sigcomply-e2e-vmVMNic","etag":"W/\"cccccccc-cccc-cccc-cccc-aaaaaaaaaaaf\"","tags":{"sigcomply-e2e":"cassette-refresh","sigcomply-e2e-run":"51458057229","sigcomply-e2e-created":"1798067270","sigcomply-e2e-expires":"1798078070"},"properties":{"provisioningState":"Succeeded","resourceGuid":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaba","ipConfigurations":[{"name":"ipconfigsigcomply-e2e-vm","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/sigcomply-e2e-refresh-eastus/providers/Microsoft.Network/networkInterfaces/sigcomply-e2e-vmVMNic/ipConfigurations/ipconfigsigcomply-e2e-vm","etag":"W/\"cccccccc-cccc-cccc-cccc-aaaaaaaaaaaf\"","type":"Microsoft.Network/networkInterfaces/ipConfigurations","properties":{"provisioningState":"Succeeded","privateIPAddress":"10.0.0.4","privateIPAllocationMethod":"Dynamic","subnet":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/sigcomply-e2e-refresh-eastus/providers/Microsoft.Network/virtualNetworks/sigcomply-e2e-vmVNET/subnets/sigcomply-e2e-vmSubnet"},"primary":true,"privateIPAddressVersion":"IPv4"}}],"dnsSettings":{"dnsServers":[],"appliedDnsServers":[],"internalDomainNameSuffix":"pq1xpkikz52uvnlkqgwxzefucd.bx.internal.cloudapp.net"},"macAddress":"7C-ED-8D-D6-60-84","vnetEncryptionSupported":false,"enableIPForwarding":false,"disableTcpStateTracking":false,"primary":true,"virtualMachine":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/sigcomply-e2e-refresh-eastus/providers/Microsoft.Compute/virtualMachines/sigcomply-e2e-vm"},"hostedWorkloads":[],"tapConfigurations":[],"nicType":"Standard","allowPort25Out":false,"defaultOutboundConnectivityEnabled":true,"auxiliaryMode":"None","auxiliarySku":"None"},"type":"Microsoft.Network/networkInterfaces","location":"eastus","kind":"Regular"}'
         headers:
+            Cache-Control:
+                - no-cache
             Content-Length:
-                - "1174"
+                - "1980"
             Content-Type:
                 - application/json; charset=utf-8
+            Date:
+                - Wed, 23 Dec 2026 23:14:29 GMT
+            Etag:
+                - W/"cccccccc-cccc-cccc-cccc-aaaaaaaaaaaf"
+            Expires:
+                - "-1"
+            Pragma:
+                - no-cache
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            X-Cache:
+                - CONFIG_NOCACHE
+            X-Content-Type-Options:
+                - nosniff
+            X-Ms-Arm-Service-Request-Id:
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabc
+            X-Ms-Correlation-Request-Id:
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabb
+            X-Ms-Ratelimit-Remaining-Subscription-Global-Reads:
+                - "3749"
+            X-Ms-Ratelimit-Remaining-Subscription-Reads:
+                - "249"
+            X-Ms-Request-Id:
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaabd
+            X-Ms-Routing-Request-Id:
+                - EASTUS-FDWEB2:20261223T231430Z:cccccccc-cccc-cccc-cccc-aaaaaaaaaabb
+            X-Ms-Throttle-Levels:
+                - operationConcurrencyPct=0.5, etc
+            X-Msedge-Ref:
+                - 'Ref A: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Ref B: CO6AA3150218053 Ref C: 2026-12-23T23:14:30Z'
         status: 200 OK
         code: 200
-        duration: 0s
+        duration: 351.539023ms

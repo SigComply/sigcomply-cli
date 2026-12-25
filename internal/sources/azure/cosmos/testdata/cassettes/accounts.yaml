@@ -17,24 +17,24 @@ interactions:
             Authorization:
                 - REDACTED
             User-Agent:
-                - azsdk-go-armcosmos/v3.4.0 (go1.25.8; darwin)
+                - azsdk-go-armcosmos/v4.0.0 (go1.27.5; linux)
         url: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/databaseAccounts?api-version=2026-03-15
         method: GET
       response:
         proto: HTTP/2.0
         proto_major: 2
         proto_minor: 0
-        content_length: 2930
-        body: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/sigcomply-e2e-rg/providers/Microsoft.DocumentDB/databaseAccounts/sigcomplye2ecosmos1cd7","name":"sigcomplye2ecosmos1cd7","location":"East US 2","type":"Microsoft.DocumentDB/databaseAccounts","kind":"GlobalDocumentDB","tags":{},"systemData":{"createdAt":"2026-07-26T18:22:26.2807705Z"},"properties":{"provisioningState":"Succeeded","documentEndpoint":"https://sigcomplye2ecosmos1cd7.documents.azure.com:443/","sqlEndpoint":"https://sigcomplye2ecosmos1cd7.documents.azure.com:443/","publicNetworkAccess":"Enabled","enableAutomaticFailover":true,"enableMultipleWriteLocations":false,"enablePartitionKeyMonitor":false,"isVirtualNetworkFilterEnabled":false,"virtualNetworkRules":[],"EnabledApiTypes":"Sql","disableKeyBasedMetadataWriteAccess":false,"enableFreeTier":false,"enableAnalyticalStorage":false,"analyticalStorageConfiguration":{"schemaType":"WellDefined"},"instanceId":"1a77a217-90c8-4f91-b196-66d628368bbf","createMode":"Default","databaseAccountOfferType":"Standard","defaultIdentity":"FirstPartyIdentity","networkAclBypass":"None","disableLocalAuth":false,"enablePartitionMerge":false,"enablePerRegionPerPartitionAutoscale":true,"enableBurstCapacity":false,"enablePriorityBasedExecution":false,"defaultPriorityLevel":"High","minimalTlsVersion":"Tls12","enablePerPartitionAutomaticFailover":false,"consistencyPolicy":{"defaultConsistencyLevel":"Session","maxIntervalInSeconds":5,"maxStalenessPrefix":100},"configurationOverrides":{"EnablePerRegionPerPartitionAutoscaleOptIn":"True"},"writeLocations":[{"id":"sigcomplye2ecosmos1cd7-eastus2","locationName":"East US 2","documentEndpoint":"https://sigcomplye2ecosmos1cd7-eastus2.documents.azure.com:443/","provisioningState":"Succeeded","failoverPriority":0,"isZoneRedundant":false}],"readLocations":[{"id":"sigcomplye2ecosmos1cd7-eastus2","locationName":"East US 2","documentEndpoint":"https://sigcomplye2ecosmos1cd7-eastus2.documents.azure.com:443/","provisioningState":"Succeeded","failoverPriority":0,"isZoneRedundant":false}],"locations":[{"id":"sigcomplye2ecosmos1cd7-eastus2","locationName":"East US 2","documentEndpoint":"https://sigcomplye2ecosmos1cd7-eastus2.documents.azure.com:443/","provisioningState":"Succeeded","failoverPriority":0,"isZoneRedundant":false}],"failoverPolicies":[{"id":"sigcomplye2ecosmos1cd7-eastus2","locationName":"East US 2","failoverPriority":0}],"cors":[],"capabilities":[],"ipRules":[],"backupPolicy":{"type":"Continuous","continuousModeProperties":{"tier":"Continuous30Days"}},"networkAclBypassResourceIds":[],"keysMetadata":{"primaryMasterKey":{"generationTime":"2026-07-26T18:22:26.2807705Z"},"secondaryMasterKey":{"generationTime":"2026-07-26T18:22:26.2807705Z"},"primaryReadonlyMasterKey":{"generationTime":"2026-07-26T18:22:26.2807705Z"},"secondaryReadonlyMasterKey":{"generationTime":"2026-07-26T18:22:26.2807705Z"}}},"identity":{"type":"None"}}]}'
+        content_length: 3093
+        body: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/sigcomply-e2e-refresh-eastus2/providers/Microsoft.DocumentDB/databaseAccounts/sigcomply-e2e-cosmos","name":"sigcomply-e2e-cosmos","location":"East US 2","type":"Microsoft.DocumentDB/databaseAccounts","kind":"GlobalDocumentDB","tags":{"sigcomply-e2e":"cassette-refresh","sigcomply-e2e-run":"51458057229","sigcomply-e2e-created":"1798067270","sigcomply-e2e-expires":"1798078070"},"systemData":{"createdAt":"2026-12-23T23:09:20.3865101Z"},"properties":{"provisioningState":"Succeeded","documentEndpoint":"https://sigcomply-e2e-cosmos.documents.azure.com:443/","sqlEndpoint":"https://sigcomply-e2e-cosmos.documents.azure.com:443/","publicNetworkAccess":"Disabled","enableAutomaticFailover":true,"enableMultipleWriteLocations":false,"enablePartitionKeyMonitor":false,"isVirtualNetworkFilterEnabled":false,"virtualNetworkRules":[],"EnabledApiTypes":"Sql","disableKeyBasedMetadataWriteAccess":false,"enableFreeTier":false,"enableAnalyticalStorage":false,"analyticalStorageConfiguration":{"schemaType":"WellDefined"},"instanceId":"cccccccc-cccc-cccc-cccc-aaaaaaaaaaaa","createMode":"Default","databaseAccountOfferType":"Standard","defaultIdentity":"FirstPartyIdentity","networkAclBypass":"None","disableLocalAuth":false,"enablePartitionMerge":false,"enablePerRegionPerPartitionAutoscale":false,"enableBurstCapacity":false,"enablePriorityBasedExecution":false,"defaultPriorityLevel":"High","minimalTlsVersion":"Tls12","perPartitionAutomaticFailoverEnabled":false,"enforceHierarchicalPartitionKeyIdLastLevel":false,"consistencyPolicy":{"defaultConsistencyLevel":"Session","maxIntervalInSeconds":5,"maxStalenessPrefix":100},"configurationOverrides":{},"writeLocations":[{"id":"sigcomply-e2e-cosmos-eastus2","locationName":"East US 2","documentEndpoint":"https://sigcomply-e2e-cosmos-eastus2.documents.azure.com:443/","provisioningState":"Succeeded","failoverPriority":0,"isZoneRedundant":false}],"readLocations":[{"id":"sigcomply-e2e-cosmos-eastus2","locationName":"East US 2","documentEndpoint":"https://sigcomply-e2e-cosmos-eastus2.documents.azure.com:443/","provisioningState":"Succeeded","failoverPriority":0,"isZoneRedundant":false}],"locations":[{"id":"sigcomply-e2e-cosmos-eastus2","locationName":"East US 2","documentEndpoint":"https://sigcomply-e2e-cosmos-eastus2.documents.azure.com:443/","provisioningState":"Succeeded","failoverPriority":0,"isZoneRedundant":false}],"failoverPolicies":[{"id":"sigcomply-e2e-cosmos-eastus2","locationName":"East US 2","failoverPriority":0}],"cors":[],"capabilities":[{"name":"EnableServerless"}],"ipRules":[],"backupPolicy":{"type":"Continuous","continuousModeProperties":{"tier":"Continuous7Days"}},"networkAclBypassResourceIds":[],"keysMetadata":{"primaryMasterKey":{"generationTime":"2026-12-23T23:09:20.3865101Z"},"secondaryMasterKey":{"generationTime":"2026-12-23T23:09:20.3865101Z"},"primaryReadonlyMasterKey":{"generationTime":"2026-12-23T23:09:20.3865101Z"},"secondaryReadonlyMasterKey":{"generationTime":"2026-12-23T23:09:20.3865101Z"}}},"identity":{"type":"None"}}]}'
         headers:
             Cache-Control:
                 - no-store, no-cache
             Content-Length:
-                - "2930"
+                - "3192"
             Content-Type:
                 - application/json; charset=utf-8
             Date:
-                - Sun, 26 Jul 2026 18:23:57 GMT
+                - Wed, 23 Dec 2026 23:14:46 GMT
             Pragma:
                 - no-cache
             Strict-Transport-Security:
@@ -44,7 +44,7 @@ interactions:
             X-Content-Type-Options:
                 - nosniff
             X-Ms-Correlation-Request-Id:
-                - f8258fb9-d214-42bd-8445-16136ab6470a
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaab
             X-Ms-Gatewayversion:
                 - version=2.14.0
             X-Ms-Original-Request-Ids:
@@ -54,11 +54,11 @@ interactions:
             X-Ms-Ratelimit-Remaining-Subscription-Reads:
                 - "249"
             X-Ms-Request-Id:
-                - f8258fb9-d214-42bd-8445-16136ab6470a
+                - cccccccc-cccc-cccc-cccc-aaaaaaaaaaab
             X-Ms-Routing-Request-Id:
-                - WESTINDIA:20260726T182358Z:f8258fb9-d214-42bd-8445-16136ab6470a
+                - WESTUS2-FDWEB3:20261223T231447Z:cccccccc-cccc-cccc-cccc-aaaaaaaaaaab
             X-Msedge-Ref:
-                - 'Ref A: 72370763BE0643AB858989C2D0DDA0C2 Ref B: MAA211070117060 Ref C: 2026-07-26T18:23:56Z'
+                - 'Ref A: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Ref B: CO6AA3150220025 Ref C: 2026-12-23T23:14:46Z'
         status: 200 OK
         code: 200
-        duration: 1.517943833s
+        duration: 682.934429ms
