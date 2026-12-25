@@ -12,10 +12,9 @@ import (
 
 // compute_conformance_test.go: azure.compute_instance L1+L2 (WU-2.12).
 // One running Linux VM (sigcomply-e2e-vm) whose single NIC has a private IP
-// only. The statusOnly list is a live recording; the plain list and the NIC GET
-// are hand-authored (see the cassette header). vm_size and os_type come only
-// from the plain list, so asserting them proves the adapter reads the full
-// model and not the profile-less statusOnly answer.
+// only, recorded by the cassette refresh. vm_size and os_type come only from
+// the plain list, so asserting them proves the adapter reads the full model and
+// not the profile-less statusOnly answer.
 func TestAzureComputeConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

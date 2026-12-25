@@ -156,8 +156,8 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
   dispatched cassette refresh, which creates short-lived tagged resources, records, scrubs with
   `scripts/cassettescrub` behind a fail-closed redaction gate, pushes one
   `cassette-refresh/<run id>-<cloud>` branch per cloud and always tears down; a sweeper deletes anything left
-  ([cassette-refresh.md](../claude/cassette-refresh.md)). The AWS ones were last recorded on
-  2026-12-23. The Azure ones predate the refresh: no run has recorded them yet.
+  ([cassette-refresh.md](../claude/cassette-refresh.md)). Last recorded: AWS 2026-12-23,
+  Azure 2026-12-24. No refresh has recorded the GCP ones yet.
 - `scripts/cassettescrub scrub` also replaces what the recorder's hook misses: GCP project IDs
   and numbers, Azure subscription, tenant and other GUIDs (with letters-only placeholders), public
   IPv4 addresses (`203.0.113.x`), RDS and EKS endpoint hashes, the run's name suffix, and encoded
