@@ -13,9 +13,12 @@ this file lists the changes a user notices.
 
 ### Added
 
+- `gcp.scc` can read one project: set `project_id` instead of `organization_id`. The new optional
+  `location` key reads findings stored under Security Command Center data residency.
 - `soc2.cc6.1.org_2fa_required` and `iso27001.8.5.org_2fa_required` now also check the identity
   provider. A new evidence type, `mfa_policy`, says whether a second factor is required at sign-in:
-  `gcp.cloud_identity` emits one record per Google Workspace 2-Step Verification enforcement policy,
+  `gcp.cloud_identity` emits one record per Google Workspace 2-Step Verification enforcement policy
+  that governs someone,
   and `azure.entra` one per tenant (security defaults, or a Conditional Access policy requiring MFA
   for all users and all resources). `azure.entra` needs the `Policy.Read.All` permission for it.
   Before upgrading a project that uses `azure.entra`, grant that permission: without it, or with
@@ -47,8 +50,25 @@ this file lists the changes a user notices.
   and the link in its GitHub annotation and job summary. `document_upload` entries have no form
   and get no link.
 
+### Changed
+
+- `gcp.scc` uses the Security Command Center v2 and Management APIs. Enable
+  `securitycentermanagement.googleapis.com` before upgrading. Finding record IDs are the v2 names
+  and may contain `/locations/global/`.
+
 ### Fixed
 
+- `gcp.scc` no longer lets the vulnerability policies pass while Security Health Analytics is off:
+  they report `error`.
+- `gcp.cloud_identity` reads Google's policies the way Google applies them. Google's built-in
+  8-character password policy no longer fails a Workspace whose top-level policy requires more. A
+  field a password policy leaves out is now Google's default, not the value of another policy.
+  2-Step Verification turned off (stored as 1970-01-01) no longer reads as enforced, and Google's
+  admins-only policy no longer passes `*.org_2fa_required` for the whole company. Results for these
+  policies can change.
+- Azure sources, the `azure_blob` vault and the `azure_blob` manual evidence backend use the
+  `azure/login` session on GitHub-hosted runners that are AWS machines. Before, the run could exit
+  `3` with `no usable Azure credentials`, depending on which machine GitHub assigned.
 - The config `sigcomply init` writes lists only the AWS sources that a policy of the chosen
   framework reads. `aws.lambda` (no framework reads it) and, for ISO 27001, `aws.iam_access_key`,
   `aws.backup` and `aws.security_alert` only drew an `unbound-source` warning.

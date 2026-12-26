@@ -184,12 +184,15 @@ versions](04a-evidence-type-registry.md#password_policy-versions). Per-emitter b
   lists `min_length`, `reuse`, `complexity`. It does not emit `complexity_model: fixed`.
 - `gcp.cloud_identity` emits one record per `settings/security.password` policy, with
   `complexity_model: strength_enum`. Omitted fields carry Google's documented default and are
-  listed in `defaulted`. The API has no effective-policy endpoint: the plugin ranks `ADMIN`
-  policies above `SYSTEM`, orders by `sortOrder`, and fills gaps down the customer-wide order (an
-  approximation across disjoint org-unit branches, since the API returns no OU tree). The quota is
+  listed in `defaulted`. The API has no effective-policy endpoint, so the plugin applies
+  Google's documented "Max" reducer: the applicable policy with the highest `sortOrder` applies
+  whole, whether `ADMIN` or `SYSTEM`, and nothing is filled in from lower policies. A policy is
+  dropped when a higher one covers it: one whose whole query is a single org-unit clause, on the
+  same unit or on the root unit. The root is the unit every `SYSTEM` policy in the listing names; if
+  they disagree it is unknown and only the same-unit rule applies. The quota is
   1 QPS per customer, so the plugin never parallelizes. Access needs a super admin through
-  domain-wide delegation with `cloud-identity.policies.readonly`. It has no L2 cassette by design
-  ([11](11-testing-strategy.md#recorded-and-hand-authored-cassettes)).
+  domain-wide delegation with `cloud-identity.policies.readonly`. Its cassette is hand-authored from
+  published responses ([11](11-testing-strategy.md#recorded-and-hand-authored-cassettes)).
 
 ## `mfa_policy` emitters
 
@@ -197,13 +200,14 @@ Why the type exists and shares the org-wide MFA slot:
 [04a](04a-evidence-type-registry.md#mfa_policy-and-the-org-wide-mfa-slot).
 
 - `gcp.cloud_identity` emits one record per `settings/security.two_step_verification_enforcement`
-  policy from the same listing as the password records (listed once per run). `enforcedFrom` at or
-  before the run time is `true`; absent, null or in the future is `false`; anything that is not an
-  RFC 3339 timestamp is an error. Each policy is judged on its own value, with no gap-filling from
-  lower-ranked policies, so an OU left unenforced under an enforcing root reads `false`. A listing
-  with policies but none of this type gives one `account` record with Google's documented default
-  (`false`, `defaulted: [two_factor_required]`); an empty listing gives none. OUs no policy names
-  are not represented: the API returns no OU tree. The enrollment grace period and allowed factors
+  policy from the same listing as the password records (listed once per run). `enforcedFrom` after
+  the 1970 epoch and at or before the run time is `true`; absent, null, in the future, or at the
+  epoch (how Google stores enforcement turned off) is `false`; anything that is not an RFC 3339
+  timestamp is an error. Policies are ranked and dropped as for passwords, and each is judged on its
+  own value. Unless a policy covers the whole root unit, one more `account` record carries Google's
+  documented default (`false`, `defaulted: [two_factor_required]`) for everyone else. An empty
+  listing gives no record. If the root unit is unknown and some policy covers a whole unit, the
+  default record is left out, because that unit may be the root. The enrollment grace period and allowed factors
   are not read.
 - `azure.entra` emits one record per tenant (`id` = tenant ID, `scope: account`), needing
   `Policy.Read.All`. Security defaults on is `true` (`enforced_by: security_defaults`) and

@@ -171,12 +171,10 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
   (`testdata/cassettes/mfa_policy.yaml`, built from Microsoft's documented bodies; recording one
   needs a tenant with Conditional Access, which needs P1/P2). Hand-authored cassettes are still
   validated against the vendor spec.
-- `gcp.cloud_identity` has no cassette on purpose. Google publishes no sample response for
-  `settings/security.password` or `settings/security.two_step_verification_enforcement`, so a
-  hand-written fixture would only re-assert the mapper's own guesses. Its decoders accept every
-  shape the unverified details could take and turn anything else into an error, not a zero.
-  `cloudidentity_live_test.go` logs the raw bodies; recording a cassette from a real Workspace
-  tenant retires the exemption. Do not hand-author one.
+- `gcp.cloud_identity` has a hand-authored cassette with invented IDs, built from published Policy
+  API responses, because no test Workspace exists. It shows that the client decodes those shapes, not
+  that Google still sends them; `cloudidentity_live_test.go` checks that against a real Workspace and
+  logs only counts and key names.
 
 ## 5. Tooling
 

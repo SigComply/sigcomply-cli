@@ -27,6 +27,7 @@ Support packages (outside the numbered stack):
 | `internal/sign` | Canonical JSON (`sign.Encode`), envelope and manifest signing and verification | L4, L7, `report` |
 | `internal/log` | Stderr logger with redaction (`log.Redact`) | `internal/orchestrator`, `cmd/sigcomply` |
 | `internal/evidence_types` | Embedded JSON Schemas (`schemas/*.json`) | L2 |
+| `internal/azcred` | The one `DefaultAzureCredential` chain, which ignores another cloud's metadata service (AWS) | `sources/azure`, `vault/azureblob`, `sources/manual/azureblob` |
 | `internal/frameworks`, `frameworks/builtin`, `frameworks/soc2`, `frameworks/iso27001` | Framework registry and the Go-built controls, policies and manual catalogs | L2, L3 |
 | `internal/sources`, `sources/builtin`, `sources/<vendor>/...` | Source factory registry (`sources.RegisterFactory`, `sources.Build`), instances, token resolution, error classification, every in-tree plugin | `cmd/sigcomply`, L4 |
 | `internal/sources/manual` (+ `builtin`, `s3`, `gcs`, `azureblob`, `fileconv`, `pdfmerge`) | The `manual.pdf` plugin and its reader backends | L3, L4 |

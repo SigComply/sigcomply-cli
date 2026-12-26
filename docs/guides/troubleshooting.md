@@ -89,6 +89,15 @@ AWS `AccessDenied`) fail after one attempt, so re-running doesn't help. Throttli
 network errors are retried: with `--pr` up to 5 attempts with about 3 minutes of waits, with
 `--scheduled` up to 3 attempts with 40 seconds of waits, and not at all on a plain `check`.
 
+### `no usable Azure credentials` after `azure/login`
+
+- The error shows `401` from `169.254.169.254`: the runner is an AWS machine and the release is
+  v1.3.0 or older. Upgrade, or set `AZURE_TOKEN_CREDENTIALS: AzureCLICredential` on the
+  `sigcomply check` step.
+- The error says `the requested identity isn't assigned to this resource`: remove
+  `AZURE_CLIENT_ID` from the step's environment
+  ([Azure credentials](../reference/sources.md#azure)).
+
 ### GitLab job: AWS sources report no usable credentials
 
 The AWS SDK needs `AWS_ROLE_ARN` and `AWS_WEB_IDENTITY_TOKEN_FILE`. Re-scaffold with

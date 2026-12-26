@@ -147,7 +147,8 @@ one, `check` prints an `unbound-source` warning for it.
 | Source IDs | Key | Required | Effect |
 |---|---|---|---|
 | Project-scoped sources (table below) | `project_id` | yes | Project to read. Quote numeric values. |
-| `gcp.scc` | `organization_id` | yes | Organization to read. |
+| `gcp.scc` | `organization_id` or `project_id` | exactly one | Organization or project to read. Quote numeric values. |
+| `gcp.scc` | `location` | no | Where findings are stored. Default `global`. With data residency on, set `eu`, `us` or `me-central2`. |
 | `gcp.directory` | `customer_id` | no | Workspace customer ID (`C0...`). Default `my_customer`, the credential's own customer. |
 | `gcp.directory`, `gcp.cloud_identity` | `target_service_account` | no | Service account that ADC impersonates. ADC needs `roles/iam.serviceAccountTokenCreator` on it. |
 | `gcp.directory`, `gcp.cloud_identity` | `impersonate_subject` | no | Workspace admin email for domain-wide delegation. Requires `target_service_account`. |
@@ -177,7 +178,7 @@ locally. All `gcp.*` sources share one identity per run.
 | `gcp.kms` | project | `kms_key` | `roles/cloudkms.viewer` |
 | `gcp.logging` | project | `log_group` | `roles/logging.viewer` |
 | `gcp.network` | project | `network` | `roles/compute.viewer` |
-| `gcp.scc` | organization | `threat_detection_service`, `security_service`, `vulnerability_finding` | Organization-level `roles/securitycenter.findingsViewer` and `roles/securitycenter.settingsViewer`, or `roles/securitycenter.adminViewer` |
+| `gcp.scc` | organization or project | `threat_detection_service`, `security_service`, `vulnerability_finding` | `roles/securitycenter.findingsViewer` and `roles/securitycenter.settingsViewer`, or `roles/securitycenter.adminViewer`, granted on that organization or project |
 | `gcp.secretmanager` | project | `secret` | `roles/secretmanager.viewer` |
 | `gcp.sql` | project | `managed_database_instance` | `roles/cloudsql.viewer` |
 | `gcp.storage` | project | `object_storage_bucket` | `roles/storage.viewer` |
@@ -198,16 +199,25 @@ locally. All `gcp.*` sources share one identity per run.
   service account's project.
 - `gcp.cloud_identity` is limited to 1 query per second per customer. Keep it on a daily or
   slower cadence. It lists the policies once per run for both evidence types.
-- `gcp.cloud_identity` `mfa_policy` has one record per 2-Step Verification enforcement policy.
-  Enforcement scheduled for a later date reads as not required until that date. An organizational
-  unit or group with its own policy that does not enforce 2SV reads as not required, even when its
-  parent enforces it. If no policy sets enforcement, one record reports Google's default, not
-  required. Organizational units that no policy names are not reported, because the API returns
-  no organizational-unit tree. For the same reason, a Google system default policy that does not
-  enforce 2SV reads as not required even when an administrator enforces it at the top-level
-  organizational unit. The new-user enrollment grace period is not read.
-- `gcp.scc` needs organization-level roles; a project-scoped CI service account usually lacks
-  them.
+- `gcp.cloud_identity` emits one record per policy that governs someone. A policy is left out when a
+  higher-ranked one covers everyone in the same organizational unit or in the top-level one, so
+  Google's built-in password policy does not count once you set your own at the top level. A policy
+  limited to a group or a license never hides another.
+- `gcp.cloud_identity` `mfa_policy`: enforcement scheduled for a later date reads as not required
+  until that date. An organizational unit or group with its own policy that does not enforce 2SV
+  reads as not required, even when its parent enforces it. Unless a policy sets 2SV for everyone at
+  the top-level organizational unit, one more record reports Google's default, not required, for
+  everyone else. If the listing does not show which unit is the top level, that record is left out
+  when a policy covers a whole unit. The new-user enrollment grace period is not read.
+- `gcp.scc` needs the APIs `securitycenter.googleapis.com` and
+  `securitycentermanagement.googleapis.com` enabled. With `organization_id` it needs
+  organization-level roles, which a project-scoped CI service account usually lacks.
+- `gcp.scc` reports findings only while Security Health Analytics is enabled. Otherwise the
+  vulnerability policies report `error`, because no findings would prove nothing. Turn it on, or
+  bind those policies to another source.
+- One `gcp.scc` source reads findings from one location. With Security Command Center data
+  residency on, set `location`: findings stored there are not listed under `global`, so the default
+  would miss them. For several locations, configure one instance per location.
 - `gcp.certs` skips certificates that have never been issued (no expiry time yet). For a
   Google-managed certificate, `auto_renew` is `true` while Certificate Manager is managing it
   (state `ACTIVE` or `PROVISIONING`), `false` once provisioning has `FAILED`, and absent in any
@@ -254,8 +264,14 @@ sources share one identity per run, so instances can only vary `subscription_id`
 With `azure/login`, keep `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` out of the `sigcomply check`
 step's environment, including workflow-level `env:`, and pass the IDs to `azure/login` as inputs.
 Otherwise, with no `AZURE_CLIENT_SECRET`, the chain asks the runner's managed identity endpoint
-for that client ID. On GitHub-hosted runners it answers `400 Identity not found`, the chain never
-reaches the Azure CLI session, and the run exits `3` with `no usable Azure credentials`.
+for that client ID. On a GitHub-hosted runner that is an Azure machine it answers
+`400 Identity not found`, the chain never reaches the Azure CLI session, and the run exits `3`
+with `no usable Azure credentials`.
+
+GitHub-hosted runners can also be AWS machines. The CLI recognizes the AWS metadata service and
+goes on to the Azure CLI session. Releases up to v1.3.0 stop there with
+`no usable Azure credentials` and a `401` from `169.254.169.254`; on those, set
+`AZURE_TOKEN_CREDENTIALS: AzureCLICredential` on the `sigcomply check` step only.
 
 ### Sources
 

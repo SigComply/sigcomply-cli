@@ -115,9 +115,7 @@ are empty strings and the cloud logins fail with missing inputs. Each job that c
 | `LIVE_E2E_GCP_SERVICE_ACCOUNT` | secret | E-mail of the service account the job impersonates |
 | `LIVE_E2E_GCP_PROJECT_ID` | secret | Fixture project ID |
 | `LIVE_E2E_GCP_VAULT_BUCKET` | secret | GCS bucket for the vault |
-| `LIVE_E2E_GCP_ORGANIZATION_ID` | secret, optional | Organization ID; adds `gcp.scc` |
-| `LIVE_E2E_GCP_WORKSPACE_SERVICE_ACCOUNT` | secret, optional | With the next one, adds `gcp.directory` and `gcp.cloud_identity` |
-| `LIVE_E2E_GCP_WORKSPACE_ADMIN` | secret, optional | Workspace super admin the service account acts as (domain-wide delegation) |
+| `LIVE_E2E_GCP_SCC` | repository variable, optional | `on` once Security Command Center is active on the fixture project; adds `gcp.scc` for that project |
 | `LIVE_E2E_AZURE_CLIENT_ID` | secret | App registration with the federated credential |
 | `LIVE_E2E_AZURE_TENANT_ID` | secret | Its tenant |
 | `LIVE_E2E_AZURE_SUBSCRIPTION_ID` | secret | Fixture subscription |
@@ -161,13 +159,13 @@ is disabled returns an error, which fails the run, so enable each API listed.
 | Provider | Allowlist (committed) | The account needs | Env-gated extras |
 |---|---|---|---|
 | AWS | `aws.acm`, `aws.backup`, `aws.cloudtrail`, `aws.cloudwatch`, `aws.config`, `aws.dynamodb`, `aws.ec2`, `aws.ecr`, `aws.eks`, `aws.guardduty`, `aws.iam`, `aws.iam_access_key`, `aws.kms`, `aws.password_policy`, `aws.rds`, `aws.s3`, `aws.secretsmanager`, `aws.security_alert`, `aws.security_group`, `aws.security_services`, `aws.vpc` | Nothing enabled. No trail, Config recorder or GuardDuty detector reads as zero records; Macie, Inspector and Security Hub not enabled read as "disabled" records | `aws.identity_center`: an Identity Center instance in the region (free). `aws.inspector`: Inspector activated (free trial, then paid per scanned resource) |
-| GCP | `gcp.artifactregistry`, `gcp.asset`, `gcp.audit`, `gcp.backup`, `gcp.certs`, `gcp.compute`, `gcp.firestore`, `gcp.firewall`, `gcp.gke`, `gcp.iam`, `gcp.kms`, `gcp.logging`, `gcp.network`, `gcp.secretmanager`, `gcp.sql`, `gcp.storage` | These APIs enabled: `artifactregistry`, `backupdr`, `certificatemanager`, `cloudasset`, `cloudkms`, `cloudresourcemanager`, `compute`, `container`, `firestore`, `logging`, `secretmanager`, `sqladmin`, `storage` (all `*.googleapis.com`). Enabling and listing cost nothing; confirm `backupdr` before relying on it | `gcp.scc`: an organization and org-level Security Command Center viewer roles. `gcp.directory`, `gcp.cloud_identity`: a Workspace tenant with domain-wide delegation |
+| GCP | `gcp.artifactregistry`, `gcp.asset`, `gcp.audit`, `gcp.backup`, `gcp.certs`, `gcp.compute`, `gcp.firestore`, `gcp.firewall`, `gcp.gke`, `gcp.iam`, `gcp.kms`, `gcp.logging`, `gcp.network`, `gcp.secretmanager`, `gcp.sql`, `gcp.storage` | These APIs enabled: `artifactregistry`, `backupdr`, `certificatemanager`, `cloudasset`, `cloudkms`, `cloudresourcemanager`, `compute`, `container`, `firestore`, `logging`, `secretmanager`, `sqladmin`, `storage` (all `*.googleapis.com`). Enabling and listing cost nothing; confirm `backupdr` before relying on it | `gcp.scc`: Security Command Center active on the fixture project with Security Health Analytics enabled, the `securitycenter` and `securitycentermanagement` APIs enabled, and `roles/securitycenter.findingsViewer` and `roles/securitycenter.settingsViewer` on the project. `gcp.directory` and `gcp.cloud_identity` are not run live: CI never reads a Workspace tenant or an organization |
 | Azure | `azure.acr`, `azure.aks`, `azure.backup`, `azure.certs`, `azure.compute`, `azure.cosmos`, `azure.defender`, `azure.keyvault`, `azure.monitor`, `azure.network`, `azure.policy`, `azure.sql`, `azure.storage` | These resource providers registered (free): `Microsoft.ContainerRegistry`, `Microsoft.ContainerService`, `Microsoft.Insights`, `Microsoft.RecoveryServices`, `Microsoft.Web`, `Microsoft.CertificateRegistration`, `Microsoft.Compute`, `Microsoft.Network`, `Microsoft.DocumentDB`, `Microsoft.Security`, `Microsoft.ResourceGraph`, `Microsoft.KeyVault`, `Microsoft.OperationalInsights`, `Microsoft.Sql`, `Microsoft.DBforPostgreSQL`, `Microsoft.DBforMySQL`, `Microsoft.Storage`. Leave Defender plans on Free | none |
 | SaaS | `github`, `gitlab`, `okta`, `azure.entra` (unless `LIVE_E2E_ENTRA` is `off`) | The free accounts in [11-testing-strategy.md](../architecture/11-testing-strategy.md) §7; `azure.entra` also needs an Entra ID P1/P2 license to read users | none |
 
 Active Directory is out of scope: its live test needs a local Samba container. The Active
-Directory and Cloud Identity per-source live tests still log raw errors, record IDs and (Cloud
-Identity, on purpose) raw bodies, and run only on a developer machine. Never add their variables
+Directory per-source live test still logs raw errors and record IDs and runs only on a developer
+machine. The Cloud Identity one logs only counts and key names, but no Workspace is wired into CI. Never add their variables
 to the `live-e2e` environment: the `saas` job runs every `Test*Live*` under `internal/`.
 
 Never create expensive resources (clusters, databases, VMs) in the fixture accounts to make a

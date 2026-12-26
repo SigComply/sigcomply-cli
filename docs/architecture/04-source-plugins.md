@@ -127,7 +127,8 @@ config error (exit 3) before collection, not a collection outcome.
 
 Neither cloud SDK fails on its own: `awsconfig.LoadDefaultConfig` builds a lazy chain, and
 `azidentity.NewDefaultAzureCredential` wraps failed sub-credentials instead of returning an
-error. Both eager checks memoize (per `awscfg.Options`, per Azure scope), never cache a failure,
+error. Build the Azure chain with `azcred.New` (`internal/azcred`), never directly: it moves on to
+the Azure CLI session on AWS-hosted runners, and a guard test enforces it. Both eager checks memoize (per `awscfg.Options`, per Azure scope), never cache a failure,
 and time out after 60s. A backend that builds its own client owes the same check: the `s3` and
 `azure_blob` manual readers and vault backends each carry one.
 
@@ -223,12 +224,13 @@ they are not tenant settings; policies reading them report vacuous for Entra rec
 domain carries no `max_age_days`.
 
 ⁵ `gcp.cloud_identity` reads the Cloud Identity Policy API. Complexity is `strength_enum`, never
-per-class booleans. The plugin reduces policies by Google's precedence itself (admin policies
-above the system baseline) and lists fields that fell back to Google's documented default in
-`defaulted`. It needs super-admin domain-wide delegation, paces itself to the 1 QPS quota, and
-has no cassette ([12](12-multicloud-sources.md)).
+per-class booleans. The plugin ranks policies by Google's `sortOrder`, drops those a higher
+policy fully covers, and lists fields the policy omits, which have Google's documented default, in
+`defaulted`. It needs super-admin domain-wide delegation and paces itself to the 1 QPS quota
+([12](12-multicloud-sources.md)).
 
-⁶ `gcp.cloud_identity` emits one `mfa_policy` per 2-Step Verification enforcement policy;
+⁶ `gcp.cloud_identity` emits one `mfa_policy` per 2-Step Verification enforcement policy that
+governs someone, plus Google's default (off) when none covers the root unit;
 `azure.entra` emits one per tenant (security defaults, else Conditional Access). The org-wide MFA
 policies accept it next to `source_control_org_policy`
 ([04a](04a-evidence-type-registry.md#mfa_policy-and-the-org-wide-mfa-slot)).
@@ -242,7 +244,7 @@ Every other plugin emits one type; read its `Emits()`.
 | `aws.identity_center` | `directory_user`, `roster_entry`, `iam_binding` (a roster-only slot skips the permission-set traversal) |
 | `gcp.directory` | `directory_user`, `roster_entry` |
 | `gcp.cloud_identity` | `password_policy.v2`, `mfa_policy` (one listing serves both) |
-| `gcp.scc` | `threat_detection_service`, `security_service`, `vulnerability_finding` (org-scoped: `organization_id`) |
+| `gcp.scc` | `threat_detection_service`, `security_service`, `vulnerability_finding` (`organization_id` or `project_id`) |
 | `azure.entra` | `directory_user`, `roster_entry`, `password_policy.v2`, `mfa_policy` |
 | `azure.network` | `firewall_rule` (NSG Allow rules only), `network` |
 | `azure.keyvault` | `kms_key`, `secret` (management plane only) |
@@ -346,7 +348,7 @@ sources:
   `tenant_id` disagrees. `gcp.directory` leaves it unset for the `my_customer` alias.
 - It never crosses the aggregation boundary, and nothing evaluates or aggregates by it.
 
-Stamped by project-scoped `gcp.*` plugins (`Project`), `gcp.scc` (organization),
+Stamped by project-scoped `gcp.*` plugins (`Project`), `gcp.scc` (organization, or `Project` when it reads one project),
 `gcp.directory` and `gcp.cloud_identity` (customer), ARM-plane `azure.*` plugins (subscription),
 `azure.entra` (tenant) and `aws.identity_center` (identity store on identity records, target
 account on `iam_binding`). List live with `grep -rln "RecordScope{" internal/sources`. Assert it

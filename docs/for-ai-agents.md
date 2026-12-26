@@ -51,7 +51,7 @@ permissions in [Sources](reference/sources.md).
 | Source | Credential from the environment | Required keys |
 |---|---|---|
 | `aws.*` | AWS SDK chain: `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`, `AWS_PROFILE`, web identity or an instance role | none (`region` optional) |
-| `gcp.*` | Application Default Credentials | `project_id`, or `customer_id` / `organization_id` depending on the source |
+| `gcp.*` | Application Default Credentials | `project_id`, or `customer_id` depending on the source; `gcp.scc` takes `project_id` or `organization_id` |
 | `azure.*` | `az login`, managed identity or `AZURE_*` service principal | `subscription_id` for resource sources |
 | `github` | `GITHUB_TOKEN`, or the variable named by `token_env` | `org` |
 | `gitlab` | `GITLAB_TOKEN`, or the variable named by `token_env` | `group` |

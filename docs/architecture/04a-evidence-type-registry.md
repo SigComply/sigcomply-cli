@@ -162,8 +162,8 @@ one control.
 
 Because the slot is shared, a source that stays silent can hide behind another: with no Google
 record, a passing GitHub org would pass the policy for a Workspace that never enforced 2SV. So
-`gcp.cloud_identity` emits Google's documented default (`false`, listed in `defaulted`) when the
-listing has policies but none for 2SV enforcement, and `azure.entra` returns an error rather than a
+`gcp.cloud_identity` emits Google's documented default (`false`, listed in `defaulted`) when no
+2SV policy covers the whole root unit (Google's own admins-only policy does not), and `azure.entra` returns an error rather than a
 record when it cannot read the tenant's answer.
 
 `directory_user.mfa_enabled` stays a per-identity fact and is not combined with the org rule. For
