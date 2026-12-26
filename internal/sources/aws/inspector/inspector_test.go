@@ -34,6 +34,7 @@ type fakeAPI struct {
 
 	// accounts is the status answer; nil means one ENABLED account.
 	accounts  []inspector2types.AccountState
+	failed    []inspector2types.FailedAccount
 	statusErr error
 
 	count int
@@ -46,7 +47,7 @@ func (f *fakeAPI) BatchGetAccountStatus(context.Context, *inspector2.BatchGetAcc
 	if f.accounts == nil {
 		return &inspector2.BatchGetAccountStatusOutput{Accounts: accountState(inspector2types.StatusEnabled)}, nil
 	}
-	return &inspector2.BatchGetAccountStatusOutput{Accounts: f.accounts}, nil
+	return &inspector2.BatchGetAccountStatusOutput{Accounts: f.accounts, FailedAccounts: f.failed}, nil
 }
 
 func accountState(s inspector2types.Status) []inspector2types.AccountState {
@@ -364,6 +365,21 @@ func TestCollect_StatusError(t *testing.T) {
 	}
 	if fake.count != 0 {
 		t.Error("findings listed without knowing whether Inspector is on")
+	}
+}
+
+// AWS can answer 200 and name the account as failed. That says nothing about
+// whether Inspector is on, so it must not read as "off" and may be retried.
+func TestCollect_StatusFailedAccount(t *testing.T) {
+	fake := &fakeAPI{accounts: []inspector2types.AccountState{}, failed: []inspector2types.FailedAccount{
+		{ErrorCode: inspector2types.ErrorCodeInternalError, ErrorMessage: ptr("try later")},
+	}}
+	_, err := New(Options{API: fake}).Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeID}})
+	if err == nil || !strings.Contains(err.Error(), "INTERNAL_ERROR: try later") || strings.Contains(err.Error(), "turn it on") {
+		t.Errorf("err = %v, want AWS's code and message", err)
+	}
+	if sources.Terminal(err) || fake.count != 0 {
+		t.Errorf("terminal = %v, findings calls = %d; want a retryable error before any listing", sources.Terminal(err), fake.count)
 	}
 }
 

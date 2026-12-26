@@ -143,6 +143,7 @@ func TestLiveE2EHarness_CheckOutcomeProblems(t *testing.T) {
 		stdout  string
 		failing []string
 		allowed int
+		expect  bool
 		want    []string
 	}{
 		{name: "pass", code: 0, stdout: clean},
@@ -151,7 +152,16 @@ func TestLiveE2EHarness_CheckOutcomeProblems(t *testing.T) {
 			`check exit code = 2; want 0 or 1. counts: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; policies in error: soc2.a, soc2.b`,
 			`check reported policies in error: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; policies in error: soc2.a, soc2.b`,
 		}},
-		{name: "only accepted errors", code: 2, stdout: errored, allowed: 2},
+		{name: "only accepted errors", code: 2, stdout: errored, allowed: 2, expect: true},
+		{name: "accepted errors with exit 0", code: 0, stdout: errored, allowed: 2, expect: true, want: []string{
+			`check exit code = 0; want 2, because policies are in error. counts: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"`,
+		}},
+		{name: "accepted errors with exit 1", code: 1, stdout: errored, allowed: 2, expect: true, want: []string{
+			`check exit code = 1; want 2, because policies are in error. counts: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"`,
+		}},
+		{name: "the expected error is missing", code: 1, stdout: clean, expect: true, want: []string{
+			"no policy reported the error the fixture account must cause; did a source stop refusing?",
+		}},
 		{name: "one error accepted, one not", code: 2, stdout: errored, failing: []string{"soc2.b"}, allowed: 1, want: []string{
 			`check exit code = 2; want 0 or 1. counts: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; policies in error: soc2.b`,
 			`check reported policies in error: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; policies in error: soc2.b`,
@@ -169,7 +179,7 @@ func TestLiveE2EHarness_CheckOutcomeProblems(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := checkOutcomeProblems(tc.code, tc.stdout, tc.failing, tc.allowed); !slices.Equal(got, tc.want) {
+			if got := checkOutcomeProblems(tc.code, tc.stdout, tc.failing, tc.allowed, tc.expect); !slices.Equal(got, tc.want) {
 				t.Errorf("problems = %q; want %q", got, tc.want)
 			}
 		})

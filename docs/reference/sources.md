@@ -119,7 +119,8 @@ one, `check` prints an `unbound-source` warning for it.
   that has only access keys.
 - `aws.inspector` reports findings only while Amazon Inspector is on for the account in that region.
   Otherwise the vulnerability policies report `error`, because no findings would prove nothing.
-  Turn it on, or bind those policies to another source.
+  Turn it on, bind those policies to another source, or set a whole-policy
+  [exception](../configuration.md#exceptions) if Inspector is your only one.
 - `aws.identity_center` must use the region of the Identity Center instance. Its users carry
   emails, so they join the roster directly. It can be the roster source. Used only as the roster,
   it needs just `sso:ListInstances` and `identitystore:ListUsers`.
@@ -327,8 +328,9 @@ Assign roles on the subscription.
   a user type is left out of `soc2.cc6.3.no_external_admins`.
 - `azure.defender` reports vulnerability findings only while a Defender plan that scans for them
   (`CloudPosture`, `Containers` or `VirtualMachines`) is on Standard. Otherwise the vulnerability
-  policies report `error`, because no findings would prove nothing. Turn a plan on, or bind those
-  policies to another source.
+  policies report `error`, because no findings would prove nothing, and findings that do exist are
+  not reported. Turn a plan on, bind those policies to another source, or set a whole-policy
+  [exception](../configuration.md#exceptions) if Defender is your only one.
 - `azure.certs` reads App Service certificates and certificate orders. It does not read Key
   Vault certificates.
 - If ARM does not report a server's public network access flag, `azure.sql` reads the server as

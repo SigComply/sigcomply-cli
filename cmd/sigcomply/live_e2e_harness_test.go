@@ -72,9 +72,10 @@ type liveProvider struct {
 	// vault builds the vault backend config for a run prefix; nil means
 	// a local vault in the test's temp directory.
 	vault func(env map[string]string, prefix string) spec.VaultConfig
-	// acceptError is text in a policy's error reason that this tier accepts,
-	// for a state the fixture account keeps on purpose; empty accepts none.
-	acceptError string
+	// expectError is text in a policy's error reason that every run must
+	// report and that does not fail it, for a state the fixture account keeps
+	// on purpose; empty expects none.
+	expectError string
 }
 
 func sameConfig(ids []string, cfg map[string]string) []liveSource {
@@ -225,7 +226,7 @@ func runLiveE2E(t *testing.T, p liveProvider) {
 			writeLiveConfig(t, config, fw, srcs, vcfg)
 			res := runLiveBinary(t, bin, dir, "check-"+fw, "check", "--config", config, "--no-cloud")
 			unbound[fw] = unboundSources(readLiveFile(t, res.stderr))
-			for _, problem := range verifyLiveRun(t, bin, dir, fw, config, p.acceptError, &vcfg, res) {
+			for _, problem := range verifyLiveRun(t, bin, dir, fw, config, p.expectError, &vcfg, res) {
 				t.Error(problem)
 			}
 		})
@@ -317,9 +318,9 @@ func neverConsulted(unboundByRun map[string][]string, runs int) []string {
 
 // checkOutcomeProblems judges check's exit code and counts line. errored
 // lists the policies the vault holds in error, for the message. accepted is
-// how many more hold an error this tier accepts; exit code 2 is right only when
-// they are all the errors there are.
-func checkOutcomeProblems(code int, stdout string, errored []string, accepted int) []string {
+// how many more hold the provider's expected error; when they are all the errors
+// there are, the exit code must be 2. expected says there must be at least one.
+func checkOutcomeProblems(code int, stdout string, errored []string, accepted int, expected bool) []string {
 	var problems []string
 	detail := "no policy result in error"
 	if len(errored) > 0 {
@@ -331,8 +332,8 @@ func checkOutcomeProblems(code int, stdout string, errored []string, accepted in
 		counts = strings.TrimSpace(m[0])
 	}
 	onlyAccepted := m != nil && accepted > 0 && len(errored) == 0 && m[1] == strconv.Itoa(accepted)
-	if code != 0 && code != 1 && (code != 2 || !onlyAccepted) {
-		problems = append(problems, fmt.Sprintf("check exit code = %d; want 0 or 1. counts: %q; %s", code, counts, detail))
+	if p := exitCodeProblem(code, onlyAccepted, counts, detail); p != "" {
+		problems = append(problems, p)
 	}
 	switch {
 	case m == nil:
@@ -340,7 +341,22 @@ func checkOutcomeProblems(code int, stdout string, errored []string, accepted in
 	case m[1] != "0" && !onlyAccepted:
 		problems = append(problems, fmt.Sprintf("check reported policies in error: %q; %s", counts, detail))
 	}
+	if expected && accepted == 0 {
+		problems = append(problems, "no policy reported the error the fixture account must cause; did a source stop refusing?")
+	}
 	return problems
+}
+
+// exitCodeProblem says why code is wrong for the run, or returns "".
+func exitCodeProblem(code int, onlyAccepted bool, counts, detail string) string {
+	violationsOrClean := code == 0 || code == 1
+	switch {
+	case onlyAccepted && violationsOrClean:
+		return fmt.Sprintf("check exit code = %d; want 2, because policies are in error. counts: %q", code, counts)
+	case violationsOrClean, onlyAccepted && code == 2:
+		return ""
+	}
+	return fmt.Sprintf("check exit code = %d; want 0 or 1. counts: %q; %s", code, counts, detail)
 }
 
 var aadErrorCode = regexp.MustCompile(`AADSTS\d+`)
@@ -378,7 +394,7 @@ func vaultOpenProblem(backend string, code int, err error) string {
 // verifyLiveRun asserts one check run: its exit code and counts, then
 // reads its run folder back from the vault and verifies it twice, with
 // `sigcomply report --view integrity` and with the signing package.
-func verifyLiveRun(t *testing.T, bin, dir, framework, config, acceptError string, vcfg *spec.VaultConfig, res liveRun) []string {
+func verifyLiveRun(t *testing.T, bin, dir, framework, config, expectError string, vcfg *spec.VaultConfig, res liveRun) []string {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
@@ -387,11 +403,11 @@ func verifyLiveRun(t *testing.T, bin, dir, framework, config, acceptError string
 		t.Fatal(vaultOpenProblem(vcfg.Backend, res.code, err))
 	}
 	period, run, keys, problems := liveRunFolder(ctx, v, framework)
-	errored, accepted := erroredPolicies(ctx, v, keys, acceptError)
+	errored, accepted := erroredPolicies(ctx, v, keys, expectError)
 	if len(accepted) > 0 {
 		t.Logf("policies in error, as the fixture account intends: %s", strings.Join(accepted, ", "))
 	}
-	problems = append(problems, checkOutcomeProblems(res.code, readLiveFile(t, res.stdout), errored, len(accepted))...)
+	problems = append(problems, checkOutcomeProblems(res.code, readLiveFile(t, res.stdout), errored, len(accepted), expectError != "")...)
 	if run == "" {
 		return problems
 	}

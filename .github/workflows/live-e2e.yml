@@ -272,7 +272,7 @@ jobs:
           LIVE_E2E_AZURE_SUBSCRIPTION_ID: ${{ secrets.LIVE_E2E_AZURE_SUBSCRIPTION_ID }}
           LIVE_E2E_AZURE_STORAGE_ACCOUNT: ${{ secrets.LIVE_E2E_AZURE_STORAGE_ACCOUNT }}
           LIVE_E2E_AZURE_VAULT_CONTAINER: ${{ secrets.LIVE_E2E_AZURE_VAULT_CONTAINER }}
-        run: ./scripts/run-live-tests.sh '^TestLiveE2E_Azure$' ./cmd/sigcomply
+        run: ./scripts/run-live-tests.sh '^TestLiveE2E_Azure' ./cmd/sigcomply ./internal/sources/azure/defender
 
   saas:
     name: Live E2E (SaaS)

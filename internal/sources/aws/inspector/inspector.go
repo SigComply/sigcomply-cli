@@ -167,6 +167,10 @@ func (p *Plugin) requireEnabled(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("aws.inspector: read whether Amazon Inspector is on (needs inspector2:BatchGetAccountStatus): %w", err)
 	}
+	if len(out.Accounts) == 0 && len(out.FailedAccounts) > 0 {
+		f := &out.FailedAccounts[0]
+		return fmt.Errorf("aws.inspector: read whether Amazon Inspector is on: %s: %s", f.ErrorCode, safeString(f.ErrorMessage))
+	}
 	state := "unknown"
 	if len(out.Accounts) > 0 && out.Accounts[0].State != nil {
 		state = string(out.Accounts[0].State.Status)
