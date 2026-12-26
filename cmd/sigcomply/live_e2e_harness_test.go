@@ -30,6 +30,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
+	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
+
 	"github.com/sigcomply/sigcomply-cli/internal/core"
 	"github.com/sigcomply/sigcomply-cli/internal/report"
 	"github.com/sigcomply/sigcomply-cli/internal/sign"
@@ -332,6 +335,38 @@ func checkOutcomeProblems(code int, stdout string, errored []string) []string {
 	return problems
 }
 
+var aadErrorCode = regexp.MustCompile(`AADSTS\d+`)
+
+// vaultOpenProblem says why the read-back could not open the vault. err
+// names the bucket or account, so only its class is reported, with check's
+// exit code: the same cause usually failed check too.
+func vaultOpenProblem(backend string, code int, err error) string {
+	var class []string
+	var rejected *azidentity.AuthenticationFailedError
+	var refused *azcore.ResponseError
+	switch {
+	case errors.As(err, &rejected):
+		class = append(class, "credential rejected")
+		if r := rejected.RawResponse; r != nil {
+			class = append(class, fmt.Sprintf("HTTP %d", r.StatusCode))
+			if r.Request != nil && r.Request.URL.Host == "169.254.169.254" {
+				class = append(class, "metadata endpoint")
+			}
+		}
+	case errors.As(err, &refused):
+		class = append(class, fmt.Sprintf("HTTP %d", refused.StatusCode))
+	case errors.Is(err, context.DeadlineExceeded):
+		class = append(class, "timeout")
+	}
+	if aad := aadErrorCode.FindString(err.Error()); aad != "" {
+		class = append(class, aad)
+	}
+	if len(class) == 0 {
+		class = append(class, "unclassified")
+	}
+	return fmt.Sprintf("open the %s vault for read-back: %s (check exit code %d)", backend, strings.Join(class, ", "), code)
+}
+
 // verifyLiveRun asserts one check run: its exit code and counts, then
 // reads its run folder back from the vault and verifies it twice, with
 // `sigcomply report --view integrity` and with the signing package.
@@ -341,8 +376,7 @@ func verifyLiveRun(t *testing.T, bin, dir, framework, config string, vcfg *spec.
 	defer cancel()
 	v, err := vault.FromConfig(ctx, vcfg)
 	if err != nil {
-		// The error names the bucket or account; say only which backend.
-		t.Fatalf("open the %s vault for read-back: failed", vcfg.Backend)
+		t.Fatal(vaultOpenProblem(vcfg.Backend, res.code, err))
 	}
 	period, run, keys, problems := liveRunFolder(ctx, v, framework)
 	problems = append(problems, checkOutcomeProblems(res.code, readLiveFile(t, res.stdout), erroredPolicies(ctx, v, keys))...)

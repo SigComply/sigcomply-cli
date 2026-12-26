@@ -24,10 +24,10 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
-	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resourcegraph/armresourcegraph"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armsubscriptions/v2"
 
+	"github.com/sigcomply/sigcomply-cli/internal/azcred"
 	"github.com/sigcomply/sigcomply-cli/internal/sources"
 )
 
@@ -75,11 +75,11 @@ func ParseConfig(raw map[string]any, requireSubscription bool) (Config, error) {
 // than a timeout that hides it.
 const credentialTimeout = 60 * time.Second
 
-// newDefaultCredential is the seam over azidentity so tests can exercise
+// newDefaultCredential is the seam over azcred so tests can exercise
 // NewCredential without a real identity chain. Mirrors newTokenSource in
 // internal/sources/gcp/directory/auth.go.
 var newDefaultCredential = func() (azcore.TokenCredential, error) {
-	return azidentity.NewDefaultAzureCredential(nil)
+	return azcred.New()
 }
 
 // credCache memoizes one verified credential per scope.
@@ -105,9 +105,9 @@ var (
 // managed-identity / Azure-CLI chain — and proves it can mint a token for
 // scope before returning it.
 //
-// The verification is the point. NewDefaultAzureCredential cannot fail in
-// practice: every sub-credential whose constructor fails is still appended to
-// the chain wrapped in an error reporter, so the chain is never empty and
+// The verification is the point. azcred.New cannot fail in practice: every
+// sub-credential whose constructor fails is still appended to the chain
+// wrapped in an error reporter, so the chain is never empty and
 // construction always succeeds. Without a token request, a source configured
 // in `sources:` with no Azure identity anywhere in the environment would
 // build cleanly and fail at its first Graph/ARM call — after the collector

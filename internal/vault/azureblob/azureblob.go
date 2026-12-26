@@ -12,11 +12,11 @@ import (
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
-	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob/bloberror"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob/container"
 
+	"github.com/sigcomply/sigcomply-cli/internal/azcred"
 	"github.com/sigcomply/sigcomply-cli/internal/core"
 	"github.com/sigcomply/sigcomply-cli/internal/sign"
 )
@@ -64,14 +64,14 @@ var verifyCredential = func(ctx context.Context, cred azcore.TokenCredential) er
 // New constructs a Vault using DefaultAzureCredential, proving the
 // credential can mint a Storage token before returning.
 //
-// NewDefaultAzureCredential cannot fail in practice — a sub-credential whose
+// azcred.New cannot fail in practice — a sub-credential whose
 // constructor fails is still appended to the chain wrapped in an error
 // reporter — so only a token request can tell an operator that nothing in
 // the environment can authenticate. The vault is where every run puts its
 // signed evidence, so that is worth knowing before collection rather than
 // after it.
 func New(ctx context.Context, opts Options) (*Vault, error) {
-	cred, err := azidentity.NewDefaultAzureCredential(nil)
+	cred, err := azcred.New()
 	if err != nil {
 		return nil, fmt.Errorf("azure blob vault: credentials: %w", err)
 	}

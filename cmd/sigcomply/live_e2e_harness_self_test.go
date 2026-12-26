@@ -2,12 +2,20 @@ package cmd
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
+	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 
 	"github.com/sigcomply/sigcomply-cli/internal/spec"
 	"github.com/sigcomply/sigcomply-cli/internal/vault"
@@ -213,6 +221,40 @@ func TestLiveE2EHarness_RequiredFailsInsteadOfSkipping(t *testing.T) {
 			}
 			if !strings.Contains(string(out), tc.want) || strings.Contains(string(out), "SKIP") {
 				t.Errorf("helper output does not fail with %q:\n%s", tc.want, out)
+			}
+		})
+	}
+}
+
+// A vault that cannot be opened is reported by class and exit code only:
+// the error itself names accounts and buckets, and the log is public.
+func TestLiveE2EHarness_VaultOpenProblem(t *testing.T) {
+	const secret = "examplevaultaccount"
+	rejected := func(code int, host, body string) error {
+		return &azidentity.AuthenticationFailedError{RawResponse: &http.Response{
+			StatusCode: code,
+			Body:       io.NopCloser(strings.NewReader(secret + body)),
+			Request:    &http.Request{Method: http.MethodGet, URL: &url.URL{Scheme: "https", Host: host, Path: "/" + secret}},
+		}}
+	}
+	for _, tc := range []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"metadata endpoint", rejected(401, "169.254.169.254", ""), "credential rejected, HTTP 401, metadata endpoint"},
+		{"token endpoint", rejected(400, "login.example.test", " AADSTS70021: no match"), "credential rejected, HTTP 400, AADSTS70021"},
+		{"rejected without a response", &azidentity.AuthenticationFailedError{}, "credential rejected"},
+		{"storage", &azcore.ResponseError{StatusCode: 403, ErrorCode: secret}, "HTTP 403"},
+		{"timeout", context.DeadlineExceeded, "timeout"},
+		{"az session", errors.New("AzureCLICredential: AADSTS700024: expired"), "AADSTS700024"},
+		{"anything else", errors.New("dial"), "unclassified"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := vaultOpenProblem("azure_blob", 3, fmt.Errorf("open %s: %w", secret, tc.err))
+			want := "open the azure_blob vault for read-back: " + tc.want + " (check exit code 3)"
+			if got != want {
+				t.Errorf("problem = %q; want %q", got, want)
 			}
 		})
 	}
