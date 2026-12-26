@@ -64,8 +64,9 @@ this file lists the changes a user notices.
   8-character password policy no longer fails a Workspace whose top-level policy requires more. A
   field a password policy leaves out is now Google's default, not the value of another policy.
   2-Step Verification turned off (stored as 1970-01-01) no longer reads as enforced, and Google's
-  admins-only policy no longer passes `*.org_2fa_required` for the whole company. Results for these
-  policies can change.
+  admins-only policy no longer passes `*.org_2fa_required` for the whole company. That policy
+  reports `error` when Google's answer does not show which organizational unit is the top level and
+  a 2-Step Verification policy covers a whole unit. Results for these policies can change.
 - Azure sources, the `azure_blob` vault and the `azure_blob` manual evidence backend use the
   `azure/login` session on GitHub-hosted runners that are AWS machines. Before, the run could exit
   `3` with `no usable Azure credentials`, depending on which machine GitHub assigned.

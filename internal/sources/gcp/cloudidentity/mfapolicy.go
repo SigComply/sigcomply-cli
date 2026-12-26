@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -27,9 +28,8 @@ import (
 // pass it.
 //
 // When the root unit is unknown (rootUnit) and some policy covers a whole org
-// unit, that unit may be the root. If every policy enforces 2SV, the verdict
-// depends on it, so collection fails with an error; otherwise the default
-// record is left out, because the policy fails without it.
+// unit, that unit may be the root, so whether the default governs anyone is
+// unknown and collection fails with an error.
 //
 // The enrollment grace period, the allowed factors and the other 2SV settings
 // are separate setting types that no clause asks about; they are not read.
@@ -114,7 +114,7 @@ func (p *Plugin) collectMFAPolicies(policies []*ciapi.Policy) ([]core.EvidenceRe
 	}
 
 	root := rootUnit(policies)
-	if root == "" && dependsOnRoot(ranked) {
+	if root == "" && slices.ContainsFunc(ranked, func(r rankedPolicy[bool]) bool { return r.unconditional }) {
 		return nil, sources.Permanent(errors.New("gcp.cloud_identity: the policies do not show which unit is the top-level organizational unit, " +
 			"so whether 2-Step Verification is enforced for everyone is unknown: check it in the Google Admin console"))
 	}
@@ -152,31 +152,12 @@ func (p *Plugin) collectMFAPolicies(policies []*ciapi.Policy) ([]core.EvidenceRe
 	return records, nil
 }
 
-// dependsOnRoot reports whether the verdict hangs on which unit is the
-// root: every policy enforces, and one covers a whole unit that may or may not
-// be the root. If one does not enforce, or all are conditional, someone is
-// unenforced whatever the root is.
-func dependsOnRoot(ranked []rankedPolicy[bool]) bool {
-	covers := false
-	for i := range ranked {
-		if !ranked[i].setting {
-			return false
-		}
-		covers = covers || ranked[i].unconditional
-	}
-	return covers
-}
-
 // defaultApplies reports whether Google's default governs someone: no policy
-// covers the root unit. With the root unknown, any policy that covers a whole
-// unit might.
+// covers the root unit.
 func defaultApplies(ranked []rankedPolicy[bool], root string) bool {
-	for i := range ranked {
-		if ranked[i].unconditional && (root == "" || ranked[i].unit == root) {
-			return false
-		}
-	}
-	return true
+	return !slices.ContainsFunc(ranked, func(r rankedPolicy[bool]) bool {
+		return r.unconditional && r.unit == root
+	})
 }
 
 // listingCustomer returns the "customers/{id}" the listing answered for.

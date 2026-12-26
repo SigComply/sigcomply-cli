@@ -300,15 +300,6 @@ func TestMFA_WhichRecordsAndVerdict(t *testing.T) {
 			policies: []*ciapi.Policy{twoSV(admin, "ADMIN", 201, unitQuery("a", licensed), enforcedPast)},
 			want:     []string{dflt, admin}, verdict: core.StatusFail,
 		},
-		{
-			// "a" may be the root, but someone is unenforced either way.
-			name: "unknown_root_and_a_unit_that_does_not_enforce",
-			policies: []*ciapi.Policy{
-				twoSV(admin, "ADMIN", 201, orgUnit("a"), enforcedPast),
-				twoSV("policies/b", "ADMIN", 202, orgUnit("b"), epoch),
-			},
-			want: []string{admin, "policies/b"}, verdict: core.StatusFail,
-		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			recs := collectMFA(t, newPlugin(tc.policies...))
@@ -318,19 +309,28 @@ func TestMFA_WhichRecordsAndVerdict(t *testing.T) {
 	}
 }
 
-// Every policy enforces 2SV, but nothing shows whether "a" is the top-level
-// unit, so neither a pass nor a failure would be true.
-func TestMFA_UnknownRootWithOnlyEnforcingUnitsIsAnError(t *testing.T) {
-	p := newPlugin(twoSV("policies/a", "ADMIN", 201, orgUnit("a"), enforcedPast))
-	recs, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}})
-	if err == nil {
-		t.Fatalf("got %d records, want an error", len(recs))
-	}
-	if !strings.Contains(err.Error(), "top-level organizational unit") {
-		t.Errorf("err = %q, want it to name the top-level organizational unit", err)
-	}
-	if !sources.Terminal(err) {
-		t.Error("the error is retried, but the same listing gives the same answer")
+// Nothing shows whether "a" is the top-level unit. That is an error even when
+// another policy fails: a waiver of that policy would leave a pass, and "a"
+// would override it if "a" is the root.
+func TestMFA_UnknownRootWithAWholeUnitPolicyIsAnError(t *testing.T) {
+	a := twoSV("policies/a", "ADMIN", 201, orgUnit("a"), enforcedPast)
+	for name, policies := range map[string][]*ciapi.Policy{
+		"every_policy_enforces":  {a},
+		"another_unit_does_not":  {a, twoSV("policies/b", "ADMIN", 202, orgUnit("b"), epoch)},
+		"a_lower_group_does_not": {a, twoSV("policies/sys", "SYSTEM", 102, &ciapi.PolicyQuery{Query: group("eng").Query}, epoch)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			recs, err := newPlugin(policies...).Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}})
+			if err == nil {
+				t.Fatalf("got %d records, want an error", len(recs))
+			}
+			if !strings.Contains(err.Error(), "top-level organizational unit") {
+				t.Errorf("err = %q, want it to name the top-level organizational unit", err)
+			}
+			if !sources.Terminal(err) {
+				t.Error("the error is retried, but the same listing gives the same answer")
+			}
+		})
 	}
 }
 

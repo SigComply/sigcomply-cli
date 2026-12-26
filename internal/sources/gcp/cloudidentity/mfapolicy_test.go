@@ -90,6 +90,7 @@ func TestMFA_Conformance(t *testing.T) {
 // enforcement turned off.
 func TestMFA_EnforcedFromDecidesTheAnswer(t *testing.T) {
 	got := byID(t, collectMFA(t, newPlugin(
+		systemOther("root"),
 		twoSV("policies/past", "ADMIN", 400, orgUnit("a"), enforcedPast),
 		twoSV("policies/now", "ADMIN", 300, orgUnit("b"), enforcedNow),
 		twoSV("policies/future", "ADMIN", 200, orgUnit("c"), enforcedFuture),
@@ -117,6 +118,7 @@ func TestMFA_EnforcedFromDecidesTheAnswer(t *testing.T) {
 // exempted OU into a pass.
 func TestMFA_NoGapFillFromLowerRankedPolicies(t *testing.T) {
 	got := byID(t, collectMFA(t, newPlugin(
+		systemOther("root"),
 		twoSV("policies/root", "ADMIN", 100, orgUnit("root"), enforcedPast),
 		twoSV("policies/contractors", "ADMIN", 300, orgUnit("contractors"), notEnforced),
 	)))
@@ -130,6 +132,7 @@ func TestMFA_NoGapFillFromLowerRankedPolicies(t *testing.T) {
 
 func TestMFA_RankAndScopeReachTheRecord(t *testing.T) {
 	got := byID(t, collectMFA(t, newPlugin(
+		systemOther("root"),
 		twoSV("policies/system", "SYSTEM", 50, nil, notEnforced),
 		twoSV("policies/unit", "ADMIN", 100, orgUnit("sales"), enforcedPast),
 		twoSV("policies/eng", "ADMIN", 300, group("eng"), enforcedPast),
@@ -211,7 +214,7 @@ func TestMFA_UndecodableEnforcedFromIsAnError(t *testing.T) {
 // API.
 func TestMFA_NullOrBlankEnforcedFromIsNotEnforced(t *testing.T) {
 	for _, value := range []string{`{"enforcedFrom":null}`, `{"enforcedFrom":""}`, `{"enforcedFrom":"  "}`} {
-		got := byID(t, collectMFA(t, newPlugin(twoSV("policies/x", "ADMIN", 1, orgUnit("a"), value))))
+		got := byID(t, collectMFA(t, newPlugin(systemOther("root"), twoSV("policies/x", "ADMIN", 1, orgUnit("a"), value))))
 		if got["policies/x"][keyTwoFactorRequired] != false {
 			t.Errorf("%s: payload = %v", value, got["policies/x"])
 		}

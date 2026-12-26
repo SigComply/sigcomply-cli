@@ -207,8 +207,7 @@ Why the type exists and shares the org-wide MFA slot:
   own value. Unless a policy covers the whole root unit, one more `account` record carries Google's
   documented default (`false`, `defaulted: [two_factor_required]`) for everyone else. An empty
   listing gives no record. If the root unit is unknown and some policy covers a whole unit, that unit
-  may be the root: when every policy enforces 2SV the source returns an error, otherwise the default
-  record is left out, because the policy fails without it. The enrollment grace period and allowed factors
+  may be the root, so the source returns an error. The enrollment grace period and allowed factors
   are not read.
 - `azure.entra` emits one record per tenant (`id` = tenant ID, `scope: account`), needing
   `Policy.Read.All`. Security defaults on is `true` (`enforced_by: security_defaults`) and
