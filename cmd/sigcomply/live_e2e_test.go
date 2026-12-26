@@ -88,16 +88,13 @@ func TestLiveE2E_GCP(t *testing.T) {
 			return sameConfig(liveGCPSources, map[string]string{"project_id": env["LIVE_E2E_GCP_PROJECT_ID"]})
 		},
 		extras: func() []liveSource {
-			var out []liveSource
-			if org := os.Getenv("LIVE_E2E_GCP_ORGANIZATION_ID"); org != "" {
-				out = append(out, liveSource{"gcp.scc", map[string]string{"organization_id": org}})
+			// The fixture project only: this tier never reads a Google
+			// Workspace tenant or an organization, so gcp.directory and
+			// gcp.cloud_identity are not run live.
+			if os.Getenv("LIVE_E2E_GCP_SCC") != "on" {
+				return nil
 			}
-			sa, admin := os.Getenv("LIVE_E2E_GCP_WORKSPACE_SERVICE_ACCOUNT"), os.Getenv("LIVE_E2E_GCP_WORKSPACE_ADMIN")
-			if sa != "" && admin != "" {
-				ws := map[string]string{"target_service_account": sa, "impersonate_subject": admin}
-				out = append(out, liveSource{"gcp.directory", ws}, liveSource{"gcp.cloud_identity", ws})
-			}
-			return out
+			return []liveSource{{"gcp.scc", map[string]string{"project_id": os.Getenv("LIVE_E2E_GCP_PROJECT_ID")}}}
 		},
 		vault: func(env map[string]string, prefix string) spec.VaultConfig {
 			return spec.VaultConfig{Backend: "gcs", Config: map[string]any{

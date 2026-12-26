@@ -1,0 +1,4135 @@
+{
+  "discoveryVersion": "v1",
+  "name": "securitycenter",
+  "version": "v2",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp",
+  "schemas": {
+    "GcpMetadata": {
+      "id": "GcpMetadata",
+      "properties": {
+        "project": {
+          "type": "string"
+        },
+        "projectDisplayName": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "folders": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Folder"
+          },
+          "type": "array",
+          "readOnly": true
+        },
+        "parentDisplayName": {
+          "type": "string"
+        },
+        "organization": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Access": {
+      "id": "GoogleCloudSecuritycenterV2Access",
+      "properties": {
+        "userName": {
+          "type": "string"
+        },
+        "principalEmail": {
+          "type": "string"
+        },
+        "serviceName": {
+          "type": "string"
+        },
+        "methodName": {
+          "type": "string"
+        },
+        "callerIpGeo": {
+          "$ref": "GoogleCloudSecuritycenterV2Geolocation"
+        },
+        "serviceAccountKeyName": {
+          "type": "string"
+        },
+        "callerIp": {
+          "type": "string"
+        },
+        "userAgent": {
+          "type": "string"
+        },
+        "userAgentFamily": {
+          "type": "string"
+        },
+        "principalSubject": {
+          "type": "string"
+        },
+        "serviceAccountDelegationInfo": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2ServiceAccountDelegationInfo"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2AccessReview": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2AccessReview",
+      "properties": {
+        "resource": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "subresource": {
+          "type": "string"
+        },
+        "verb": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2AdaptiveProtection": {
+      "properties": {
+        "confidence": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2AdaptiveProtection",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2AdcApplication": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "attributes": {
+          "$ref": "GoogleCloudSecuritycenterV2ResourceApplicationAttributes"
+        },
+        "targetResource": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2AdcApplication"
+    },
+    "GoogleCloudSecuritycenterV2AdcApplicationTemplateRevision": {
+      "type": "object",
+      "properties": {
+        "targetResource": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2AdcApplicationTemplateRevision"
+    },
+    "GoogleCloudSecuritycenterV2AdcSharedTemplateRevision": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "targetResource": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2AdcSharedTemplateRevision"
+    },
+    "GoogleCloudSecuritycenterV2AffectedResources": {
+      "id": "GoogleCloudSecuritycenterV2AffectedResources",
+      "properties": {
+        "count": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Agent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Agent"
+    },
+    "GoogleCloudSecuritycenterV2AgentAnomaly": {
+      "properties": {
+        "confidenceScore": {
+          "format": "double",
+          "type": "number"
+        },
+        "invocationReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2InvocationReference"
+          }
+        },
+        "detectorReferences": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2DetectorReference"
+          },
+          "type": "array"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2AgentAnomaly",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2AgentDataAccessEvent": {
+      "id": "GoogleCloudSecuritycenterV2AgentDataAccessEvent",
+      "properties": {
+        "principalSubject": {
+          "type": "string"
+        },
+        "eventTime": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "eventId": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "OPERATION_UNSPECIFIED",
+            "READ",
+            "MOVE",
+            "COPY"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2AgentSession": {
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2AgentSession",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2AiModel": {
+      "properties": {
+        "library": {
+          "type": "string"
+        },
+        "usageCategory": {
+          "type": "string"
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "deploymentPlatform": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "DEPLOYMENT_PLATFORM_UNSPECIFIED",
+            "VERTEX_AI",
+            "GKE",
+            "GCE",
+            "FINE_TUNED_MODEL"
+          ]
+        },
+        "domain": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2AiModel"
+    },
+    "GoogleCloudSecuritycenterV2Allowed": {
+      "type": "object",
+      "properties": {
+        "ipRules": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2IpRule"
+          },
+          "type": "array"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Allowed"
+    },
+    "GoogleCloudSecuritycenterV2Application": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Application",
+      "properties": {
+        "fullUri": {
+          "type": "string"
+        },
+        "baseUri": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2ArtifactGuardPolicies": {
+      "id": "GoogleCloudSecuritycenterV2ArtifactGuardPolicies",
+      "type": "object",
+      "properties": {
+        "failingPolicies": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2ArtifactGuardPolicy"
+          }
+        },
+        "resourceId": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2ArtifactGuardPolicy": {
+      "id": "GoogleCloudSecuritycenterV2ArtifactGuardPolicy",
+      "type": "object",
+      "properties": {
+        "policyId": {
+          "type": "string"
+        },
+        "type": {
+          "enumDescriptions": [
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "ARTIFACT_GUARD_POLICY_TYPE_UNSPECIFIED",
+            "VULNERABILITY"
+          ]
+        },
+        "failureReason": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Attack": {
+      "properties": {
+        "volumePps": {
+          "deprecated": true,
+          "format": "int32",
+          "type": "integer"
+        },
+        "volumeBps": {
+          "format": "int32",
+          "type": "integer",
+          "deprecated": true
+        },
+        "classification": {
+          "type": "string"
+        },
+        "volumePpsLong": {
+          "format": "int64",
+          "type": "string"
+        },
+        "volumeBpsLong": {
+          "type": "string",
+          "format": "int64"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Attack"
+    },
+    "GoogleCloudSecuritycenterV2AttackExposure": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2AttackExposure",
+      "properties": {
+        "attackExposureResult": {
+          "type": "string"
+        },
+        "state": {
+          "readOnly": true,
+          "type": "string",
+          "enum": [
+            "STATE_UNSPECIFIED",
+            "CALCULATED",
+            "NOT_CALCULATED"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ]
+        },
+        "score": {
+          "type": "number",
+          "format": "double"
+        },
+        "exposedHighValueResourcesCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "exposedMediumValueResourcesCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "exposedLowValueResourcesCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "latestCalculationTime": {
+          "format": "google-datetime",
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2AwsAccount": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2AwsAccount",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2AwsMetadata": {
+      "id": "GoogleCloudSecuritycenterV2AwsMetadata",
+      "properties": {
+        "organizationalUnits": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2AwsOrganizationalUnit"
+          }
+        },
+        "organization": {
+          "$ref": "GoogleCloudSecuritycenterV2AwsOrganization"
+        },
+        "account": {
+          "$ref": "GoogleCloudSecuritycenterV2AwsAccount"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2AwsOrganization": {
+      "id": "GoogleCloudSecuritycenterV2AwsOrganization",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2AwsOrganizationalUnit": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2AwsOrganizationalUnit",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2AzureManagementGroup": {
+      "id": "GoogleCloudSecuritycenterV2AzureManagementGroup",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2AzureMetadata": {
+      "properties": {
+        "resourceGroup": {
+          "$ref": "GoogleCloudSecuritycenterV2AzureResourceGroup"
+        },
+        "tenant": {
+          "$ref": "GoogleCloudSecuritycenterV2AzureTenant"
+        },
+        "managementGroups": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2AzureManagementGroup"
+          },
+          "type": "array"
+        },
+        "subscription": {
+          "$ref": "GoogleCloudSecuritycenterV2AzureSubscription"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2AzureMetadata",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2AzureResourceGroup": {
+      "id": "GoogleCloudSecuritycenterV2AzureResourceGroup",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2AzureSubscription": {
+      "id": "GoogleCloudSecuritycenterV2AzureSubscription",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2AzureTenant": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2AzureTenant",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2BackupDisasterRecovery": {
+      "properties": {
+        "storagePool": {
+          "type": "string"
+        },
+        "appliance": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "applications": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "backupTemplate": {
+          "type": "string"
+        },
+        "backupCreateTime": {
+          "type": "string",
+          "format": "google-datetime"
+        },
+        "policies": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "backupType": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "policyOptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2BackupDisasterRecovery",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Binding": {
+      "properties": {
+        "subjects": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Subject"
+          }
+        },
+        "ns": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "GoogleCloudSecuritycenterV2Role"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Binding",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Chokepoint": {
+      "properties": {
+        "relatedFindings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Chokepoint",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2CloudArmor": {
+      "id": "GoogleCloudSecuritycenterV2CloudArmor",
+      "properties": {
+        "adaptiveProtection": {
+          "$ref": "GoogleCloudSecuritycenterV2AdaptiveProtection"
+        },
+        "requests": {
+          "$ref": "GoogleCloudSecuritycenterV2Requests"
+        },
+        "threatVector": {
+          "type": "string"
+        },
+        "duration": {
+          "format": "google-duration",
+          "type": "string"
+        },
+        "attack": {
+          "$ref": "GoogleCloudSecuritycenterV2Attack"
+        },
+        "securityPolicy": {
+          "$ref": "GoogleCloudSecuritycenterV2SecurityPolicy"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2CloudControl": {
+      "properties": {
+        "policyType": {
+          "type": "string"
+        },
+        "version": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "cloudControlName": {
+          "type": "string"
+        },
+        "type": {
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "CLOUD_CONTROL_TYPE_UNSPECIFIED",
+            "BUILT_IN",
+            "CUSTOM"
+          ]
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2CloudControl"
+    },
+    "GoogleCloudSecuritycenterV2CloudDlpDataProfile": {
+      "type": "object",
+      "properties": {
+        "infoTypes": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2InfoType"
+          }
+        },
+        "dataProfile": {
+          "type": "string"
+        },
+        "parentType": {
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "PARENT_TYPE_UNSPECIFIED",
+            "ORGANIZATION",
+            "PROJECT"
+          ]
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2CloudDlpDataProfile"
+    },
+    "GoogleCloudSecuritycenterV2CloudDlpInspection": {
+      "id": "GoogleCloudSecuritycenterV2CloudDlpInspection",
+      "properties": {
+        "infoType": {
+          "type": "string"
+        },
+        "inspectJob": {
+          "type": "string"
+        },
+        "infoTypeCount": {
+          "format": "int64",
+          "type": "string"
+        },
+        "fullScan": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2CloudLoggingEntry": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2CloudLoggingEntry",
+      "properties": {
+        "timestamp": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "resourceContainer": {
+          "type": "string"
+        },
+        "logId": {
+          "type": "string"
+        },
+        "insertId": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2CloudRun": {
+      "id": "GoogleCloudSecuritycenterV2CloudRun",
+      "properties": {
+        "revisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Compliance": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "standard": {
+          "type": "string"
+        },
+        "ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Compliance"
+    },
+    "GoogleCloudSecuritycenterV2ComplianceDetails": {
+      "id": "GoogleCloudSecuritycenterV2ComplianceDetails",
+      "properties": {
+        "frameworks": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Framework"
+          },
+          "type": "array"
+        },
+        "cloudControl": {
+          "$ref": "GoogleCloudSecuritycenterV2CloudControl"
+        },
+        "cloudControlDeploymentNames": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Connection": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "PROTOCOL_UNSPECIFIED",
+            "ICMP",
+            "TCP",
+            "UDP",
+            "GRE",
+            "ESP"
+          ]
+        },
+        "sourceIp": {
+          "type": "string"
+        },
+        "destinationPort": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "destinationIp": {
+          "type": "string"
+        },
+        "sourcePort": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Connection"
+    },
+    "GoogleCloudSecuritycenterV2Contact": {
+      "id": "GoogleCloudSecuritycenterV2Contact",
+      "properties": {
+        "email": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2ContactDetails": {
+      "properties": {
+        "contacts": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Contact"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2ContactDetails"
+    },
+    "GoogleCloudSecuritycenterV2Container": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Container",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "imageId": {
+          "type": "string"
+        },
+        "uri": {
+          "type": "string"
+        },
+        "createTime": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Label"
+          },
+          "type": "array"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Control": {
+      "id": "GoogleCloudSecuritycenterV2Control",
+      "properties": {
+        "controlName": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Cve": {
+      "properties": {
+        "impact": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "RISK_RATING_UNSPECIFIED",
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "upstreamFixAvailable": {
+          "type": "boolean"
+        },
+        "exploitationActivity": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "EXPLOITATION_ACTIVITY_UNSPECIFIED",
+            "WIDE",
+            "CONFIRMED",
+            "AVAILABLE",
+            "ANTICIPATED",
+            "NO_KNOWN"
+          ]
+        },
+        "exploitReleaseDate": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "cvssv3": {
+          "$ref": "GoogleCloudSecuritycenterV2Cvssv3"
+        },
+        "firstExploitationDate": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "observedInTheWild": {
+          "type": "boolean"
+        },
+        "zeroDay": {
+          "type": "boolean"
+        },
+        "references": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Reference"
+          },
+          "type": "array"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Cve",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Cvssv3": {
+      "properties": {
+        "attackComplexity": {
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "ATTACK_COMPLEXITY_UNSPECIFIED",
+            "ATTACK_COMPLEXITY_LOW",
+            "ATTACK_COMPLEXITY_HIGH"
+          ]
+        },
+        "confidentialityImpact": {
+          "type": "string",
+          "enum": [
+            "IMPACT_UNSPECIFIED",
+            "IMPACT_HIGH",
+            "IMPACT_LOW",
+            "IMPACT_NONE"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "availabilityImpact": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "IMPACT_UNSPECIFIED",
+            "IMPACT_HIGH",
+            "IMPACT_LOW",
+            "IMPACT_NONE"
+          ]
+        },
+        "privilegesRequired": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "PRIVILEGES_REQUIRED_UNSPECIFIED",
+            "PRIVILEGES_REQUIRED_NONE",
+            "PRIVILEGES_REQUIRED_LOW",
+            "PRIVILEGES_REQUIRED_HIGH"
+          ]
+        },
+        "attackVector": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "ATTACK_VECTOR_UNSPECIFIED",
+            "ATTACK_VECTOR_NETWORK",
+            "ATTACK_VECTOR_ADJACENT",
+            "ATTACK_VECTOR_LOCAL",
+            "ATTACK_VECTOR_PHYSICAL"
+          ]
+        },
+        "integrityImpact": {
+          "type": "string",
+          "enum": [
+            "IMPACT_UNSPECIFIED",
+            "IMPACT_HIGH",
+            "IMPACT_LOW",
+            "IMPACT_NONE"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "SCOPE_UNSPECIFIED",
+            "SCOPE_UNCHANGED",
+            "SCOPE_CHANGED"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ]
+        },
+        "baseScore": {
+          "format": "double",
+          "type": "number"
+        },
+        "userInteraction": {
+          "type": "string",
+          "enum": [
+            "USER_INTERACTION_UNSPECIFIED",
+            "USER_INTERACTION_NONE",
+            "USER_INTERACTION_REQUIRED"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Cvssv3"
+    },
+    "GoogleCloudSecuritycenterV2Cwe": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Reference"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Cwe"
+    },
+    "GoogleCloudSecuritycenterV2DataAccessEvent": {
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string"
+        },
+        "principalEmail": {
+          "type": "string"
+        },
+        "eventTime": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "operation": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "OPERATION_UNSPECIFIED",
+            "READ",
+            "MOVE",
+            "COPY"
+          ]
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2DataAccessEvent"
+    },
+    "GoogleCloudSecuritycenterV2DataFlowEvent": {
+      "id": "GoogleCloudSecuritycenterV2DataFlowEvent",
+      "type": "object",
+      "properties": {
+        "principalEmail": {
+          "type": "string"
+        },
+        "eventTime": {
+          "type": "string",
+          "format": "google-datetime"
+        },
+        "eventId": {
+          "type": "string"
+        },
+        "operation": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "OPERATION_UNSPECIFIED",
+            "READ",
+            "MOVE",
+            "COPY"
+          ]
+        },
+        "violatedLocation": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2DataRetentionDeletionEvent": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2DataRetentionDeletionEvent",
+      "properties": {
+        "maxRetentionAllowed": {
+          "type": "string",
+          "format": "google-duration"
+        },
+        "dataObjectCount": {
+          "type": "string",
+          "format": "int64"
+        },
+        "eventDetectionTime": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "minRetentionAllowed": {
+          "type": "string",
+          "format": "google-duration"
+        },
+        "eventType": {
+          "enumDeprecated": [
+            false,
+            true,
+            false,
+            false,
+            false
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "EVENT_TYPE_UNSPECIFIED",
+            "EVENT_TYPE_MAX_TTL_EXCEEDED",
+            "EVENT_TYPE_MAX_TTL_FROM_CREATION",
+            "EVENT_TYPE_MAX_TTL_FROM_LAST_MODIFICATION",
+            "EVENT_TYPE_MIN_TTL_FROM_CREATION"
+          ]
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Database": {
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "grantees": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "version": {
+          "type": "string"
+        },
+        "userName": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Database"
+    },
+    "GoogleCloudSecuritycenterV2Dataproc": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Dataproc",
+      "properties": {
+        "clusters": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2DataprocCluster"
+          },
+          "type": "array"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2DataprocCluster": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2DataprocCluster"
+    },
+    "GoogleCloudSecuritycenterV2Dataset": {
+      "id": "GoogleCloudSecuritycenterV2Dataset",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Denied": {
+      "id": "GoogleCloudSecuritycenterV2Denied",
+      "type": "object",
+      "properties": {
+        "ipRules": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2IpRule"
+          }
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Detection": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Detection",
+      "properties": {
+        "percentPagesMatched": {
+          "format": "double",
+          "type": "number"
+        },
+        "binary": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2DetectorReference": {
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "recommendation": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "SEVERITY_UNSPECIFIED",
+            "CRITICAL",
+            "HIGH",
+            "MEDIUM",
+            "LOW"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "detectorId": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2DetectorReference",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2DiscoveredWorkload": {
+      "properties": {
+        "workloadType": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "WORKLOAD_TYPE_UNSPECIFIED",
+            "MCP_SERVER",
+            "AI_INFERENCE",
+            "AGENT"
+          ]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "CONFIDENCE_UNSPECIFIED",
+            "CONFIDENCE_HIGH"
+          ],
+          "enumDescriptions": [
+            "",
+            ""
+          ]
+        },
+        "detectedRelevantKeywords": {
+          "type": "boolean"
+        },
+        "detectedRelevantPackages": {
+          "type": "boolean"
+        },
+        "detectedRelevantHardware": {
+          "type": "boolean"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2DiscoveredWorkload",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Disk": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Disk"
+    },
+    "GoogleCloudSecuritycenterV2DiskPath": {
+      "id": "GoogleCloudSecuritycenterV2DiskPath",
+      "properties": {
+        "partitionUuid": {
+          "type": "string"
+        },
+        "relativePath": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2DynamicMuteRecord": {
+      "id": "GoogleCloudSecuritycenterV2DynamicMuteRecord",
+      "properties": {
+        "matchTime": {
+          "type": "string",
+          "format": "google-datetime"
+        },
+        "muteConfig": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2EnvironmentVariable": {
+      "id": "GoogleCloudSecuritycenterV2EnvironmentVariable",
+      "properties": {
+        "val": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2ExfilResource": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "components": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2ExfilResource"
+    },
+    "GoogleCloudSecuritycenterV2Exfiltration": {
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2ExfilResource"
+          }
+        },
+        "totalExfiltratedBytes": {
+          "type": "string",
+          "format": "int64"
+        },
+        "targets": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2ExfilResource"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Exfiltration"
+    },
+    "GoogleCloudSecuritycenterV2ExternalExposure": {
+      "id": "GoogleCloudSecuritycenterV2ExternalExposure",
+      "type": "object",
+      "properties": {
+        "pscNetworkAttachment": {
+          "type": "string"
+        },
+        "serviceFirewallPolicy": {
+          "type": "string"
+        },
+        "networkIngressFirewallPolicy": {
+          "type": "string"
+        },
+        "firewallPriority": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "firewallPolicyPriority": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "firewallSourceRanges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "firewallDirection": {
+          "type": "string",
+          "enum": [
+            "FIREWALL_DIRECTION_UNSPECIFIED",
+            "FIREWALL_DIRECTION_INGRESS",
+            "FIREWALL_DIRECTION_EGRESS"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ]
+        },
+        "loadBalancerFirewallPolicy": {
+          "type": "string"
+        },
+        "networkEndpointGroup": {
+          "type": "string"
+        },
+        "firewallTargetTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "publicIpAddress": {
+          "type": "string"
+        },
+        "firewallServiceAccount": {
+          "type": "string"
+        },
+        "instanceGroup": {
+          "type": "string"
+        },
+        "backendService": {
+          "type": "string"
+        },
+        "iapEnabled": {
+          "type": "boolean"
+        },
+        "internalBackendService": {
+          "type": "string"
+        },
+        "exposedApplication": {
+          "type": "string"
+        },
+        "firewallRuleType": {
+          "type": "string"
+        },
+        "httpResponse": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2HttpResponse"
+          }
+        },
+        "forwardingRule": {
+          "type": "string"
+        },
+        "backendBucket": {
+          "type": "string"
+        },
+        "privatePort": {
+          "type": "string"
+        },
+        "networkPathInsightsGenerationTime": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "detector": {
+          "type": "string"
+        },
+        "hostnameUri": {
+          "type": "string"
+        },
+        "exposedService": {
+          "type": "string"
+        },
+        "loadBalancerType": {
+          "type": "string"
+        },
+        "privateIpAddress": {
+          "type": "string"
+        },
+        "firewallTargetType": {
+          "type": "string"
+        },
+        "firewallSecureTargetTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "networkEndpointGroupType": {
+          "type": "string"
+        },
+        "pscServiceAttachment": {
+          "type": "string"
+        },
+        "exposedEndpoint": {
+          "type": "string"
+        },
+        "publicPort": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2ExternalSystem": {
+      "type": "object",
+      "properties": {
+        "caseCreateTime": {
+          "type": "string",
+          "format": "google-datetime"
+        },
+        "status": {
+          "type": "string"
+        },
+        "assignees": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ticketInfo": {
+          "$ref": "GoogleCloudSecuritycenterV2TicketInfo"
+        },
+        "externalSystemUpdateTime": {
+          "type": "string",
+          "format": "google-datetime"
+        },
+        "caseCloseTime": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "casePriority": {
+          "type": "string"
+        },
+        "caseSla": {
+          "type": "string",
+          "format": "google-datetime"
+        },
+        "name": {
+          "type": "string"
+        },
+        "externalUid": {
+          "type": "string"
+        },
+        "caseUri": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2ExternalSystem"
+    },
+    "GoogleCloudSecuritycenterV2File": {
+      "properties": {
+        "partiallyHashed": {
+          "type": "boolean"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "hashedSize": {
+          "type": "string",
+          "format": "int64"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2FileOperation"
+          }
+        },
+        "diskPath": {
+          "$ref": "GoogleCloudSecuritycenterV2DiskPath"
+        },
+        "contents": {
+          "type": "string"
+        },
+        "size": {
+          "type": "string",
+          "format": "int64"
+        },
+        "fileLoadState": {
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "FILE_LOAD_STATE_UNSPECIFIED",
+            "LOADED_BY_PROCESS",
+            "NOT_LOADED_BY_PROCESS"
+          ]
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2File"
+    },
+    "GoogleCloudSecuritycenterV2FileOperation": {
+      "id": "GoogleCloudSecuritycenterV2FileOperation",
+      "properties": {
+        "type": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "OPERATION_TYPE_UNSPECIFIED",
+            "OPEN",
+            "READ",
+            "RENAME",
+            "WRITE",
+            "EXECUTE"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Finding": {
+      "type": "object",
+      "properties": {
+        "dataRetentionDeletionEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2DataRetentionDeletionEvent"
+          }
+        },
+        "application": {
+          "$ref": "GoogleCloudSecuritycenterV2Application"
+        },
+        "aiModel": {
+          "$ref": "GoogleCloudSecuritycenterV2AiModel"
+        },
+        "exfiltration": {
+          "$ref": "GoogleCloudSecuritycenterV2Exfiltration"
+        },
+        "secret": {
+          "$ref": "GoogleCloudSecuritycenterV2Secret"
+        },
+        "state": {
+          "readOnly": true,
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "STATE_UNSPECIFIED",
+            "ACTIVE",
+            "INACTIVE"
+          ]
+        },
+        "agentDataAccessEvents": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2AgentDataAccessEvent"
+          },
+          "type": "array"
+        },
+        "toxicCombination": {
+          "$ref": "GoogleCloudSecuritycenterV2ToxicCombination"
+        },
+        "artifactGuardPolicies": {
+          "$ref": "GoogleCloudSecuritycenterV2ArtifactGuardPolicies"
+        },
+        "vulnerability": {
+          "$ref": "GoogleCloudSecuritycenterV2Vulnerability"
+        },
+        "dataproc": {
+          "$ref": "GoogleCloudSecuritycenterV2Dataproc"
+        },
+        "indicator": {
+          "$ref": "GoogleCloudSecuritycenterV2Indicator"
+        },
+        "affectedResources": {
+          "$ref": "GoogleCloudSecuritycenterV2AffectedResources"
+        },
+        "canonicalName": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "mute": {
+          "type": "string",
+          "enum": [
+            "MUTE_UNSPECIFIED",
+            "MUTED",
+            "UNMUTED",
+            "UNDEFINED"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "iamBindings": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2IamBinding"
+          }
+        },
+        "discoveredWorkload": {
+          "$ref": "GoogleCloudSecuritycenterV2DiscoveredWorkload"
+        },
+        "contacts": {
+          "readOnly": true,
+          "additionalProperties": {
+            "$ref": "GoogleCloudSecuritycenterV2ContactDetails"
+          },
+          "type": "object"
+        },
+        "securityPosture": {
+          "$ref": "GoogleCloudSecuritycenterV2SecurityPosture"
+        },
+        "dataFlowEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2DataFlowEvent"
+          }
+        },
+        "resourceName": {
+          "type": "string"
+        },
+        "nextSteps": {
+          "type": "string"
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Connection"
+          }
+        },
+        "category": {
+          "type": "string"
+        },
+        "sourceProperties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "any"
+          }
+        },
+        "externalUri": {
+          "type": "string"
+        },
+        "cloudDlpInspection": {
+          "$ref": "GoogleCloudSecuritycenterV2CloudDlpInspection"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "cloudArmor": {
+          "$ref": "GoogleCloudSecuritycenterV2CloudArmor"
+        },
+        "orgPolicies": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2OrgPolicy"
+          },
+          "type": "array"
+        },
+        "eventTime": {
+          "type": "string",
+          "format": "google-datetime"
+        },
+        "securityMarks": {
+          "$ref": "GoogleCloudSecuritycenterV2SecurityMarks",
+          "readOnly": true
+        },
+        "kubernetes": {
+          "$ref": "GoogleCloudSecuritycenterV2Kubernetes"
+        },
+        "muteInitiator": {
+          "type": "string"
+        },
+        "kernelRootkit": {
+          "$ref": "GoogleCloudSecuritycenterV2KernelRootkit"
+        },
+        "notebook": {
+          "$ref": "GoogleCloudSecuritycenterV2Notebook"
+        },
+        "cloudRun": {
+          "$ref": "GoogleCloudSecuritycenterV2CloudRun"
+        },
+        "mitreAttack": {
+          "$ref": "GoogleCloudSecuritycenterV2MitreAttack"
+        },
+        "job": {
+          "$ref": "GoogleCloudSecuritycenterV2Job"
+        },
+        "dataAccessEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2DataAccessEvent"
+          }
+        },
+        "networks": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Network"
+          },
+          "type": "array"
+        },
+        "iamDetails": {
+          "$ref": "GoogleCloudSecuritycenterV2IamDetails"
+        },
+        "attackExposure": {
+          "$ref": "GoogleCloudSecuritycenterV2AttackExposure"
+        },
+        "agent": {
+          "$ref": "GoogleCloudSecuritycenterV2Agent"
+        },
+        "parentDisplayName": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "files": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2File"
+          },
+          "type": "array"
+        },
+        "externalExposure": {
+          "$ref": "GoogleCloudSecuritycenterV2ExternalExposure"
+        },
+        "loadBalancers": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2LoadBalancer"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "complianceDetails": {
+          "$ref": "GoogleCloudSecuritycenterV2ComplianceDetails"
+        },
+        "backupDisasterRecovery": {
+          "$ref": "GoogleCloudSecuritycenterV2BackupDisasterRecovery"
+        },
+        "vertexAi": {
+          "$ref": "GoogleCloudSecuritycenterV2VertexAi"
+        },
+        "compliances": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Compliance"
+          },
+          "type": "array"
+        },
+        "containers": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Container"
+          }
+        },
+        "moduleName": {
+          "type": "string"
+        },
+        "groupMemberships": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2GroupMembership"
+          },
+          "type": "array"
+        },
+        "processes": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Process"
+          }
+        },
+        "database": {
+          "$ref": "GoogleCloudSecuritycenterV2Database"
+        },
+        "logEntries": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2LogEntry"
+          }
+        },
+        "policyViolationSummary": {
+          "$ref": "GoogleCloudSecuritycenterV2PolicyViolationSummary"
+        },
+        "externalSystems": {
+          "type": "object",
+          "readOnly": true,
+          "additionalProperties": {
+            "$ref": "GoogleCloudSecuritycenterV2ExternalSystem"
+          }
+        },
+        "cloudDlpDataProfile": {
+          "$ref": "GoogleCloudSecuritycenterV2CloudDlpDataProfile"
+        },
+        "muteUpdateTime": {
+          "type": "string",
+          "format": "google-datetime",
+          "readOnly": true
+        },
+        "muteInfo": {
+          "$ref": "GoogleCloudSecuritycenterV2MuteInfo",
+          "readOnly": true
+        },
+        "createTime": {
+          "readOnly": true,
+          "type": "string",
+          "format": "google-datetime"
+        },
+        "chokepoint": {
+          "$ref": "GoogleCloudSecuritycenterV2Chokepoint"
+        },
+        "access": {
+          "$ref": "GoogleCloudSecuritycenterV2Access"
+        },
+        "disk": {
+          "$ref": "GoogleCloudSecuritycenterV2Disk"
+        },
+        "ipRules": {
+          "$ref": "GoogleCloudSecuritycenterV2IpRules"
+        },
+        "agentAnomaly": {
+          "$ref": "GoogleCloudSecuritycenterV2AgentAnomaly"
+        },
+        "cryptoKeyName": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "severity": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "SEVERITY_UNSPECIFIED",
+            "CRITICAL",
+            "HIGH",
+            "MEDIUM",
+            "LOW"
+          ]
+        },
+        "agentSessions": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2AgentSession"
+          }
+        },
+        "findingClass": {
+          "type": "string",
+          "enum": [
+            "FINDING_CLASS_UNSPECIFIED",
+            "THREAT",
+            "VULNERABILITY",
+            "MISCONFIGURATION",
+            "OBSERVATION",
+            "SCC_ERROR",
+            "POSTURE_VIOLATION",
+            "TOXIC_COMBINATION",
+            "SENSITIVE_DATA_RISK",
+            "CHOKEPOINT",
+            "EXTERNAL_EXPOSURE",
+            "SECRET"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Finding"
+    },
+    "GoogleCloudSecuritycenterV2Folder": {
+      "id": "GoogleCloudSecuritycenterV2Folder",
+      "properties": {
+        "resourceFolderDisplayName": {
+          "type": "string"
+        },
+        "resourceFolder": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Framework": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Framework",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "category": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "FRAMEWORK_CATEGORY_UNSPECIFIED",
+              "SECURITY_BENCHMARKS",
+              "ASSURED_WORKLOADS",
+              "DATA_SECURITY",
+              "GOOGLE_BEST_PRACTICES",
+              "CUSTOM_FRAMEWORK"
+            ],
+            "enumDescriptions": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "type": {
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "FRAMEWORK_TYPE_UNSPECIFIED",
+            "FRAMEWORK_TYPE_BUILT_IN",
+            "FRAMEWORK_TYPE_CUSTOM"
+          ]
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Control"
+          }
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Geolocation": {
+      "properties": {
+        "regionCode": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Geolocation",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2GroupMembership": {
+      "properties": {
+        "groupType": {
+          "type": "string",
+          "enum": [
+            "GROUP_TYPE_UNSPECIFIED",
+            "GROUP_TYPE_TOXIC_COMBINATION",
+            "GROUP_TYPE_CHOKEPOINT"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ]
+        },
+        "groupId": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2GroupMembership",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2HttpResponse": {
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "statusCode": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2HttpResponse"
+    },
+    "GoogleCloudSecuritycenterV2IamBinding": {
+      "id": "GoogleCloudSecuritycenterV2IamBinding",
+      "type": "object",
+      "properties": {
+        "member": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "ACTION_UNSPECIFIED",
+            "ADD",
+            "REMOVE"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ]
+        },
+        "role": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2IamDetails": {
+      "properties": {
+        "iamRolePermissions": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2IamRolePermission"
+          }
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2IamDetails"
+    },
+    "GoogleCloudSecuritycenterV2IamRolePermission": {
+      "properties": {
+        "role": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2IamRolePermission"
+    },
+    "GoogleCloudSecuritycenterV2Indicator": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Indicator",
+      "properties": {
+        "signatures": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2ProcessSignature"
+          },
+          "type": "array"
+        },
+        "domains": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "uris": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ipAddresses": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2InfoType": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "sensitivityScore": {
+          "$ref": "GoogleCloudSecuritycenterV2SensitivityScore"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2InfoType",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2InvocationReference": {
+      "id": "GoogleCloudSecuritycenterV2InvocationReference",
+      "properties": {
+        "invocationId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2IpRule": {
+      "properties": {
+        "portRanges": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2PortRange"
+          }
+        },
+        "protocol": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2IpRule",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2IpRules": {
+      "id": "GoogleCloudSecuritycenterV2IpRules",
+      "type": "object",
+      "properties": {
+        "denied": {
+          "$ref": "GoogleCloudSecuritycenterV2Denied"
+        },
+        "allowed": {
+          "$ref": "GoogleCloudSecuritycenterV2Allowed"
+        },
+        "direction": {
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "DIRECTION_UNSPECIFIED",
+            "INGRESS",
+            "EGRESS"
+          ]
+        },
+        "destinationIpRanges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceIpRanges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exposedServices": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Job": {
+      "id": "GoogleCloudSecuritycenterV2Job",
+      "properties": {
+        "location": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "JOB_STATE_UNSPECIFIED",
+            "PENDING",
+            "RUNNING",
+            "SUCCEEDED",
+            "FAILED"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "readOnly": true
+        },
+        "errorCode": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2KernelRootkit": {
+      "id": "GoogleCloudSecuritycenterV2KernelRootkit",
+      "type": "object",
+      "properties": {
+        "unexpectedKernelCodePages": {
+          "type": "boolean"
+        },
+        "unexpectedInterruptHandler": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "unexpectedSystemCallHandler": {
+          "type": "boolean"
+        },
+        "unexpectedProcessesInRunqueue": {
+          "type": "boolean"
+        },
+        "unexpectedReadOnlyDataModification": {
+          "type": "boolean"
+        },
+        "unexpectedFtraceHandler": {
+          "type": "boolean"
+        },
+        "unexpectedCodeModification": {
+          "type": "boolean"
+        },
+        "unexpectedKprobeHandler": {
+          "type": "boolean"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Kubernetes": {
+      "id": "GoogleCloudSecuritycenterV2Kubernetes",
+      "properties": {
+        "nodePools": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2NodePool"
+          },
+          "type": "array"
+        },
+        "clusters": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2KubernetesCluster"
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Node"
+          }
+        },
+        "bindings": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Binding"
+          },
+          "type": "array"
+        },
+        "accessReviews": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2AccessReview"
+          },
+          "type": "array"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Role"
+          }
+        },
+        "pods": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Pod"
+          },
+          "type": "array"
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Object"
+          }
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2KubernetesCluster": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2KubernetesCluster"
+    },
+    "GoogleCloudSecuritycenterV2Label": {
+      "id": "GoogleCloudSecuritycenterV2Label",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2LoadBalancer": {
+      "id": "GoogleCloudSecuritycenterV2LoadBalancer",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2LogEntry": {
+      "id": "GoogleCloudSecuritycenterV2LogEntry",
+      "properties": {
+        "cloudLoggingEntry": {
+          "$ref": "GoogleCloudSecuritycenterV2CloudLoggingEntry"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2MemoryHashSignature": {
+      "type": "object",
+      "properties": {
+        "detections": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Detection"
+          }
+        },
+        "binaryFamily": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2MemoryHashSignature"
+    },
+    "GoogleCloudSecuritycenterV2MitreAttack": {
+      "properties": {
+        "primaryTactic": {
+          "type": "string",
+          "enum": [
+            "TACTIC_UNSPECIFIED",
+            "RECONNAISSANCE",
+            "RESOURCE_DEVELOPMENT",
+            "INITIAL_ACCESS",
+            "EXECUTION",
+            "PERSISTENCE",
+            "PRIVILEGE_ESCALATION",
+            "DEFENSE_EVASION",
+            "CREDENTIAL_ACCESS",
+            "DISCOVERY",
+            "LATERAL_MOVEMENT",
+            "COLLECTION",
+            "COMMAND_AND_CONTROL",
+            "EXFILTRATION",
+            "IMPACT"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "version": {
+          "type": "string"
+        },
+        "additionalTechniques": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "TECHNIQUE_UNSPECIFIED",
+              "DATA_OBFUSCATION",
+              "DATA_OBFUSCATION_STEGANOGRAPHY",
+              "OS_CREDENTIAL_DUMPING",
+              "OS_CREDENTIAL_DUMPING_PROC_FILESYSTEM",
+              "OS_CREDENTIAL_DUMPING_ETC_PASSWORD_AND_ETC_SHADOW",
+              "DATA_FROM_LOCAL_SYSTEM",
+              "AUTOMATED_EXFILTRATION",
+              "OBFUSCATED_FILES_OR_INFO",
+              "STEGANOGRAPHY",
+              "COMPILE_AFTER_DELIVERY",
+              "COMMAND_OBFUSCATION",
+              "SCHEDULED_TRANSFER",
+              "SYSTEM_OWNER_USER_DISCOVERY",
+              "MASQUERADING",
+              "MATCH_LEGITIMATE_NAME_OR_LOCATION",
+              "BOOT_OR_LOGON_INITIALIZATION_SCRIPTS",
+              "STARTUP_ITEMS",
+              "NETWORK_SERVICE_DISCOVERY",
+              "SCHEDULED_TASK_JOB",
+              "SCHEDULED_TASK_JOB_CRON",
+              "CONTAINER_ORCHESTRATION_JOB",
+              "PROCESS_INJECTION",
+              "INPUT_CAPTURE",
+              "INPUT_CAPTURE_KEYLOGGING",
+              "PROCESS_DISCOVERY",
+              "COMMAND_AND_SCRIPTING_INTERPRETER",
+              "UNIX_SHELL",
+              "PYTHON",
+              "EXPLOITATION_FOR_PRIVILEGE_ESCALATION",
+              "PERMISSION_GROUPS_DISCOVERY",
+              "CLOUD_GROUPS",
+              "INDICATOR_REMOVAL",
+              "INDICATOR_REMOVAL_CLEAR_LINUX_OR_MAC_SYSTEM_LOGS",
+              "INDICATOR_REMOVAL_CLEAR_COMMAND_HISTORY",
+              "INDICATOR_REMOVAL_FILE_DELETION",
+              "INDICATOR_REMOVAL_TIMESTOMP",
+              "INDICATOR_REMOVAL_CLEAR_MAILBOX_DATA",
+              "APPLICATION_LAYER_PROTOCOL",
+              "DNS",
+              "SOFTWARE_DEPLOYMENT_TOOLS",
+              "VALID_ACCOUNTS",
+              "DEFAULT_ACCOUNTS",
+              "LOCAL_ACCOUNTS",
+              "CLOUD_ACCOUNTS",
+              "FILE_AND_DIRECTORY_DISCOVERY",
+              "ACCOUNT_DISCOVERY_LOCAL_ACCOUNT",
+              "PROXY",
+              "EXTERNAL_PROXY",
+              "MULTI_HOP_PROXY",
+              "ACCOUNT_MANIPULATION",
+              "ADDITIONAL_CLOUD_CREDENTIALS",
+              "ADDITIONAL_CLOUD_ROLES",
+              "SSH_AUTHORIZED_KEYS",
+              "ADDITIONAL_CONTAINER_CLUSTER_ROLES",
+              "MULTI_STAGE_CHANNELS",
+              "INGRESS_TOOL_TRANSFER",
+              "NATIVE_API",
+              "BRUTE_FORCE",
+              "AUTOMATED_COLLECTION",
+              "SHARED_MODULES",
+              "DATA_ENCODING",
+              "STANDARD_ENCODING",
+              "ACCESS_TOKEN_MANIPULATION",
+              "TOKEN_IMPERSONATION_OR_THEFT",
+              "CREATE_ACCOUNT",
+              "LOCAL_ACCOUNT",
+              "DEOBFUSCATE_DECODE_FILES_OR_INFO",
+              "EXPLOIT_PUBLIC_FACING_APPLICATION",
+              "SUPPLY_CHAIN_COMPROMISE",
+              "COMPROMISE_SOFTWARE_DEPENDENCIES_AND_DEVELOPMENT_TOOLS",
+              "EXPLOITATION_FOR_CLIENT_EXECUTION",
+              "USER_EXECUTION",
+              "EXPLOITATION_FOR_CREDENTIAL_ACCESS",
+              "LINUX_AND_MAC_FILE_AND_DIRECTORY_PERMISSIONS_MODIFICATION",
+              "DOMAIN_POLICY_MODIFICATION",
+              "DATA_DESTRUCTION",
+              "DATA_ENCRYPTED_FOR_IMPACT",
+              "SERVICE_STOP",
+              "INHIBIT_SYSTEM_RECOVERY",
+              "FIRMWARE_CORRUPTION",
+              "RESOURCE_HIJACKING",
+              "NETWORK_DENIAL_OF_SERVICE",
+              "CLOUD_SERVICE_DISCOVERY",
+              "STEAL_APPLICATION_ACCESS_TOKEN",
+              "ACCOUNT_ACCESS_REMOVAL",
+              "TRANSFER_DATA_TO_CLOUD_ACCOUNT",
+              "STEAL_WEB_SESSION_COOKIE",
+              "CREATE_OR_MODIFY_SYSTEM_PROCESS",
+              "EVENT_TRIGGERED_EXECUTION",
+              "BOOT_OR_LOGON_AUTOSTART_EXECUTION",
+              "KERNEL_MODULES_AND_EXTENSIONS",
+              "SHORTCUT_MODIFICATION",
+              "ABUSE_ELEVATION_CONTROL_MECHANISM",
+              "ABUSE_ELEVATION_CONTROL_MECHANISM_SETUID_AND_SETGID",
+              "ABUSE_ELEVATION_CONTROL_MECHANISM_SUDO_AND_SUDO_CACHING",
+              "UNSECURED_CREDENTIALS",
+              "CREDENTIALS_IN_FILES",
+              "BASH_HISTORY",
+              "PRIVATE_KEYS",
+              "SUBVERT_TRUST_CONTROL",
+              "INSTALL_ROOT_CERTIFICATE",
+              "COMPROMISE_HOST_SOFTWARE_BINARY",
+              "CREDENTIALS_FROM_PASSWORD_STORES",
+              "MODIFY_AUTHENTICATION_PROCESS",
+              "PLUGGABLE_AUTHENTICATION_MODULES",
+              "MULTI_FACTOR_AUTHENTICATION",
+              "IMPAIR_DEFENSES",
+              "DISABLE_OR_MODIFY_TOOLS",
+              "INDICATOR_BLOCKING",
+              "DISABLE_OR_MODIFY_LINUX_AUDIT_SYSTEM",
+              "HIDE_ARTIFACTS",
+              "HIDDEN_FILES_AND_DIRECTORIES",
+              "HIDDEN_USERS",
+              "EXFILTRATION_OVER_WEB_SERVICE",
+              "EXFILTRATION_TO_CLOUD_STORAGE",
+              "DYNAMIC_RESOLUTION",
+              "LATERAL_TOOL_TRANSFER",
+              "HIJACK_EXECUTION_FLOW",
+              "HIJACK_EXECUTION_FLOW_DYNAMIC_LINKER_HIJACKING",
+              "MODIFY_CLOUD_COMPUTE_INFRASTRUCTURE",
+              "CREATE_SNAPSHOT",
+              "CLOUD_INFRASTRUCTURE_DISCOVERY",
+              "DEVELOP_CAPABILITIES",
+              "DEVELOP_CAPABILITIES_MALWARE",
+              "OBTAIN_CAPABILITIES",
+              "OBTAIN_CAPABILITIES_MALWARE",
+              "OBTAIN_CAPABILITIES_VULNERABILITIES",
+              "ACTIVE_SCANNING",
+              "SCANNING_IP_BLOCKS",
+              "STAGE_CAPABILITIES",
+              "UPLOAD_MALWARE",
+              "CONTAINER_ADMINISTRATION_COMMAND",
+              "DEPLOY_CONTAINER",
+              "ESCAPE_TO_HOST",
+              "CONTAINER_AND_RESOURCE_DISCOVERY",
+              "CLOUD_STORAGE_OBJECT_DISCOVERY",
+              "REFLECTIVE_CODE_LOADING",
+              "STEAL_OR_FORGE_AUTHENTICATION_CERTIFICATES",
+              "FINANCIAL_THEFT"
+            ],
+            "enumDescriptions": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "additionalTactics": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "TACTIC_UNSPECIFIED",
+              "RECONNAISSANCE",
+              "RESOURCE_DEVELOPMENT",
+              "INITIAL_ACCESS",
+              "EXECUTION",
+              "PERSISTENCE",
+              "PRIVILEGE_ESCALATION",
+              "DEFENSE_EVASION",
+              "CREDENTIAL_ACCESS",
+              "DISCOVERY",
+              "LATERAL_MOVEMENT",
+              "COLLECTION",
+              "COMMAND_AND_CONTROL",
+              "EXFILTRATION",
+              "IMPACT"
+            ],
+            "enumDescriptions": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "primaryTechniques": {
+          "items": {
+            "enumDescriptions": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "type": "string",
+            "enum": [
+              "TECHNIQUE_UNSPECIFIED",
+              "DATA_OBFUSCATION",
+              "DATA_OBFUSCATION_STEGANOGRAPHY",
+              "OS_CREDENTIAL_DUMPING",
+              "OS_CREDENTIAL_DUMPING_PROC_FILESYSTEM",
+              "OS_CREDENTIAL_DUMPING_ETC_PASSWORD_AND_ETC_SHADOW",
+              "DATA_FROM_LOCAL_SYSTEM",
+              "AUTOMATED_EXFILTRATION",
+              "OBFUSCATED_FILES_OR_INFO",
+              "STEGANOGRAPHY",
+              "COMPILE_AFTER_DELIVERY",
+              "COMMAND_OBFUSCATION",
+              "SCHEDULED_TRANSFER",
+              "SYSTEM_OWNER_USER_DISCOVERY",
+              "MASQUERADING",
+              "MATCH_LEGITIMATE_NAME_OR_LOCATION",
+              "BOOT_OR_LOGON_INITIALIZATION_SCRIPTS",
+              "STARTUP_ITEMS",
+              "NETWORK_SERVICE_DISCOVERY",
+              "SCHEDULED_TASK_JOB",
+              "SCHEDULED_TASK_JOB_CRON",
+              "CONTAINER_ORCHESTRATION_JOB",
+              "PROCESS_INJECTION",
+              "INPUT_CAPTURE",
+              "INPUT_CAPTURE_KEYLOGGING",
+              "PROCESS_DISCOVERY",
+              "COMMAND_AND_SCRIPTING_INTERPRETER",
+              "UNIX_SHELL",
+              "PYTHON",
+              "EXPLOITATION_FOR_PRIVILEGE_ESCALATION",
+              "PERMISSION_GROUPS_DISCOVERY",
+              "CLOUD_GROUPS",
+              "INDICATOR_REMOVAL",
+              "INDICATOR_REMOVAL_CLEAR_LINUX_OR_MAC_SYSTEM_LOGS",
+              "INDICATOR_REMOVAL_CLEAR_COMMAND_HISTORY",
+              "INDICATOR_REMOVAL_FILE_DELETION",
+              "INDICATOR_REMOVAL_TIMESTOMP",
+              "INDICATOR_REMOVAL_CLEAR_MAILBOX_DATA",
+              "APPLICATION_LAYER_PROTOCOL",
+              "DNS",
+              "SOFTWARE_DEPLOYMENT_TOOLS",
+              "VALID_ACCOUNTS",
+              "DEFAULT_ACCOUNTS",
+              "LOCAL_ACCOUNTS",
+              "CLOUD_ACCOUNTS",
+              "FILE_AND_DIRECTORY_DISCOVERY",
+              "ACCOUNT_DISCOVERY_LOCAL_ACCOUNT",
+              "PROXY",
+              "EXTERNAL_PROXY",
+              "MULTI_HOP_PROXY",
+              "ACCOUNT_MANIPULATION",
+              "ADDITIONAL_CLOUD_CREDENTIALS",
+              "ADDITIONAL_CLOUD_ROLES",
+              "SSH_AUTHORIZED_KEYS",
+              "ADDITIONAL_CONTAINER_CLUSTER_ROLES",
+              "MULTI_STAGE_CHANNELS",
+              "INGRESS_TOOL_TRANSFER",
+              "NATIVE_API",
+              "BRUTE_FORCE",
+              "AUTOMATED_COLLECTION",
+              "SHARED_MODULES",
+              "DATA_ENCODING",
+              "STANDARD_ENCODING",
+              "ACCESS_TOKEN_MANIPULATION",
+              "TOKEN_IMPERSONATION_OR_THEFT",
+              "CREATE_ACCOUNT",
+              "LOCAL_ACCOUNT",
+              "DEOBFUSCATE_DECODE_FILES_OR_INFO",
+              "EXPLOIT_PUBLIC_FACING_APPLICATION",
+              "SUPPLY_CHAIN_COMPROMISE",
+              "COMPROMISE_SOFTWARE_DEPENDENCIES_AND_DEVELOPMENT_TOOLS",
+              "EXPLOITATION_FOR_CLIENT_EXECUTION",
+              "USER_EXECUTION",
+              "EXPLOITATION_FOR_CREDENTIAL_ACCESS",
+              "LINUX_AND_MAC_FILE_AND_DIRECTORY_PERMISSIONS_MODIFICATION",
+              "DOMAIN_POLICY_MODIFICATION",
+              "DATA_DESTRUCTION",
+              "DATA_ENCRYPTED_FOR_IMPACT",
+              "SERVICE_STOP",
+              "INHIBIT_SYSTEM_RECOVERY",
+              "FIRMWARE_CORRUPTION",
+              "RESOURCE_HIJACKING",
+              "NETWORK_DENIAL_OF_SERVICE",
+              "CLOUD_SERVICE_DISCOVERY",
+              "STEAL_APPLICATION_ACCESS_TOKEN",
+              "ACCOUNT_ACCESS_REMOVAL",
+              "TRANSFER_DATA_TO_CLOUD_ACCOUNT",
+              "STEAL_WEB_SESSION_COOKIE",
+              "CREATE_OR_MODIFY_SYSTEM_PROCESS",
+              "EVENT_TRIGGERED_EXECUTION",
+              "BOOT_OR_LOGON_AUTOSTART_EXECUTION",
+              "KERNEL_MODULES_AND_EXTENSIONS",
+              "SHORTCUT_MODIFICATION",
+              "ABUSE_ELEVATION_CONTROL_MECHANISM",
+              "ABUSE_ELEVATION_CONTROL_MECHANISM_SETUID_AND_SETGID",
+              "ABUSE_ELEVATION_CONTROL_MECHANISM_SUDO_AND_SUDO_CACHING",
+              "UNSECURED_CREDENTIALS",
+              "CREDENTIALS_IN_FILES",
+              "BASH_HISTORY",
+              "PRIVATE_KEYS",
+              "SUBVERT_TRUST_CONTROL",
+              "INSTALL_ROOT_CERTIFICATE",
+              "COMPROMISE_HOST_SOFTWARE_BINARY",
+              "CREDENTIALS_FROM_PASSWORD_STORES",
+              "MODIFY_AUTHENTICATION_PROCESS",
+              "PLUGGABLE_AUTHENTICATION_MODULES",
+              "MULTI_FACTOR_AUTHENTICATION",
+              "IMPAIR_DEFENSES",
+              "DISABLE_OR_MODIFY_TOOLS",
+              "INDICATOR_BLOCKING",
+              "DISABLE_OR_MODIFY_LINUX_AUDIT_SYSTEM",
+              "HIDE_ARTIFACTS",
+              "HIDDEN_FILES_AND_DIRECTORIES",
+              "HIDDEN_USERS",
+              "EXFILTRATION_OVER_WEB_SERVICE",
+              "EXFILTRATION_TO_CLOUD_STORAGE",
+              "DYNAMIC_RESOLUTION",
+              "LATERAL_TOOL_TRANSFER",
+              "HIJACK_EXECUTION_FLOW",
+              "HIJACK_EXECUTION_FLOW_DYNAMIC_LINKER_HIJACKING",
+              "MODIFY_CLOUD_COMPUTE_INFRASTRUCTURE",
+              "CREATE_SNAPSHOT",
+              "CLOUD_INFRASTRUCTURE_DISCOVERY",
+              "DEVELOP_CAPABILITIES",
+              "DEVELOP_CAPABILITIES_MALWARE",
+              "OBTAIN_CAPABILITIES",
+              "OBTAIN_CAPABILITIES_MALWARE",
+              "OBTAIN_CAPABILITIES_VULNERABILITIES",
+              "ACTIVE_SCANNING",
+              "SCANNING_IP_BLOCKS",
+              "STAGE_CAPABILITIES",
+              "UPLOAD_MALWARE",
+              "CONTAINER_ADMINISTRATION_COMMAND",
+              "DEPLOY_CONTAINER",
+              "ESCAPE_TO_HOST",
+              "CONTAINER_AND_RESOURCE_DISCOVERY",
+              "CLOUD_STORAGE_OBJECT_DISCOVERY",
+              "REFLECTIVE_CODE_LOADING",
+              "STEAL_OR_FORGE_AUTHENTICATION_CERTIFICATES",
+              "FINANCIAL_THEFT"
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2MitreAttack"
+    },
+    "GoogleCloudSecuritycenterV2MuteInfo": {
+      "id": "GoogleCloudSecuritycenterV2MuteInfo",
+      "type": "object",
+      "properties": {
+        "dynamicMuteRecords": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2DynamicMuteRecord"
+          }
+        },
+        "staticMute": {
+          "$ref": "GoogleCloudSecuritycenterV2StaticMute"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Network": {
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Network"
+    },
+    "GoogleCloudSecuritycenterV2Node": {
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Node"
+    },
+    "GoogleCloudSecuritycenterV2NodePool": {
+      "id": "GoogleCloudSecuritycenterV2NodePool",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Node"
+          }
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Notebook": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Notebook",
+      "properties": {
+        "service": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "lastAuthor": {
+          "type": "string"
+        },
+        "notebookUpdateTime": {
+          "format": "google-datetime",
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Object": {
+      "id": "GoogleCloudSecuritycenterV2Object",
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "containers": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Container"
+          }
+        },
+        "kind": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2OrgPolicy": {
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2OrgPolicy",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Package": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Package",
+      "properties": {
+        "cpeUri": {
+          "type": "string"
+        },
+        "packageVersion": {
+          "type": "string"
+        },
+        "packageType": {
+          "type": "string"
+        },
+        "packageName": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Pipeline": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Pipeline",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Pod": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Pod",
+      "properties": {
+        "ns": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Label"
+          },
+          "type": "array"
+        },
+        "containers": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Container"
+          }
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2PolicyDriftDetails": {
+      "id": "GoogleCloudSecuritycenterV2PolicyDriftDetails",
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "expectedValue": {
+          "type": "string"
+        },
+        "detectedValue": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2PolicyViolationSummary": {
+      "properties": {
+        "conformantResourcesCount": {
+          "format": "int64",
+          "type": "string"
+        },
+        "policyViolationsCount": {
+          "format": "int64",
+          "type": "string"
+        },
+        "outOfScopeResourcesCount": {
+          "format": "int64",
+          "type": "string"
+        },
+        "evaluationErrorsCount": {
+          "type": "string",
+          "format": "int64"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2PolicyViolationSummary"
+    },
+    "GoogleCloudSecuritycenterV2PortRange": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2PortRange",
+      "properties": {
+        "min": {
+          "type": "string",
+          "format": "int64"
+        },
+        "max": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Process": {
+      "properties": {
+        "libraries": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2File"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "script": {
+          "$ref": "GoogleCloudSecuritycenterV2File"
+        },
+        "userId": {
+          "format": "int64",
+          "type": "string"
+        },
+        "binary": {
+          "$ref": "GoogleCloudSecuritycenterV2File"
+        },
+        "argumentsTruncated": {
+          "type": "boolean"
+        },
+        "envVariables": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2EnvironmentVariable"
+          },
+          "type": "array"
+        },
+        "parentPid": {
+          "format": "int64",
+          "type": "string"
+        },
+        "pid": {
+          "type": "string",
+          "format": "int64"
+        },
+        "envVariablesTruncated": {
+          "type": "boolean"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Process",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2ProcessSignature": {
+      "properties": {
+        "yaraRuleSignature": {
+          "$ref": "GoogleCloudSecuritycenterV2YaraRuleSignature"
+        },
+        "memoryHashSignature": {
+          "$ref": "GoogleCloudSecuritycenterV2MemoryHashSignature"
+        },
+        "signatureType": {
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "SIGNATURE_TYPE_UNSPECIFIED",
+            "SIGNATURE_TYPE_PROCESS",
+            "SIGNATURE_TYPE_FILE"
+          ]
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2ProcessSignature",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Reference": {
+      "type": "object",
+      "properties": {
+        "uri": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Reference"
+    },
+    "GoogleCloudSecuritycenterV2Requests": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2Requests",
+      "properties": {
+        "ratio": {
+          "type": "number",
+          "format": "double"
+        },
+        "longTermDenied": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "shortTermAllowed": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "longTermAllowed": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2ResourceApplication": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2ResourceApplication",
+      "properties": {
+        "attributes": {
+          "$ref": "GoogleCloudSecuritycenterV2ResourceApplicationAttributes"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2ResourceApplicationAttributes": {
+      "id": "GoogleCloudSecuritycenterV2ResourceApplicationAttributes",
+      "type": "object",
+      "properties": {
+        "criticality": {
+          "$ref": "GoogleCloudSecuritycenterV2ResourceApplicationAttributesCriticality"
+        },
+        "operatorOwners": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2ResourceApplicationAttributesContactInfo"
+          },
+          "type": "array"
+        },
+        "businessOwners": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2ResourceApplicationAttributesContactInfo"
+          }
+        },
+        "environment": {
+          "$ref": "GoogleCloudSecuritycenterV2ResourceApplicationAttributesEnvironment"
+        },
+        "developerOwners": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2ResourceApplicationAttributesContactInfo"
+          },
+          "type": "array"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2ResourceApplicationAttributesContactInfo": {
+      "id": "GoogleCloudSecuritycenterV2ResourceApplicationAttributesContactInfo",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2ResourceApplicationAttributesCriticality": {
+      "id": "GoogleCloudSecuritycenterV2ResourceApplicationAttributesCriticality",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "CRITICALITY_TYPE_UNSPECIFIED",
+            "MISSION_CRITICAL",
+            "HIGH",
+            "MEDIUM",
+            "LOW"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2ResourceApplicationAttributesEnvironment": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "ENVIRONMENT_TYPE_UNSPECIFIED",
+            "PRODUCTION",
+            "STAGING",
+            "TEST",
+            "DEVELOPMENT"
+          ]
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2ResourceApplicationAttributesEnvironment"
+    },
+    "GoogleCloudSecuritycenterV2ResourcePath": {
+      "properties": {
+        "nodes": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2ResourcePathNode"
+          },
+          "type": "array"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2ResourcePath",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2ResourcePathNode": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2ResourcePathNode",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "nodeType": {
+          "type": "string",
+          "enum": [
+            "RESOURCE_PATH_NODE_TYPE_UNSPECIFIED",
+            "GCP_ORGANIZATION",
+            "GCP_FOLDER",
+            "GCP_PROJECT",
+            "AWS_ORGANIZATION",
+            "AWS_ORGANIZATIONAL_UNIT",
+            "AWS_ACCOUNT",
+            "AZURE_MANAGEMENT_GROUP",
+            "AZURE_SUBSCRIPTION",
+            "AZURE_RESOURCE_GROUP"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2Role": {
+      "id": "GoogleCloudSecuritycenterV2Role",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "KIND_UNSPECIFIED",
+            "ROLE",
+            "CLUSTER_ROLE"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            ""
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "ns": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2RuntimeInfo": {
+      "properties": {
+        "evidence": {
+          "type": "string",
+          "enum": [
+            "RUNTIME_EVIDENCE_UNSPECIFIED",
+            "VULNERABLE_PACKAGE_NOT_LOADED",
+            "VULNERABLE_PACKAGE_LOADED",
+            "VULNERABLE_CLASS_OR_SCRIPT_LOADED",
+            "VULNERABLE_FUNCTION_EXECUTED"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "lastObservedTime": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "firstObservedTime": {
+          "type": "string",
+          "format": "google-datetime"
+        },
+        "impact": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "RUNTIME_IMPACT_UNSPECIFIED",
+            "NO_IMPACT",
+            "POTENTIAL_IMPACT",
+            "ACTIVE_IMPACT"
+          ]
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2RuntimeInfo"
+    },
+    "GoogleCloudSecuritycenterV2Secret": {
+      "id": "GoogleCloudSecuritycenterV2Secret",
+      "properties": {
+        "filePath": {
+          "$ref": "GoogleCloudSecuritycenterV2SecretFilePath"
+        },
+        "environmentVariable": {
+          "$ref": "GoogleCloudSecuritycenterV2SecretEnvironmentVariable"
+        },
+        "type": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "GoogleCloudSecuritycenterV2SecretStatus"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2SecretEnvironmentVariable": {
+      "properties": {
+        "key": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2SecretEnvironmentVariable"
+    },
+    "GoogleCloudSecuritycenterV2SecretFilePath": {
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2SecretFilePath",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2SecretStatus": {
+      "properties": {
+        "lastUpdatedTime": {
+          "type": "string",
+          "format": "google-datetime"
+        },
+        "validity": {
+          "type": "string",
+          "enum": [
+            "SECRET_VALIDITY_UNSPECIFIED",
+            "SECRET_VALIDITY_UNSUPPORTED",
+            "SECRET_VALIDITY_FAILED",
+            "SECRET_VALIDITY_INVALID",
+            "SECRET_VALIDITY_VALID"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2SecretStatus",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2SecurityBulletin": {
+      "properties": {
+        "suggestedUpgradeVersion": {
+          "type": "string"
+        },
+        "submissionTime": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "bulletinId": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2SecurityBulletin",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2SecurityMarks": {
+      "id": "GoogleCloudSecuritycenterV2SecurityMarks",
+      "type": "object",
+      "properties": {
+        "marks": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "canonicalName": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2SecurityPolicy": {
+      "id": "GoogleCloudSecuritycenterV2SecurityPolicy",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "preview": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2SecurityPosture": {
+      "type": "object",
+      "id": "GoogleCloudSecuritycenterV2SecurityPosture",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "revisionId": {
+          "type": "string"
+        },
+        "policySet": {
+          "type": "string"
+        },
+        "changedPolicy": {
+          "type": "string"
+        },
+        "postureDeployment": {
+          "type": "string"
+        },
+        "postureDeploymentResource": {
+          "type": "string"
+        },
+        "policy": {
+          "type": "string"
+        },
+        "policyDriftDetails": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2PolicyDriftDetails"
+          },
+          "type": "array"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2SensitivityScore": {
+      "id": "GoogleCloudSecuritycenterV2SensitivityScore",
+      "type": "object",
+      "properties": {
+        "score": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "SENSITIVITY_SCORE_LEVEL_UNSPECIFIED",
+            "SENSITIVITY_LOW",
+            "SENSITIVITY_UNKNOWN",
+            "SENSITIVITY_MODERATE",
+            "SENSITIVITY_HIGH"
+          ]
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2ServiceAccountDelegationInfo": {
+      "id": "GoogleCloudSecuritycenterV2ServiceAccountDelegationInfo",
+      "type": "object",
+      "properties": {
+        "principalSubject": {
+          "type": "string"
+        },
+        "principalEmail": {
+          "type": "string"
+        }
+      }
+    },
+    "GoogleCloudSecuritycenterV2StaticMute": {
+      "id": "GoogleCloudSecuritycenterV2StaticMute",
+      "properties": {
+        "state": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "MUTE_UNSPECIFIED",
+            "MUTED",
+            "UNMUTED",
+            "UNDEFINED"
+          ]
+        },
+        "applyTime": {
+          "format": "google-datetime",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Subject": {
+      "type": "object",
+      "properties": {
+        "ns": {
+          "type": "string"
+        },
+        "kind": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "AUTH_TYPE_UNSPECIFIED",
+            "USER",
+            "SERVICEACCOUNT",
+            "GROUP"
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Subject"
+    },
+    "GoogleCloudSecuritycenterV2TicketInfo": {
+      "type": "object",
+      "properties": {
+        "uri": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "updateTime": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "assignee": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2TicketInfo"
+    },
+    "GoogleCloudSecuritycenterV2ToxicCombination": {
+      "id": "GoogleCloudSecuritycenterV2ToxicCombination",
+      "properties": {
+        "relatedFindings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "attackExposureScore": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2VertexAi": {
+      "properties": {
+        "datasets": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Dataset"
+          },
+          "type": "array"
+        },
+        "pipelines": {
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Pipeline"
+          },
+          "type": "array"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2VertexAi",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2Vulnerability": {
+      "properties": {
+        "runtimeInfo": {
+          "$ref": "GoogleCloudSecuritycenterV2RuntimeInfo"
+        },
+        "reachable": {
+          "type": "boolean"
+        },
+        "cwes": {
+          "type": "array",
+          "items": {
+            "$ref": "GoogleCloudSecuritycenterV2Cwe"
+          }
+        },
+        "providerRiskScore": {
+          "format": "int64",
+          "type": "string"
+        },
+        "cve": {
+          "$ref": "GoogleCloudSecuritycenterV2Cve"
+        },
+        "securityBulletin": {
+          "$ref": "GoogleCloudSecuritycenterV2SecurityBulletin"
+        },
+        "fixedPackage": {
+          "$ref": "GoogleCloudSecuritycenterV2Package"
+        },
+        "offendingPackage": {
+          "$ref": "GoogleCloudSecuritycenterV2Package"
+        }
+      },
+      "id": "GoogleCloudSecuritycenterV2Vulnerability",
+      "type": "object"
+    },
+    "GoogleCloudSecuritycenterV2YaraRuleSignature": {
+      "id": "GoogleCloudSecuritycenterV2YaraRuleSignature",
+      "type": "object",
+      "properties": {
+        "yaraRule": {
+          "type": "string"
+        }
+      }
+    },
+    "ListFindingsResponse": {
+      "id": "ListFindingsResponse",
+      "properties": {
+        "listFindingsResults": {
+          "items": {
+            "$ref": "ListFindingsResult"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "totalSize": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "type": "object"
+    },
+    "ListFindingsResult": {
+      "id": "ListFindingsResult",
+      "type": "object",
+      "properties": {
+        "finding": {
+          "$ref": "GoogleCloudSecuritycenterV2Finding"
+        },
+        "resource": {
+          "readOnly": true,
+          "$ref": "Resource"
+        }
+      }
+    },
+    "Resource": {
+      "type": "object",
+      "properties": {
+        "resourcePath": {
+          "$ref": "GoogleCloudSecuritycenterV2ResourcePath"
+        },
+        "gcpMetadata": {
+          "$ref": "GcpMetadata"
+        },
+        "resourcePathString": {
+          "type": "string"
+        },
+        "awsMetadata": {
+          "$ref": "GoogleCloudSecuritycenterV2AwsMetadata"
+        },
+        "location": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "adcApplication": {
+          "$ref": "GoogleCloudSecuritycenterV2AdcApplication"
+        },
+        "type": {
+          "type": "string"
+        },
+        "adcSharedTemplate": {
+          "$ref": "GoogleCloudSecuritycenterV2AdcSharedTemplateRevision"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "azureMetadata": {
+          "$ref": "GoogleCloudSecuritycenterV2AzureMetadata"
+        },
+        "name": {
+          "type": "string"
+        },
+        "application": {
+          "$ref": "GoogleCloudSecuritycenterV2ResourceApplication"
+        },
+        "adcApplicationTemplate": {
+          "$ref": "GoogleCloudSecuritycenterV2AdcApplicationTemplateRevision"
+        },
+        "cloudProvider": {
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "CLOUD_PROVIDER_UNSPECIFIED",
+            "GOOGLE_CLOUD_PLATFORM",
+            "AMAZON_WEB_SERVICES",
+            "MICROSOFT_AZURE"
+          ]
+        }
+      },
+      "id": "Resource"
+    }
+  }
+}

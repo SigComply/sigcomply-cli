@@ -57,7 +57,7 @@ fetch_openapi_yaml() {
 #   → contracts/gcp/<api>@<version>.json
 # GCP Discovery Documents are public (no auth). Older APIs publish to the legacy
 # aggregated directory; newer ones (artifactregistry, backupdr, certificatemanager,
-# securitycenter v1beta2) only to the per-service $discovery endpoint — try both.
+# securitycenter v2) only to the per-service $discovery endpoint — try both.
 fetch_discovery() {
     local api="$1" version="$2"; shift 2
     if ! curl -fsSL "https://www.googleapis.com/discovery/v1/apis/$api/$version/rest" -o "$TMP/disc.json" 2>/dev/null; then
@@ -152,8 +152,10 @@ fetch_discovery secretmanager v1 Secret SecretVersion
 fetch_discovery logging v2 LogBucket CmekSettings
 fetch_discovery admin directory_v1 User
 fetch_discovery cloudasset v1 Feed
-fetch_discovery securitycenter v1 Finding
-fetch_discovery securitycenter v1beta2 EventThreatDetectionSettings SecurityHealthAnalyticsSettings
+fetch_discovery cloudidentity v1 Policy
+# gcp.scc also reads securitycentermanagement v1, not pinned: Google serves no
+# public discovery document for it (403 without credentials).
+fetch_discovery securitycenter v2 ListFindingsResponse
 fetch_discovery artifactregistry v1 Repository Policy Location
 fetch_discovery container v1 Cluster
 fetch_discovery firestore v1 GoogleFirestoreAdminV1Database

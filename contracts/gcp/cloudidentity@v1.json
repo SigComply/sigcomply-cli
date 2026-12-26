@@ -1,0 +1,76 @@
+{
+  "discoveryVersion": "v1",
+  "name": "cloudidentity",
+  "version": "v1",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp",
+  "schemas": {
+    "Policy": {
+      "properties": {
+        "customer": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "readOnly": true
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "POLICY_TYPE_UNSPECIFIED",
+            "SYSTEM",
+            "ADMIN"
+          ],
+          "readOnly": true,
+          "enumDescriptions": [
+            "Unspecified policy type.",
+            "Policy type denoting the system-configured policies.",
+            "Policy type denoting the admin-configurable policies."
+          ]
+        },
+        "setting": {
+          "$ref": "Setting"
+        },
+        "policyQuery": {
+          "$ref": "PolicyQuery"
+        }
+      },
+      "id": "Policy",
+      "type": "object"
+    },
+    "PolicyQuery": {
+      "type": "object",
+      "properties": {
+        "orgUnit": {
+          "type": "string"
+        },
+        "sortOrder": {
+          "readOnly": true,
+          "type": "number",
+          "format": "double"
+        },
+        "query": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        }
+      },
+      "id": "PolicyQuery"
+    },
+    "Setting": {
+      "properties": {
+        "value": {
+          "additionalProperties": {
+            "type": "any"
+          },
+          "type": "object"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "id": "Setting",
+      "type": "object"
+    }
+  }
+}

@@ -52,10 +52,11 @@ vault:
 #     cloud-identity.policies.readonly must be allow-listed VERBATIM in
 #     the Admin console — a broader scope is rejected with
 #     unauthorized_client. Quota is 1 QPS per customer; keep it daily.
-#   - gcp.scc is ORGANIZATION-scoped — it takes `organization_id`, not
-#     project_id, and needs org-level SCC IAM (securitycenter.findingsViewer
-#     + settingsViewer). A project-scoped CI service account that works for
-#     every other gcp.* source will likely lack this — the usual gotcha.
+#   - gcp.scc reads a whole ORGANIZATION (`organization_id`, as here) or one
+#     project (`project_id`), exactly one of them. The organization needs
+#     org-level SCC IAM (securitycenter.findingsViewer + settingsViewer). A
+#     project-scoped CI service account that works for every other gcp.*
+#     source will likely lack this — the usual gotcha.
 # ---------------------------------------------------------------------
 sources:
   gcp.directory:
@@ -153,7 +154,7 @@ policies:
     bindings:
       evidence: [gcp.asset]
 
-  # gcp.scc emits THREE cross-vendor types from one org-scoped source:
+  # gcp.scc emits THREE cross-vendor types from one source:
   #   security_service           → securityhub_enabled (SCC as the SIEM)
   #   threat_detection_service   → threat_detection_enabled (Event Threat Detection)
   #   vulnerability_finding      → no_critical_vulns_active (active SCC findings)

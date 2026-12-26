@@ -1,67 +1,62 @@
 package scc
 
 import (
-	"context"
-	"encoding/json"
 	"testing"
 	"time"
-
-	"google.golang.org/api/option"
-	securitycenter "google.golang.org/api/securitycenter/v1"
-	sccsettings "google.golang.org/api/securitycenter/v1beta2"
 
 	"github.com/sigcomply/sigcomply-cli/internal/core"
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// scc_conformance_test.go: gcp SCC L1+L2 (WU-2.11). Multi-client (securitycenter
-// v1 findings + v1beta2 settings; one host, one cassette served by a shared
-// replay client). Runs RunConformance per evidence type (records are sorted
-// within a type, not across the 3 the plugin emits). Hand-authored: ETD + SHA
-// enabled, one HIGH active misconfiguration finding.
+// scc_conformance_test.go: gcp SCC L1+L2, for an organization and a project
+// parent. One cassette holds both hosts (findings and service states). Runs
+// RunConformance per evidence type (records are sorted within a type, not
+// across the 3 the plugin emits). Hand-authored: Security Health Analytics on,
+// one HIGH active finding per parent; Event Threat Detection on for the
+// organization and off for the project, to cover both states.
 func TestGCPSCCConformance(t *testing.T) {
-	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
-	newPlugin := func() core.SourcePlugin {
-		rc := sourcetest.ReplayClient(t, "testdata/cassettes/scc")
-		opts := []option.ClientOption{option.WithoutAuthentication(), option.WithEndpoint("https://securitycenter.googleapis.com"), option.WithHTTPClient(rc)}
-		findings, err := securitycenter.NewService(context.Background(), opts...)
-		if err != nil {
-			t.Fatal(err)
-		}
-		settings, err := sccsettings.NewService(context.Background(), opts...)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return New(Options{API: &realSCC{findings: findings, settings: settings}, OrgID: "123", Now: func() time.Time { return fixedNow }})
+	cases := []struct {
+		parent    string
+		scope     core.RecordScope
+		threat    bool
+		findingID string
+	}{
+		{testOrg, core.RecordScope{Account: testOrgID}, true, testOrg + "/sources/5/locations/global/findings/f1"},
+		{testProject, core.RecordScope{Project: testProjectID}, false, testProject + "/sources/5/locations/global/findings/f2"},
 	}
-	types := sourcetest.BuiltinEvidenceTypes(t)
-	// gcp.scc is org-scoped, not project-scoped, so the organization is the
-	// account boundary every record is stamped with.
-	orgScope := &core.RecordScope{Account: "123"}
+	for _, tc := range cases {
+		t.Run(tc.parent, func(t *testing.T) {
+			collect := func(evidenceType string, optional ...string) core.EvidenceRecord {
+				t.Helper()
+				records := sourcetest.RunConformance(t, &sourcetest.Options{
+					Plugin: New(Options{
+						API:    &realSCC{client: sourcetest.ReplayClient(t, "testdata/cassettes/scc"), location: locationGlobal},
+						Parent: tc.parent,
+						Now:    func() time.Time { return time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC) },
+					}),
+					Request:        core.SlotRequest{AcceptedTypes: []string{evidenceType}},
+					EvidenceTypes:  sourcetest.BuiltinEvidenceTypes(t),
+					OptionalFields: optional,
+					WantScope:      &tc.scope,
+				})
+				if len(records) != 1 {
+					t.Fatalf("%s: %d records; want 1", evidenceType, len(records))
+				}
+				return records[0]
+			}
 
-	threat := sourcetest.RunConformance(t, &sourcetest.Options{
-		Plugin: newPlugin(), Request: core.SlotRequest{AcceptedTypes: []string{EvidenceTypeThreatService}},
-		EvidenceTypes: types, OptionalFields: []string{"threat_detection_service.region"},
-		WantScope: orgScope,
-	})
-	sec := sourcetest.RunConformance(t, &sourcetest.Options{
-		Plugin: newPlugin(), Request: core.SlotRequest{AcceptedTypes: []string{EvidenceTypeSecurityService}},
-		EvidenceTypes: types,
-		WantScope:     orgScope,
-	})
-	vuln := sourcetest.RunConformance(t, &sourcetest.Options{
-		Plugin: newPlugin(), Request: core.SlotRequest{AcceptedTypes: []string{EvidenceTypeVulnFinding}},
-		EvidenceTypes: types, OptionalFields: []string{"vulnerability_finding.title", "vulnerability_finding.cve_id", "vulnerability_finding.score"},
-		WantScope: orgScope,
-	})
-	if len(threat) != 1 || len(sec) != 1 || len(vuln) != 1 {
-		t.Fatalf("records: threat=%d sec=%d vuln=%d, want 1/1/1", len(threat), len(sec), len(vuln))
-	}
-	var v vulnFindingPayload
-	if err := json.Unmarshal(vuln[0].Payload, &v); err != nil {
-		t.Fatal(err)
-	}
-	if v.Status != stateActive || v.CVEID == "" || !v.RemediationAvailable {
-		t.Errorf("finding = %+v; want an active CVE finding with remediation", v)
+			threat := collect(EvidenceTypeThreatService, "threat_detection_service.region")
+			if got := decodeThreat(t, &threat); got.IsEnabled != tc.threat {
+				t.Errorf("threat = %+v; want is_enabled=%v", got, tc.threat)
+			}
+			security := collect(EvidenceTypeSecurityService)
+			if got := decodeSecurity(t, &security); !got.IsEnabled {
+				t.Errorf("security = %+v; want is_enabled=true", got)
+			}
+			vuln := collect(EvidenceTypeVulnFinding, "vulnerability_finding.title", "vulnerability_finding.cve_id", "vulnerability_finding.score")
+			if got := decodeVuln(t, &vuln); got.ID != tc.findingID || got.Status != stateActive || got.CVEID == "" || !got.RemediationAvailable {
+				t.Errorf("finding = %+v; want active CVE finding %s with remediation", got, tc.findingID)
+			}
+		})
 	}
 }

@@ -470,6 +470,7 @@ func TestLiveE2E_IdentifiersAreSecrets(t *testing.T) {
 	allowed := map[string]bool{
 		"LIVE_E2E": true, "LIVE_E2E_AWS_REGION": true, "LIVE_E2E_AWS_INSPECTOR": true, "RELEASE_GATE": true,
 		"LIVE_E2E_AZURE": true, "LIVE_E2E_SAAS": true, "LIVE_E2E_ENTRA": true, "LIVE_E2E_NIGHTLY": true,
+		"LIVE_E2E_GCP_SCC": true,
 	}
 	for _, name := range []string{liveWorkflow, "live-e2e-nightly.yml", filepath.Base(promoteWorkflow)} {
 		data, err := os.ReadFile(filepath.Join("..", ".github", "workflows", name)) //nolint:gosec // #nosec G304 -- repository workflow files

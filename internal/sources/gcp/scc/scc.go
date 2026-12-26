@@ -5,7 +5,7 @@
 //
 //   - threat_detection_service ← Event Threat Detection (ETD) enablement.
 //     The GCP analog of an AWS GuardDuty detector. is_enabled is true iff
-//     ETD's ServiceEnablementState is ENABLED. Satisfies the
+//     ETD's effectiveEnablementState is ENABLED. Satisfies the
 //     threat-detection-enabled policies (SOC2 CC6.8/CC7.2, ISO A.8.7/8.16).
 //
 //   - security_service (service_type "siem") ← Security Health Analytics
@@ -25,26 +25,26 @@
 //     or MISCONFIGURATION. The GCP analog of AWS Inspector findings.
 //     Satisfies the no-critical/high-findings policies (SOC2 CC6.8/CC7.4,
 //     ISO A.8.7/8.8).
+//     They are read only while SHA is ENABLED: with the scanner off, "no
+//     critical findings" would pass because nothing looked, so it is an
+//     error instead.
 //
-// Org scope (divergence from other gcp.* plugins). SCC is an
-// organization-level product: tier and per-service enablement are set at
-// the org and findings surface across the whole org. So this plugin takes
-// an organization_id config key (not the project_id the other gcp.*
-// plugins use) and reads at organizations/{org}/... The cost is an
-// org-level IAM grant (roles/securitycenter.findingsViewer +
-// roles/securitycenter.settingsViewer, or roles/securitycenter.adminViewer)
-// that a project-scoped CI service account may lack — documented in
-// docs/reference/sources.md#gcp as the likely setup gotcha.
+// Parent. Every call is addressed to an organization (organization_id) or to
+// one project (project_id), exactly one of them. Reading an organization
+// needs organization-level IAM roles that a project-scoped CI service account
+// usually lacks (docs/reference/sources.md#gcp).
 //
-// Two SDK surfaces, both subpackages of the already-vendored
-// google.golang.org/api (no go.mod change):
-//   - securitycenter/v1 lists findings (Organizations.Sources.Findings.List).
-//   - securitycenter/v1beta2 reads service enablement
-//     (GetEventThreatDetectionSettings / GetSecurityHealthAnalyticsSettings).
-//     This v1beta2 settings surface is the only REST path that exposes
-//     ServiceEnablementState — the newer Security Center *Management* API
-//     ships no REST Go client (gRPC only), and securitycenter/v1's
-//     settings services expose custom modules, not service on/off state.
+// Two REST APIs, called through the Google auth transport because
+// google.golang.org/api generates no client for either version:
+//   - securitycenter v2 lists findings. Organizations that first activated
+//     SCC after 2024-12-09 can use only v2.
+//   - securitycentermanagement v1 reads effectiveEnablementState, the state
+//     after inheritance and billing eligibility.
+//
+// Location. With data residency on, findings live in one location (eu, us,
+// me-central2), are served only by that location's host and are not listed
+// under "global". The optional location key selects it; one instance reads one
+// location. Service states have no residency control and stay on "global".
 //
 // Auth: Application Default Credentials with CloudPlatformScope (SCC
 // exposes no read-only OAuth scope; least privilege is enforced at the
@@ -55,14 +55,17 @@ package scc
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
 	"sort"
+	"strings"
 	"time"
 
-	securitycenter "google.golang.org/api/securitycenter/v1"
-	sccsettings "google.golang.org/api/securitycenter/v1beta2"
-
+	"google.golang.org/api/googleapi"
 	"google.golang.org/api/option"
+	htransport "google.golang.org/api/transport/http"
 
 	"github.com/sigcomply/sigcomply-cli/internal/core"
 )
@@ -77,10 +80,14 @@ const (
 	EvidenceTypeVulnFinding     = "vulnerability_finding"
 )
 
-// enablementStateEnabled is the v1beta2 ServiceEnablementState value that
-// means a service is on (the enum also has INHERITED / DISABLED /
-// ENABLEMENT_STATE_UNSPECIFIED, all of which map to is_enabled=false).
+// enablementStateEnabled is the only effectiveEnablementState that means a
+// service is on. DISABLED, INGEST_ONLY (findings accepted, service not on)
+// and any other state read is_enabled=false.
 const enablementStateEnabled = "ENABLED"
+
+// locationGlobal is where findings live unless data residency is on, and
+// where the service states always are.
+const locationGlobal = "global"
 
 // serviceTypeSIEM is the security_service category SCC maps to — the
 // centralized security findings aggregation slot (the AWS Security Hub
@@ -96,7 +103,7 @@ const providerGCP = "gcp"
 
 // Finding is the plugin-local projection of an SCC finding (decoupled from
 // the SDK type so the API seam stays fakeable). The real adapter fills it
-// from securitycenter/v1's Finding plus its ListFindingsResult.Resource.
+// from the v2 Finding plus its ListFindingsResult.Resource.
 type Finding struct {
 	Name           string // full resource name; the record ID
 	ResourceName   string // affected resource path
@@ -112,58 +119,55 @@ type Finding struct {
 }
 
 // API is the subset of SCC this plugin uses. Defining it as an interface
-// lets tests inject a fake without hitting GCP; the real adapter wraps the
-// securitycenter/v1 and /v1beta2 services.
+// lets tests inject a fake without hitting GCP. parent is
+// "organizations/<id>" or "projects/<id>".
 type API interface {
-	// EventThreatDetectionState returns the org's ETD ServiceEnablementState.
-	EventThreatDetectionState(ctx context.Context, org string) (string, error)
-	// SecurityHealthAnalyticsState returns the org's SHA ServiceEnablementState.
-	SecurityHealthAnalyticsState(ctx context.Context, org string) (string, error)
+	// EventThreatDetectionState returns ETD's effective enablement state.
+	EventThreatDetectionState(ctx context.Context, parent string) (string, error)
+	// SecurityHealthAnalyticsState returns SHA's effective enablement state.
+	SecurityHealthAnalyticsState(ctx context.Context, parent string) (string, error)
 	// ListActiveFindings returns active VULNERABILITY/MISCONFIGURATION findings.
-	ListActiveFindings(ctx context.Context, org string) ([]Finding, error)
+	ListActiveFindings(ctx context.Context, parent string) ([]Finding, error)
 }
 
 // Plugin is the in-process gcp.scc source.
 type Plugin struct {
-	api   API
-	orgID string
-	now   func() time.Time
+	api    API
+	parent string
+	now    func() time.Time
 }
 
 // Options is the constructor input.
 type Options struct {
-	API   API
-	OrgID string
+	API API
+	// Parent is "organizations/<id>" or "projects/<id>".
+	Parent string
 	// Now is injected so tests can produce deterministic CollectedAt
 	// values. Production callers leave it nil → time.Now().UTC().
 	Now func() time.Time
 }
 
 // New constructs a Plugin around an explicit API implementation. Callers
-// using the real GCP SDK should use NewFromGCP.
+// against real GCP should use NewFromGCP.
 func New(opts Options) *Plugin {
 	now := opts.Now
 	if now == nil {
 		now = func() time.Time { return time.Now().UTC() }
 	}
-	return &Plugin{api: opts.API, orgID: opts.OrgID, now: now}
+	return &Plugin{api: opts.API, parent: opts.Parent, now: now}
 }
 
 // NewFromGCP constructs a Plugin backed by the real SCC APIs using
 // Application Default Credentials. SCC has no read-only scope, so the
-// CloudPlatformScope is used and access is constrained by IAM.
-func NewFromGCP(ctx context.Context, orgID string) (*Plugin, error) {
-	findings, err := securitycenter.NewService(ctx, option.WithScopes(securitycenter.CloudPlatformScope))
+// cloud-platform scope is used and access is constrained by IAM.
+func NewFromGCP(ctx context.Context, parent, location string) (*Plugin, error) {
+	client, _, err := htransport.NewClient(ctx, option.WithScopes("https://www.googleapis.com/auth/cloud-platform"))
 	if err != nil {
-		return nil, fmt.Errorf("gcp.scc: new security center service: %w", err)
-	}
-	settings, err := sccsettings.NewService(ctx, option.WithScopes(sccsettings.CloudPlatformScope))
-	if err != nil {
-		return nil, fmt.Errorf("gcp.scc: new security center settings service: %w", err)
+		return nil, fmt.Errorf("gcp.scc: new client: %w", err)
 	}
 	return New(Options{
-		API:   &realSCC{findings: findings, settings: settings},
-		OrgID: orgID,
+		API:    &realSCC{client: client, location: location},
+		Parent: parent,
 	}), nil
 }
 
@@ -178,16 +182,18 @@ func (*Plugin) Emits() []string {
 // Init is a no-op for this plugin — configuration is fixed at New.
 func (*Plugin) Init(context.Context, map[string]any) error { return nil }
 
-// scope stamps every record with the organization it came from. gcp.scc is the
-// one org-scoped GCP plugin — Security Command Center is enabled and queried at
-// the organization, not the project — so the org is the account boundary here.
+// scope stamps every record with the organization or project it came from.
 // Every API call is addressed to it, so record and scope come from the same
 // request by construction. Nil only when unset, which the factory rejects.
 func (p *Plugin) scope() *core.RecordScope {
-	if p.orgID == "" {
+	kind, id, ok := strings.Cut(p.parent, "/")
+	if !ok {
 		return nil
 	}
-	return &core.RecordScope{Account: p.orgID}
+	if kind == "projects" {
+		return &core.RecordScope{Project: id}
+	}
+	return &core.RecordScope{Account: id}
 }
 
 // threatServicePayload is the cross-vendor threat_detection_service shape.
@@ -197,7 +203,7 @@ type threatServicePayload struct {
 	Provider  string `json:"provider"`
 	IsEnabled bool   `json:"is_enabled"`
 	// Extra (additionalProperties): the raw state, so the is_enabled
-	// derivation is auditable (e.g. INHERITED is recorded, not hidden).
+	// derivation is auditable (e.g. INGEST_ONLY is recorded, not hidden).
 	ServiceEnablementState string `json:"service_enablement_state"`
 }
 
@@ -270,12 +276,12 @@ func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.Evid
 
 // collectThreatService emits the single Event Threat Detection record.
 func (p *Plugin) collectThreatService(ctx context.Context) ([]core.EvidenceRecord, error) {
-	state, err := p.api.EventThreatDetectionState(ctx, p.orgID)
+	state, err := p.api.EventThreatDetectionState(ctx, p.parent)
 	if err != nil {
-		return nil, fmt.Errorf("gcp.scc: event threat detection settings: %w", err)
+		return nil, fmt.Errorf("gcp.scc: event threat detection state: %w", err)
 	}
 	payload := threatServicePayload{
-		ID:                     fmt.Sprintf("organizations/%s/eventThreatDetectionSettings", p.orgID),
+		ID:                     p.parent + "/eventThreatDetectionSettings",
 		Name:                   "Event Threat Detection",
 		Provider:               providerGCP,
 		IsEnabled:              state == enablementStateEnabled,
@@ -287,12 +293,12 @@ func (p *Plugin) collectThreatService(ctx context.Context) ([]core.EvidenceRecor
 // collectSecurityService emits the single Security Command Center record
 // (mapped to service_type "siem"; see the package doc).
 func (p *Plugin) collectSecurityService(ctx context.Context) ([]core.EvidenceRecord, error) {
-	state, err := p.api.SecurityHealthAnalyticsState(ctx, p.orgID)
+	state, err := p.api.SecurityHealthAnalyticsState(ctx, p.parent)
 	if err != nil {
-		return nil, fmt.Errorf("gcp.scc: security health analytics settings: %w", err)
+		return nil, fmt.Errorf("gcp.scc: security health analytics state: %w", err)
 	}
 	payload := securityServicePayload{
-		ID:                     fmt.Sprintf("organizations/%s/securityHealthAnalyticsSettings", p.orgID),
+		ID:                     p.parent + "/securityHealthAnalyticsSettings",
 		Name:                   "Google Security Command Center",
 		Provider:               providerGCP,
 		ServiceType:            serviceTypeSIEM,
@@ -303,9 +309,19 @@ func (p *Plugin) collectSecurityService(ctx context.Context) ([]core.EvidenceRec
 }
 
 // collectFindings emits one vulnerability_finding record per active
-// VULNERABILITY/MISCONFIGURATION finding, sorted by ID.
+// VULNERABILITY/MISCONFIGURATION finding, sorted by ID. It refuses to answer
+// while Security Health Analytics is off, even if findings exist: they may be
+// left over from when it was on.
 func (p *Plugin) collectFindings(ctx context.Context) ([]core.EvidenceRecord, error) {
-	findings, err := p.api.ListActiveFindings(ctx, p.orgID)
+	state, err := p.api.SecurityHealthAnalyticsState(ctx, p.parent)
+	if err != nil {
+		return nil, fmt.Errorf("gcp.scc: security health analytics state: %w", err)
+	}
+	if state != enablementStateEnabled {
+		return nil, fmt.Errorf("gcp.scc: Security Health Analytics is %s on %s, so nothing is scanning and a lack of findings proves nothing: "+
+			"turn it on in Security Command Center, or don't bind gcp.scc to the vulnerability policies", state, p.parent)
+	}
+	findings, err := p.api.ListActiveFindings(ctx, p.parent)
 	if err != nil {
 		return nil, fmt.Errorf("gcp.scc: list findings: %w", err)
 	}
@@ -389,74 +405,136 @@ func mapStatus(state, mute string) string {
 	return "RESOLVED"
 }
 
-// realSCC is the production implementation of API. It wraps the
-// securitycenter/v1 (findings) and /v1beta2 (settings) services.
+// realSCC is the production implementation of API: plain REST over an
+// authenticated client.
 type realSCC struct {
-	findings *securitycenter.Service
-	settings *sccsettings.Service
+	client   *http.Client
+	location string // where the findings live
 }
 
-func (r *realSCC) EventThreatDetectionState(ctx context.Context, org string) (string, error) {
-	name := fmt.Sprintf("organizations/%s/eventThreatDetectionSettings", org)
-	s, err := r.settings.Organizations.GetEventThreatDetectionSettings(name).Context(ctx).Do()
+// finding, resource and findingsPage are the fields read from the v2
+// ListFindingsResponse.
+type finding struct {
+	Name          string `json:"name"`
+	ResourceName  string `json:"resourceName"`
+	Category      string `json:"category"`
+	Severity      string `json:"severity"`
+	State         string `json:"state"`
+	Mute          string `json:"mute"`
+	FindingClass  string `json:"findingClass"`
+	NextSteps     string `json:"nextSteps"`
+	Vulnerability struct {
+		CVE struct {
+			ID     string `json:"id"`
+			CVSSv3 struct {
+				BaseScore float64 `json:"baseScore"`
+			} `json:"cvssv3"`
+		} `json:"cve"`
+	} `json:"vulnerability"`
+}
+
+type resource struct {
+	Type string `json:"type"`
+}
+
+type findingsPage struct {
+	Results []struct {
+		Finding  *finding `json:"finding"`
+		Resource resource `json:"resource"`
+	} `json:"listFindingsResults"`
+	NextPageToken string `json:"nextPageToken"`
+}
+
+func (r *realSCC) EventThreatDetectionState(ctx context.Context, parent string) (string, error) {
+	return r.serviceState(ctx, parent, "event-threat-detection")
+}
+
+func (r *realSCC) SecurityHealthAnalyticsState(ctx context.Context, parent string) (string, error) {
+	return r.serviceState(ctx, parent, "security-health-analytics")
+}
+
+func (r *realSCC) serviceState(ctx context.Context, parent, service string) (string, error) {
+	var out struct {
+		EffectiveEnablementState string `json:"effectiveEnablementState"`
+	}
+	err := r.get(ctx, "https://securitycentermanagement.googleapis.com/v1/"+parent+
+		"/locations/"+locationGlobal+"/securityCenterServices/"+service, &out)
+	var gErr *googleapi.Error
+	if errors.As(err, &gErr) && gErr.Code == http.StatusForbidden {
+		return "", fmt.Errorf("enable the API securitycentermanagement.googleapis.com and grant roles/securitycenter.settingsViewer on %s: %w", parent, err)
+	}
 	if err != nil {
 		return "", err
 	}
-	return s.ServiceEnablementState, nil
-}
-
-func (r *realSCC) SecurityHealthAnalyticsState(ctx context.Context, org string) (string, error) {
-	name := fmt.Sprintf("organizations/%s/securityHealthAnalyticsSettings", org)
-	s, err := r.settings.Organizations.GetSecurityHealthAnalyticsSettings(name).Context(ctx).Do()
-	if err != nil {
-		return "", err
+	// No state is no answer; reading it as "off" would report a guess.
+	if s := out.EffectiveEnablementState; s != "" && s != "ENABLEMENT_STATE_UNSPECIFIED" {
+		return s, nil
 	}
-	return s.ServiceEnablementState, nil
+	return "", fmt.Errorf("%s of %s: response has no effectiveEnablementState", service, parent)
 }
 
-func (r *realSCC) ListActiveFindings(ctx context.Context, org string) ([]Finding, error) {
-	parent := fmt.Sprintf("organizations/%s/sources/-", org)
-	const filter = `state="ACTIVE" AND (finding_class="VULNERABILITY" OR finding_class="MISCONFIGURATION")`
+func (r *realSCC) ListActiveFindings(ctx context.Context, parent string) ([]Finding, error) {
+	host := "securitycenter.googleapis.com"
+	if r.location != locationGlobal {
+		host = "securitycenter." + r.location + ".rep.googleapis.com"
+	}
+	query := url.Values{
+		"filter":   {`state="ACTIVE" AND (finding_class="VULNERABILITY" OR finding_class="MISCONFIGURATION")`},
+		"pageSize": {"1000"},
+	}
 	var out []Finding
-	call := r.findings.Organizations.Sources.Findings.List(parent).Filter(filter).PageSize(1000)
-	err := call.Pages(ctx, func(resp *securitycenter.ListFindingsResponse) error {
-		for _, res := range resp.ListFindingsResults {
-			if res == nil || res.Finding == nil {
-				continue
-			}
-			out = append(out, toFinding(res.Finding, res.Resource))
+	for {
+		var page findingsPage
+		if err := r.get(ctx, "https://"+host+"/v2/"+parent+"/sources/-/locations/"+r.location+"/findings?"+query.Encode(), &page); err != nil {
+			return nil, err
 		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
+		for i := range page.Results {
+			if res := &page.Results[i]; res.Finding != nil {
+				out = append(out, toFinding(res.Finding, res.Resource))
+			}
+		}
+		if page.NextPageToken == "" {
+			return out, nil
+		}
+		query.Set("pageToken", page.NextPageToken)
 	}
-	return out, nil
 }
 
-// toFinding projects an SCC v1 finding (plus its result-wrapper resource)
-// into the plugin-local Finding.
-func toFinding(f *securitycenter.Finding, res *securitycenter.Resource) Finding {
-	out := Finding{
+// get decodes a JSON response into out. A non-2xx status is a
+// *googleapi.Error, as from the generated clients, so sources.Terminal
+// classifies it the same way.
+func (r *realSCC) get(ctx context.Context, rawURL string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, http.NoBody)
+	if err != nil {
+		return err
+	}
+	resp, err := r.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }() //nolint:errcheck // nothing to do about a failed close
+	if err := googleapi.CheckResponse(resp); err != nil {
+		return err
+	}
+	return json.NewDecoder(resp.Body).Decode(out)
+}
+
+// toFinding projects a v2 finding (plus its result-wrapper resource) into the
+// plugin-local Finding.
+func toFinding(f *finding, res resource) Finding {
+	return Finding{
 		Name:           f.Name,
 		ResourceName:   f.ResourceName,
+		ResourceType:   res.Type,
 		Category:       f.Category,
 		Severity:       f.Severity,
 		State:          f.State,
 		Mute:           f.Mute,
 		FindingClass:   f.FindingClass,
+		CVEID:          f.Vulnerability.CVE.ID,
+		CVSSScore:      f.Vulnerability.CVE.CVSSv3.BaseScore,
 		HasRemediation: f.NextSteps != "",
 	}
-	if res != nil {
-		out.ResourceType = res.Type
-	}
-	if f.Vulnerability != nil && f.Vulnerability.Cve != nil {
-		out.CVEID = f.Vulnerability.Cve.Id
-		if f.Vulnerability.Cve.Cvssv3 != nil {
-			out.CVSSScore = f.Vulnerability.Cve.Cvssv3.BaseScore
-		}
-	}
-	return out
 }
 
 var _ core.SourcePlugin = (*Plugin)(nil)

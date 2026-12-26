@@ -24,6 +24,8 @@ contracts/<provider>/<service>@<api-version>.json
 - `<provider>`: `aws`, `azure`, `gcp`, `github`, `okta`. GitLab has no snapshot; its published
   spec is too thin, so GitLab drift is caught by live tests.
 - `<service>`: the API surface a plugin calls. Snapshot only what plugins use.
+  `securitycentermanagement` (read by `gcp.scc`) has no snapshot: Google serves no public discovery
+  document for it.
 - `<api-version>`: the vendor's version string, or an ISO date (`YYYY-MM-DD`) when the vendor has
   no stable version (GitHub, Okta).
 

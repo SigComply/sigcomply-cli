@@ -195,6 +195,8 @@ jobs:
           SIGCOMPLY_NO_SUDO: '1'
         run: mkdir -p "$SIGCOMPLY_INSTALL_DIR" && ./scripts/install.sh
 
+      # The fixture project only. CI must never read a Google Workspace
+      # tenant or an organization: add no such ID or credential here.
       - name: Authenticate to GCP
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -208,9 +210,7 @@ jobs:
           SIGCOMPLY_E2E_BINARY: ${{ runner.temp }}/sigcomply-bin/sigcomply
           LIVE_E2E_GCP_PROJECT_ID: ${{ secrets.LIVE_E2E_GCP_PROJECT_ID }}
           LIVE_E2E_GCP_VAULT_BUCKET: ${{ secrets.LIVE_E2E_GCP_VAULT_BUCKET }}
-          LIVE_E2E_GCP_ORGANIZATION_ID: ${{ secrets.LIVE_E2E_GCP_ORGANIZATION_ID }}
-          LIVE_E2E_GCP_WORKSPACE_SERVICE_ACCOUNT: ${{ secrets.LIVE_E2E_GCP_WORKSPACE_SERVICE_ACCOUNT }}
-          LIVE_E2E_GCP_WORKSPACE_ADMIN: ${{ secrets.LIVE_E2E_GCP_WORKSPACE_ADMIN }}
+          LIVE_E2E_GCP_SCC: ${{ vars.LIVE_E2E_GCP_SCC }}
         run: ./scripts/run-live-tests.sh '^TestLiveE2E_GCP$' ./cmd/sigcomply
 
   azure:
