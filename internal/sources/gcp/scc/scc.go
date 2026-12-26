@@ -68,6 +68,7 @@ import (
 	htransport "google.golang.org/api/transport/http"
 
 	"github.com/sigcomply/sigcomply-cli/internal/core"
+	"github.com/sigcomply/sigcomply-cli/internal/sources"
 )
 
 // SourceID is the registered ID for the gcp.scc plugin instance.
@@ -318,8 +319,8 @@ func (p *Plugin) collectFindings(ctx context.Context) ([]core.EvidenceRecord, er
 		return nil, fmt.Errorf("gcp.scc: security health analytics state: %w", err)
 	}
 	if state != enablementStateEnabled {
-		return nil, fmt.Errorf("gcp.scc: Security Health Analytics is %s on %s, so nothing is scanning and a lack of findings proves nothing: "+
-			"turn it on in Security Command Center, or don't bind gcp.scc to the vulnerability policies", state, p.parent)
+		return nil, sources.Permanent(fmt.Errorf("gcp.scc: Security Health Analytics is %s on %s, so nothing is scanning and a lack of findings proves nothing: "+
+			"turn it on in Security Command Center, or don't bind gcp.scc to the vulnerability policies", state, p.parent))
 	}
 	findings, err := p.api.ListActiveFindings(ctx, p.parent)
 	if err != nil {

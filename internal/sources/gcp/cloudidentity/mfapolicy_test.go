@@ -69,6 +69,7 @@ const (
 func TestMFA_Conformance(t *testing.T) {
 	recs := sourcetest.RunConformance(t, &sourcetest.Options{
 		Plugin: newPlugin(
+			systemOther("root"),
 			twoSV("policies/root", "ADMIN", 100, orgUnit("root"), enforcedPast),
 			twoSV("policies/eng", "ADMIN", 300, group("eng"), enforcedPast),
 		),
@@ -223,6 +224,7 @@ func TestMFA_NullOrBlankEnforcedFromIsNotEnforced(t *testing.T) {
 func TestCollect_ListsOncePerRunForBothTypes(t *testing.T) {
 	for _, order := range [][]string{{EvidenceTypeID, EvidenceTypeMFAPolicy}, {EvidenceTypeMFAPolicy, EvidenceTypeID}} {
 		api := &fakeAPI{policies: []*ciapi.Policy{
+			systemOther("root"),
 			pol("policies/pw", "ADMIN", 100, orgUnit("root"), `{"minimumLength":12}`),
 			twoSV("policies/2sv", "ADMIN", 100, orgUnit("root"), enforcedPast),
 		}}
@@ -260,7 +262,7 @@ func (f *flakyAPI) ListPolicies(context.Context) ([]*ciapi.Policy, error) {
 // A failed listing is not kept: the collector retries Collect with
 // backoff, and the retry must reach the API rather than replay the error.
 func TestCollect_AFailedListingIsRetried(t *testing.T) {
-	api := &flakyAPI{policies: []*ciapi.Policy{twoSV("policies/2sv", "ADMIN", 1, orgUnit("root"), enforcedPast)}}
+	api := &flakyAPI{policies: []*ciapi.Policy{systemOther("root"), twoSV("policies/2sv", "ADMIN", 1, orgUnit("root"), enforcedPast)}}
 	p := New(Options{API: api, Now: func() time.Time { return fixedNow }})
 	req := core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}}
 	if _, err := p.Collect(context.Background(), req); err == nil || !strings.Contains(err.Error(), "quota") {
@@ -280,7 +282,7 @@ func TestCollect_AFailedListingIsRetried(t *testing.T) {
 
 // Collectors for different slots may run concurrently.
 func TestCollect_ConcurrentSlotsShareOneListing(t *testing.T) {
-	api := &fakeAPI{policies: []*ciapi.Policy{twoSV("policies/2sv", "ADMIN", 1, orgUnit("root"), enforcedPast)}}
+	api := &fakeAPI{policies: []*ciapi.Policy{systemOther("root"), twoSV("policies/2sv", "ADMIN", 1, orgUnit("root"), enforcedPast)}}
 	p := New(Options{API: api, Now: func() time.Time { return fixedNow }})
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {

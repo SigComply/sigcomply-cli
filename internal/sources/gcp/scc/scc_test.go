@@ -336,6 +336,9 @@ func TestCollect_FindingsNeedScanner(t *testing.T) {
 				if fake.findCall != 0 {
 					t.Errorf("SHA %s: findings listed before the guard", state)
 				}
+				if !sources.Terminal(err) {
+					t.Errorf("SHA %s: the error is retried, but the setting does not change during a run", state)
+				}
 			}
 		}
 		records, err := New(Options{API: &fakeAPI{shaState: stateEnabled}, Parent: parent}).Collect(context.Background(), req)

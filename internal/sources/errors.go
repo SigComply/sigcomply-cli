@@ -88,6 +88,17 @@ func (e *APIError) Unwrap() error { return e.Err }
 // Retryable implements RetryableError from the HTTP status.
 func (e *APIError) Retryable() bool { return retryableStatus(e.StatusCode) }
 
+// Permanent marks err as terminal: the answer comes from a setting that
+// does not change during a run, so asking again cannot help.
+func Permanent(err error) error { return &permanentError{err} }
+
+type permanentError struct{ error }
+
+func (e *permanentError) Unwrap() error { return e.error }
+
+// Retryable implements RetryableError.
+func (e *permanentError) Retryable() bool { return false }
+
 // Terminal reports whether err is a permanent failure — one that
 // will fail identically on every subsequent attempt, so spending the
 // retry budget on it only delays the report.

@@ -2,6 +2,7 @@ package cloudidentity
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	ciapi "google.golang.org/api/cloudidentity/v1"
 
 	"github.com/sigcomply/sigcomply-cli/internal/core"
+	"github.com/sigcomply/sigcomply-cli/internal/sources"
 )
 
 // mfapolicy.go turns `settings/security.two_step_verification_enforcement`
@@ -24,9 +26,10 @@ import (
 // Workspace that never enforced 2SV. The record can fail the policy, never
 // pass it.
 //
-// Limit: when the root unit is unknown (rootUnit) and some policy covers a
-// whole org unit, the default record is left out, because that unit may be the
-// root.
+// When the root unit is unknown (rootUnit) and some policy covers a whole org
+// unit, that unit may be the root. If every policy enforces 2SV, the verdict
+// depends on it, so collection fails with an error; otherwise the default
+// record is left out, because the policy fails without it.
 //
 // The enrollment grace period, the allowed factors and the other 2SV settings
 // are separate setting types that no clause asks about; they are not read.
@@ -110,6 +113,12 @@ func (p *Plugin) collectMFAPolicies(policies []*ciapi.Policy) ([]core.EvidenceRe
 		return nil, err
 	}
 
+	root := rootUnit(policies)
+	if root == "" && dependsOnRoot(ranked) {
+		return nil, sources.Permanent(errors.New("gcp.cloud_identity: the policies do not show which unit is the top-level organizational unit, " +
+			"so whether 2-Step Verification is enforced for everyone is unknown: check it in the Google Admin console"))
+	}
+
 	records := make([]core.EvidenceRecord, 0, len(ranked)+1)
 	for i := range ranked {
 		rec, err := mfaRecord(&mfaPolicyPayload{
@@ -126,7 +135,7 @@ func (p *Plugin) collectMFAPolicies(policies []*ciapi.Policy) ([]core.EvidenceRe
 	}
 	// Without a customer (an empty listing) nothing shows whom the API
 	// answered for, so there is nothing to say.
-	if customer := listingCustomer(policies); customer != "" && defaultApplies(ranked, rootUnit(policies)) {
+	if customer := listingCustomer(policies); customer != "" && defaultApplies(ranked, root) {
 		rec, err := mfaRecord(&mfaPolicyPayload{
 			ID:                customer + defaultRecordSuffix,
 			Provider:          providerGoogle,
@@ -141,6 +150,21 @@ func (p *Plugin) collectMFAPolicies(policies []*ciapi.Policy) ([]core.EvidenceRe
 	}
 	sort.SliceStable(records, func(i, j int) bool { return records[i].ID < records[j].ID })
 	return records, nil
+}
+
+// dependsOnRoot reports whether the verdict hangs on which unit is the
+// root: every policy enforces, and one covers a whole unit that may or may not
+// be the root. If one does not enforce, or all are conditional, someone is
+// unenforced whatever the root is.
+func dependsOnRoot(ranked []rankedPolicy[bool]) bool {
+	covers := false
+	for i := range ranked {
+		if !ranked[i].setting {
+			return false
+		}
+		covers = covers || ranked[i].unconditional
+	}
+	return covers
 }
 
 // defaultApplies reports whether Google's default governs someone: no policy

@@ -207,8 +207,8 @@ locally. All `gcp.*` sources share one identity per run.
   until that date. An organizational unit or group with its own policy that does not enforce 2SV
   reads as not required, even when its parent enforces it. Unless a policy sets 2SV for everyone at
   the top-level organizational unit, one more record reports Google's default, not required, for
-  everyone else. If the listing does not show which unit is the top level, that record is left out
-  when a policy covers a whole unit. The new-user enrollment grace period is not read.
+  everyone else. If the listing does not show which unit is the top level, and every policy enforces
+  2SV, the source fails instead of guessing. The new-user enrollment grace period is not read.
 - `gcp.scc` needs the APIs `securitycenter.googleapis.com` and
   `securitycentermanagement.googleapis.com` enabled. With `organization_id` it needs
   organization-level roles, which a project-scoped CI service account usually lacks.

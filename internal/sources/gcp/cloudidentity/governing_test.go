@@ -3,6 +3,7 @@ package cloudidentity
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	ciapi "google.golang.org/api/cloudidentity/v1"
@@ -12,6 +13,7 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/evaluator"
 	"github.com/sigcomply/sigcomply-cli/internal/frameworks/soc2"
 	"github.com/sigcomply/sigcomply-cli/internal/planner"
+	"github.com/sigcomply/sigcomply-cli/internal/sources"
 )
 
 // governing_test.go covers which policies become records: whole listings in,
@@ -299,11 +301,13 @@ func TestMFA_WhichRecordsAndVerdict(t *testing.T) {
 			want:     []string{dflt, admin}, verdict: core.StatusFail,
 		},
 		{
-			// The documented limit: "a" may be the root, and without knowing
-			// it a synthesized failure could be false.
-			name:     "unknown_root_and_one_unit",
-			policies: []*ciapi.Policy{twoSV(admin, "ADMIN", 201, orgUnit("a"), enforcedPast)},
-			want:     []string{admin}, verdict: core.StatusPass,
+			// "a" may be the root, but someone is unenforced either way.
+			name: "unknown_root_and_a_unit_that_does_not_enforce",
+			policies: []*ciapi.Policy{
+				twoSV(admin, "ADMIN", 201, orgUnit("a"), enforcedPast),
+				twoSV("policies/b", "ADMIN", 202, orgUnit("b"), epoch),
+			},
+			want: []string{admin, "policies/b"}, verdict: core.StatusFail,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -311,6 +315,22 @@ func TestMFA_WhichRecordsAndVerdict(t *testing.T) {
 			assertIDs(t, recs, tc.want...)
 			assertPolicy(t, polOrg2FA, recs, tc.verdict)
 		})
+	}
+}
+
+// Every policy enforces 2SV, but nothing shows whether "a" is the top-level
+// unit, so neither a pass nor a failure would be true.
+func TestMFA_UnknownRootWithOnlyEnforcingUnitsIsAnError(t *testing.T) {
+	p := newPlugin(twoSV("policies/a", "ADMIN", 201, orgUnit("a"), enforcedPast))
+	recs, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}})
+	if err == nil {
+		t.Fatalf("got %d records, want an error", len(recs))
+	}
+	if !strings.Contains(err.Error(), "top-level organizational unit") {
+		t.Errorf("err = %q, want it to name the top-level organizational unit", err)
+	}
+	if !sources.Terminal(err) {
+		t.Error("the error is retried, but the same listing gives the same answer")
 	}
 }
 

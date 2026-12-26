@@ -113,6 +113,17 @@ func TestTerminal_OptInInterfaceWins(t *testing.T) {
 	}
 }
 
+func TestPermanent(t *testing.T) {
+	cause := errors.New("the scanner is off")
+	err := fmt.Errorf("collect: %w", Permanent(cause))
+	if !Terminal(err) {
+		t.Error("Terminal = false, want true")
+	}
+	if !errors.Is(err, cause) || err.Error() != "collect: the scanner is off" {
+		t.Errorf("err = %q, want the cause unchanged", err)
+	}
+}
+
 func TestTerminal_AWSSmithy(t *testing.T) {
 	cases := []struct {
 		code         string
