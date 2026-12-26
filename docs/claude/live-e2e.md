@@ -29,7 +29,7 @@ provider:
 |---|---|---|---|
 | `aws` | `TestLiveE2E_AWS` | OIDC, `aws-actions/configure-aws-credentials` (audience `sts.amazonaws.com`) | S3 |
 | `gcp` | `TestLiveE2E_GCP` | OIDC, `google-github-actions/auth` (workload identity federation) | GCS |
-| `azure` | `TestLiveE2E_Azure` | OIDC, `azure/login` (federated credential, no secret) | Azure Blob |
+| `azure` | `TestLiveE2E_Azure`, `TestLiveE2E_AzureDefenderFindingsQuery` | OIDC, `azure/login` (federated credential, no secret) | Azure Blob |
 | `saas` | `TestLiveE2E_SaaS`, then every per-source `Test*Live*` under `internal/` | environment secrets | local folder |
 
 The `aws` and `gcp` jobs always run. The `azure` and `saas` jobs run unless the repository

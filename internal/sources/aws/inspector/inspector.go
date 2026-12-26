@@ -169,7 +169,11 @@ func (p *Plugin) requireEnabled(ctx context.Context) error {
 	}
 	if len(out.Accounts) == 0 && len(out.FailedAccounts) > 0 {
 		f := &out.FailedAccounts[0]
-		return fmt.Errorf("aws.inspector: read whether Amazon Inspector is on: %s: %s", f.ErrorCode, safeString(f.ErrorMessage))
+		err := fmt.Errorf("aws.inspector: read whether Amazon Inspector is on (needs inspector2:BatchGetAccountStatus): %s: %s", f.ErrorCode, safeString(f.ErrorMessage))
+		if f.ErrorCode == inspector2types.ErrorCodeAccessDenied || f.ErrorCode == inspector2types.ErrorCodeAccountIsIsolated {
+			return sources.Permanent(err)
+		}
+		return err
 	}
 	state := "unknown"
 	if len(out.Accounts) > 0 && out.Accounts[0].State != nil {

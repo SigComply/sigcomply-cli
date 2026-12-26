@@ -25,6 +25,7 @@ type fakeAPI struct {
 
 	inspectorStatus inspectortypes.Status
 	inspectorErr    error
+	inspectorFailed inspectortypes.ErrorCode
 
 	hubOut *securityhub.DescribeHubOutput
 	hubErr error
@@ -40,6 +41,9 @@ func (f *fakeAPI) GetMacieSession(context.Context, *macie2.GetMacieSessionInput,
 func (f *fakeAPI) BatchGetAccountStatus(context.Context, *inspector2.BatchGetAccountStatusInput, ...func(*inspector2.Options)) (*inspector2.BatchGetAccountStatusOutput, error) {
 	if f.inspectorErr != nil {
 		return nil, f.inspectorErr
+	}
+	if f.inspectorFailed != "" {
+		return &inspector2.BatchGetAccountStatusOutput{FailedAccounts: []inspectortypes.FailedAccount{{ErrorCode: f.inspectorFailed}}}, nil
 	}
 	return &inspector2.BatchGetAccountStatusOutput{
 		Accounts: []inspectortypes.AccountState{
@@ -227,6 +231,19 @@ func TestCollect_EnablementMatrix(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// AWS can answer 200 and name the account as failed. That does not say
+// Inspector is off, except for a denial, which reads as it does elsewhere.
+func TestInspectorEnabled_FailedAccount(t *testing.T) {
+	on, err := New(Options{API: &fakeAPI{inspectorFailed: inspectortypes.ErrorCodeInternalError}}).inspectorEnabled(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "INTERNAL_ERROR") {
+		t.Errorf("enabled = %v, err = %v; want AWS's code", on, err)
+	}
+	on, err = New(Options{API: &fakeAPI{inspectorFailed: inspectortypes.ErrorCodeAccessDenied}}).inspectorEnabled(context.Background())
+	if on || err != nil {
+		t.Errorf("denied: enabled = %v, err = %v; want not enabled", on, err)
 	}
 }
 

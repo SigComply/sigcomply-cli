@@ -224,6 +224,9 @@ func (p *Plugin) inspectorEnabled(ctx context.Context) (bool, error) {
 		}
 		return false, err
 	}
+	if len(out.Accounts) == 0 && len(out.FailedAccounts) > 0 && out.FailedAccounts[0].ErrorCode != inspectortypes.ErrorCodeAccessDenied {
+		return false, fmt.Errorf("AWS could not read the account: %s", out.FailedAccounts[0].ErrorCode)
+	}
 	for i := range out.Accounts {
 		acct := &out.Accounts[i]
 		if acct.State != nil && string(acct.State.Status) == statusEnabled {

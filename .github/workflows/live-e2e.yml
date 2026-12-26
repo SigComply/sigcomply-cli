@@ -339,8 +339,8 @@ jobs:
         run: ./scripts/run-live-tests.sh '^TestLiveE2E_SaaS$' ./cmd/sigcomply
 
       # The per-source live tests (Test*Live*) of the SaaS plugins. Sources
-      # whose variables are unset here (Active Directory, Cloud Identity)
-      # skip.
+      # whose variables are unset here (Active Directory, Cloud Identity,
+      # Azure Defender) skip.
       - name: Run the per-source live tests
         id: sources
         if: ${{ !cancelled() }}

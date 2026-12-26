@@ -13,8 +13,9 @@ import (
 
 // TestLiveE2E_AzureDefenderFindingsQuery sends the vulnerability query to the
 // real Resource Graph. The live tier's check run never reaches it: the fixture
-// keeps every Defender plan on Free, so Collect refuses first. An empty answer
-// is a pass; a rejected query, a retired table or a missing permission is not.
+// keeps every Defender plan on Free, so Collect refuses first. It proves that
+// Azure accepts the query. It cannot prove that the caller may read
+// assessments: Resource Graph answers a missing permission with zero rows.
 func TestLiveE2E_AzureDefenderFindingsQuery(t *testing.T) {
 	sub := os.Getenv("LIVE_E2E_AZURE_SUBSCRIPTION_ID")
 	if sub == "" {

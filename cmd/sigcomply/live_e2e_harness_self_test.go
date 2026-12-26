@@ -86,6 +86,10 @@ func TestLiveE2EHarness_ReportsDamage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	const missing = "no policy reported the error the fixture account must cause; did a source stop refusing?"
+	if got := verifyLiveRun(t, bin, dir, defaultFW, config, "an error nothing reports", &vcfg, res); !slices.Equal(got, []string{missing}) {
+		t.Errorf("expected error absent: problems %q; want only %q", got, missing)
+	}
 	_, run, keys, _ := liveRunFolder(ctx, v, defaultFW)
 	var envelope string
 	for _, k := range keys {

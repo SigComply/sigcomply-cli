@@ -369,17 +369,25 @@ func TestCollect_StatusError(t *testing.T) {
 }
 
 // AWS can answer 200 and name the account as failed. That says nothing about
-// whether Inspector is on, so it must not read as "off" and may be retried.
+// whether Inspector is on, so it must not read as "off". Only a
+// code that will not change during the run skips the retries.
 func TestCollect_StatusFailedAccount(t *testing.T) {
-	fake := &fakeAPI{accounts: []inspector2types.AccountState{}, failed: []inspector2types.FailedAccount{
-		{ErrorCode: inspector2types.ErrorCodeInternalError, ErrorMessage: ptr("try later")},
-	}}
-	_, err := New(Options{API: fake}).Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeID}})
-	if err == nil || !strings.Contains(err.Error(), "INTERNAL_ERROR: try later") || strings.Contains(err.Error(), "turn it on") {
-		t.Errorf("err = %v, want AWS's code and message", err)
-	}
-	if sources.Terminal(err) || fake.count != 0 {
-		t.Errorf("terminal = %v, findings calls = %d; want a retryable error before any listing", sources.Terminal(err), fake.count)
+	for code, terminal := range map[inspector2types.ErrorCode]bool{
+		inspector2types.ErrorCodeInternalError:     false,
+		inspector2types.ErrorCodeSsmThrottled:      false,
+		inspector2types.ErrorCodeAccessDenied:      true,
+		inspector2types.ErrorCodeAccountIsIsolated: true,
+	} {
+		fake := &fakeAPI{accounts: []inspector2types.AccountState{}, failed: []inspector2types.FailedAccount{
+			{ErrorCode: code, ErrorMessage: ptr("reason")},
+		}}
+		_, err := New(Options{API: fake}).Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeID}})
+		if err == nil || !strings.Contains(err.Error(), string(code)+": reason") || strings.Contains(err.Error(), "turn it on") {
+			t.Errorf("%s: err = %v, want AWS's code and message", code, err)
+		}
+		if sources.Terminal(err) != terminal || fake.count != 0 {
+			t.Errorf("%s: terminal = %v, want %v; findings calls = %d, want 0", code, sources.Terminal(err), terminal, fake.count)
+		}
 	}
 }
 
