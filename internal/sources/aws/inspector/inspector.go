@@ -1,6 +1,10 @@
 // Package inspector implements the aws.inspector source plugin: lists AWS
 // Inspector2 findings and emits vulnerability_finding evidence records with
 // cross-vendor severity, status, CVE, and remediation attributes.
+//
+// Findings are read only while Inspector is ENABLED for the account in the
+// region. With it off, "no critical findings" would pass because nothing
+// looked, so it is an error instead, as in gcp.scc.
 package inspector
 
 import (
@@ -14,6 +18,7 @@ import (
 	inspector2types "github.com/aws/aws-sdk-go-v2/service/inspector2/types"
 
 	"github.com/sigcomply/sigcomply-cli/internal/core"
+	"github.com/sigcomply/sigcomply-cli/internal/sources"
 	"github.com/sigcomply/sigcomply-cli/internal/sources/aws/awscfg"
 )
 
@@ -41,6 +46,7 @@ const (
 
 // API is the subset of the Inspector2 client this plugin uses.
 type API interface {
+	BatchGetAccountStatus(ctx context.Context, params *inspector2.BatchGetAccountStatusInput, optFns ...func(*inspector2.Options)) (*inspector2.BatchGetAccountStatusOutput, error)
 	ListFindings(ctx context.Context, params *inspector2.ListFindingsInput, optFns ...func(*inspector2.Options)) (*inspector2.ListFindingsOutput, error)
 }
 
@@ -121,6 +127,9 @@ func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.Evid
 	if !req.Accepts(EvidenceTypeID) {
 		return nil, fmt.Errorf("aws.inspector: slot AcceptedTypes %v does not include %q", req.AcceptedTypes, EvidenceTypeID)
 	}
+	if err := p.requireEnabled(ctx); err != nil {
+		return nil, err
+	}
 	findings, err := p.listAllFindings(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("aws.inspector: list findings: %w", err)
@@ -148,6 +157,25 @@ func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.Evid
 	}
 	sort.Slice(records, func(i, j int) bool { return records[i].ID < records[j].ID })
 	return records, nil
+}
+
+// requireEnabled returns an error unless Inspector is on for the calling
+// account in this region. An empty AccountIds list scopes the call to the
+// caller.
+func (p *Plugin) requireEnabled(ctx context.Context) error {
+	out, err := p.api.BatchGetAccountStatus(ctx, &inspector2.BatchGetAccountStatusInput{})
+	if err != nil {
+		return fmt.Errorf("aws.inspector: read whether Amazon Inspector is on (needs inspector2:BatchGetAccountStatus): %w", err)
+	}
+	state := "unknown"
+	if len(out.Accounts) > 0 && out.Accounts[0].State != nil {
+		state = string(out.Accounts[0].State.Status)
+	}
+	if state == string(inspector2types.StatusEnabled) {
+		return nil
+	}
+	return sources.Permanent(fmt.Errorf("aws.inspector: Amazon Inspector is %s in %s, so a lack of findings proves nothing: "+
+		"turn it on, or don't bind aws.inspector to the vulnerability policies", state, p.region))
 }
 
 // toPayload maps an Inspector2 finding to the cross-vendor schema shape.

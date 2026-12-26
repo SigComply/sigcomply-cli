@@ -40,3 +40,48 @@ interactions:
         status: 200 OK
         code: 200
         duration: 516.583µs
+    - id: 1
+      request:
+        proto: ""
+        proto_major: 0
+        proto_minor: 0
+        content_length: 2
+        host: ""
+        body: '{}'
+        headers:
+            Amz-Sdk-Invocation-Id:
+                - 797f1062-8029-4416-b3db-4a286d58c657
+            Amz-Sdk-Request:
+                - attempt=1; max=1
+            Authorization:
+                - REDACTED
+            Content-Type:
+                - application/json
+            User-Agent:
+                - aws-sdk-go-v2/1.41.11 ua/2.1 os/macos lang/go#1.25.8 md/GOOS#darwin md/GOARCH#arm64 api/inspector2#1.48.4 m/g
+            X-Amz-Date:
+                - 20260628T112040Z
+        url: https://inspector2.us-east-1.amazonaws.com/status/batch/get
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 298
+        body: '{"accounts":[{"accountId":"000000000000","resourceState":{"ami":{"status":"DISABLED"},"codeRepository":{"status":"DISABLED"},"ec2":{"status":"ENABLED"},"ecr":{"status":"DISABLED"},"lambda":{"status":"DISABLED"},"lambdaCode":{"status":"DISABLED"}},"state":{"status":"ENABLED"}}],"failedAccounts":[]}'
+        headers:
+            Content-Length:
+                - "298"
+            Content-Type:
+                - application/json
+            Date:
+                - Sun, 28 Jun 2026 11:20:43 GMT
+            X-Amz-Apigw-Id:
+                - fq190FQloAMEizA=
+            X-Amzn-Requestid:
+                - e40e7287-6543-4271-b7cc-580ef8b60cb3
+            X-Amzn-Trace-Id:
+                - Root=1-6a41038b-7e9a3fdb5b0f7b870f23ec46
+        status: 200 OK
+        code: 200
+        duration: 3.141008375s

@@ -103,6 +103,11 @@ func assessment(id, sev, code, resID, display, category, cves, fixed string) Ass
 	}
 }
 
+// scanning is a subscription with a plan that scans for vulnerabilities on.
+func scanning() []*armsecurity.Pricing {
+	return []*armsecurity.Pricing{pricing(planVMs, "Standard", "P2")}
+}
+
 // --- tests ---
 
 func TestIDAndEmits(t *testing.T) {
@@ -126,7 +131,7 @@ func TestCollect_RejectsWhenNoEmittedTypeAccepted(t *testing.T) {
 
 func TestCollect_ThreatService_MapsSortsFullPayload(t *testing.T) {
 	f := &fakeAPI{pricings: []*armsecurity.Pricing{
-		pricing("VirtualMachines", "Standard", "P2"),
+		pricing(planVMs, "Standard", "P2"),
 		pricing("StorageAccounts", "Free", ""),
 	}}
 	recs, err := newPlugin(f).Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeThreatService}})
@@ -151,7 +156,7 @@ func TestCollect_ThreatService_MapsSortsFullPayload(t *testing.T) {
 	var vm threatServicePayload
 	mustUnmarshal(t, recs[1].Payload, &vm)
 	wantVM := threatServicePayload{
-		ID: *pricingID("VirtualMachines"), Name: "VirtualMachines", Provider: providerAzure,
+		ID: *pricingID(planVMs), Name: planVMs, Provider: providerAzure,
 		IsEnabled: true, PricingTier: "Standard", SubPlan: "P2",
 	}
 	if !reflect.DeepEqual(vm, wantVM) {
@@ -251,7 +256,7 @@ func TestCollect_SecurityService_ScannerNeedsScanningPlan(t *testing.T) {
 }
 
 func TestCollect_VulnFindings_MapsSortsFullPayload(t *testing.T) {
-	f := &fakeAPI{findings: []Assessment{
+	f := &fakeAPI{pricings: scanning(), findings: []Assessment{
 		assessment("a", "Critical", "Unhealthy",
 			"/subscriptions/sub-1/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm1",
 			"openssl should be updated", catSoftware,
@@ -301,7 +306,7 @@ func TestCollect_VulnFindings_ResourceTypeFromColumnWhenIDHasNone(t *testing.T) 
 	// providers segment, but the row still names its type.
 	a := assessment("a", "High", "Unhealthy", "arn:aws:ec2:us-east-1:111122223333:instance/i-1", "", catSoftware, "", "")
 	a.ResourceType = "ec2instance"
-	recs, err := newPlugin(&fakeAPI{findings: []Assessment{a}}).Collect(context.Background(),
+	recs, err := newPlugin(&fakeAPI{pricings: scanning(), findings: []Assessment{a}}).Collect(context.Background(),
 		core.SlotRequest{AcceptedTypes: []string{EvidenceTypeVulnFinding}})
 	if err != nil {
 		t.Fatalf("Collect: %v", err)
@@ -315,7 +320,7 @@ func TestCollect_VulnFindings_ResourceTypeFromColumnWhenIDHasNone(t *testing.T) 
 
 func TestCollect_AllThreeTypes_SharedPricingsCalledOnce(t *testing.T) {
 	f := &fakeAPI{
-		pricings: []*armsecurity.Pricing{pricing("VirtualMachines", "Standard", "")},
+		pricings: []*armsecurity.Pricing{pricing(planVMs, "Standard", "")},
 		findings: []Assessment{assessment("a", "High", "Unhealthy", "", "", "", "", "")},
 	}
 	recs, err := newPlugin(f).Collect(context.Background(), allReq())
@@ -331,29 +336,55 @@ func TestCollect_AllThreeTypes_SharedPricingsCalledOnce(t *testing.T) {
 		t.Errorf("records not grouped in Emits() order: %q, %q, %q, %q", recs[0].Type, recs[1].Type, recs[2].Type, recs[3].Type)
 	}
 	if f.pricingCalls != 1 {
-		t.Errorf("pricings called %d times, want 1 (shared by threat+security)", f.pricingCalls)
+		t.Errorf("pricings called %d times, want 1 (shared by all three types)", f.pricingCalls)
 	}
 	if f.findingCalls != 1 {
 		t.Errorf("assessments called %d times, want 1", f.findingCalls)
 	}
 }
 
-func TestCollect_OnlyVuln_SkipsPricings(t *testing.T) {
-	f := &fakeAPI{}
-	_, err := newPlugin(f).Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeVulnFinding}})
-	if err != nil {
-		t.Fatalf("Collect: %v", err)
+// With no scanning plan on, an empty list would pass "no critical findings"
+// although nothing looked. Findings that exist do not change that: they come
+// from the free tier or from when a plan was on.
+func TestCollect_VulnFindings_NeedAScanningPlan(t *testing.T) {
+	req := core.SlotRequest{AcceptedTypes: []string{EvidenceTypeVulnFinding}}
+	leftover := []Assessment{assessment("a", "High", "Unhealthy", "", "", "", "", "")}
+	for name, pricings := range map[string][]*armsecurity.Pricing{
+		"no plans listed":     nil,
+		"every plan on Free":  {pricing(planVMs, "Free", ""), pricing("Containers", "Free", ""), pricing("CloudPosture", "Free", "")},
+		"only the free plans": {pricing("FoundationalCspm", "Standard", ""), pricing("Discovery", "Standard", "")},
+		"only other plans":    {pricing("KeyVaults", "Standard", "")},
+	} {
+		for _, findings := range [][]Assessment{nil, leftover} {
+			f := &fakeAPI{pricings: pricings, findings: findings}
+			recs, err := newPlugin(f).Collect(context.Background(), req)
+			if err == nil {
+				t.Errorf("%s, %d findings: got %d records, want an error", name, len(findings), len(recs))
+				continue
+			}
+			for _, want := range []string{"no Defender plan that scans for vulnerabilities is on", "CloudPosture, Containers or VirtualMachines", "don't bind azure.defender"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("%s: err = %q, want it to mention %q", name, err, want)
+				}
+			}
+			if !sources.Terminal(err) {
+				t.Errorf("%s: the error is retried, but a plan does not change during a run", name)
+			}
+			if f.findingCalls != 0 {
+				t.Errorf("%s: findings listed before the guard", name)
+			}
+		}
 	}
-	if f.pricingCalls != 0 {
-		t.Errorf("pricings called %d times, want 0", f.pricingCalls)
-	}
-	if f.findingCalls != 1 {
-		t.Errorf("assessments called %d times, want 1", f.findingCalls)
+	for _, plan := range []string{"CloudPosture", "Containers", planVMs} {
+		f := &fakeAPI{pricings: []*armsecurity.Pricing{pricing(plan, "Standard", "")}}
+		if recs, err := newPlugin(f).Collect(context.Background(), req); err != nil || len(recs) != 0 {
+			t.Errorf("%s on, nothing found: %d records, err %v; want none and no error", plan, len(recs), err)
+		}
 	}
 }
 
 func TestCollect_OnlyThreat_SkipsAssessments(t *testing.T) {
-	f := &fakeAPI{pricings: []*armsecurity.Pricing{pricing("VirtualMachines", "Standard", "")}}
+	f := &fakeAPI{pricings: []*armsecurity.Pricing{pricing(planVMs, "Standard", "")}}
 	_, err := newPlugin(f).Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeThreatService}})
 	if err != nil {
 		t.Fatalf("Collect: %v", err)
@@ -365,7 +396,7 @@ func TestCollect_OnlyThreat_SkipsAssessments(t *testing.T) {
 
 func TestCollect_NilEntriesSkipped(t *testing.T) {
 	f := &fakeAPI{
-		pricings: []*armsecurity.Pricing{nil, pricing("VirtualMachines", "Standard", "")},
+		pricings: []*armsecurity.Pricing{nil, pricing(planVMs, "Standard", "")},
 		findings: []Assessment{assessment("a", "High", "Unhealthy", "", "", "", "", "")},
 	}
 	recs, err := newPlugin(f).Collect(context.Background(), allReq())
@@ -387,7 +418,8 @@ func TestCollect_ErrorPropagation(t *testing.T) {
 		want string
 	}{
 		{"pricings", &fakeAPI{pricingsErr: sentinel}, core.SlotRequest{AcceptedTypes: []string{EvidenceTypeThreatService}}, "list pricings"},
-		{"assessments", &fakeAPI{findingsErr: sentinel}, core.SlotRequest{AcceptedTypes: []string{EvidenceTypeVulnFinding}}, "list vulnerability assessments"},
+		{"pricings for findings", &fakeAPI{pricingsErr: sentinel}, core.SlotRequest{AcceptedTypes: []string{EvidenceTypeVulnFinding}}, "list pricings"},
+		{"assessments", &fakeAPI{pricings: scanning(), findingsErr: sentinel}, core.SlotRequest{AcceptedTypes: []string{EvidenceTypeVulnFinding}}, "list vulnerability assessments"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -510,7 +542,7 @@ func realDefenderPointedAt(t *testing.T, srv *httptest.Server) *realDefender {
 
 func TestRealDefender_HappyPath(t *testing.T) {
 	pricingBody := mustMarshal(t, armsecurity.PricingList{Value: []*armsecurity.Pricing{
-		pricing("VirtualMachines", "Standard", ""),
+		pricing(planVMs, "Standard", ""),
 	}})
 	// One Resource Graph row, in the columns the plugin's query projects.
 	graphBody := []byte(`{"totalRecords":1,"count":1,"resultTruncated":"false","data":[{` +
@@ -542,7 +574,7 @@ func TestRealDefender_HappyPath(t *testing.T) {
 	rd := realDefenderPointedAt(t, srv)
 	t.Run("pricings", func(t *testing.T) {
 		ps, err := rd.ListPricings(context.Background())
-		if err != nil || len(ps) != 1 || deref(ps[0].Name) != "VirtualMachines" {
+		if err != nil || len(ps) != 1 || deref(ps[0].Name) != planVMs {
 			t.Fatalf("ListPricings = %+v, err %v", ps, err)
 		}
 	})

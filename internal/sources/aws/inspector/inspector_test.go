@@ -13,6 +13,7 @@ import (
 	inspector2types "github.com/aws/aws-sdk-go-v2/service/inspector2/types"
 
 	"github.com/sigcomply/sigcomply-cli/internal/core"
+	"github.com/sigcomply/sigcomply-cli/internal/sources"
 )
 
 // findingARNZ is the second finding ARN shared by this file's fixtures.
@@ -31,7 +32,25 @@ type fakeAPI struct {
 	// sequence, with a NextToken set on every page but the last.
 	pages [][]inspector2types.Finding
 
+	// accounts is the status answer; nil means one ENABLED account.
+	accounts  []inspector2types.AccountState
+	statusErr error
+
 	count int
+}
+
+func (f *fakeAPI) BatchGetAccountStatus(context.Context, *inspector2.BatchGetAccountStatusInput, ...func(*inspector2.Options)) (*inspector2.BatchGetAccountStatusOutput, error) {
+	if f.statusErr != nil {
+		return nil, f.statusErr
+	}
+	if f.accounts == nil {
+		return &inspector2.BatchGetAccountStatusOutput{Accounts: accountState(inspector2types.StatusEnabled)}, nil
+	}
+	return &inspector2.BatchGetAccountStatusOutput{Accounts: f.accounts}, nil
+}
+
+func accountState(s inspector2types.Status) []inspector2types.AccountState {
+	return []inspector2types.AccountState{{State: &inspector2types.State{Status: s}}}
 }
 
 func (f *fakeAPI) ListFindings(_ context.Context, in *inspector2.ListFindingsInput, _ ...func(*inspector2.Options)) (*inspector2.ListFindingsOutput, error) {
@@ -292,6 +311,59 @@ func TestCollect_ListError(t *testing.T) {
 	_, err := p.Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeID}})
 	if err == nil || !strings.Contains(err.Error(), "list findings") {
 		t.Errorf("want list error; got %v", err)
+	}
+}
+
+// With Inspector off, an empty list would pass "no critical findings" although
+// nothing looked, and findings left from when it was on prove nothing either.
+func TestCollect_NeedsInspectorEnabled(t *testing.T) {
+	req := core.SlotRequest{AcceptedTypes: []string{EvidenceTypeID}}
+	leftover := []inspector2types.Finding{finding("arn:1", "HIGH", inspector2types.FindingStatusActive)}
+	for name, tc := range map[string]struct {
+		accounts []inspector2types.AccountState
+		state    string
+	}{
+		"disabled":   {accountState(inspector2types.StatusDisabled), "DISABLED"},
+		"suspended":  {accountState(inspector2types.StatusSuspended), "SUSPENDED"},
+		"enabling":   {accountState(inspector2types.StatusEnabling), "ENABLING"},
+		"no account": {[]inspector2types.AccountState{}, "unknown"},
+		"no state":   {[]inspector2types.AccountState{{}}, "unknown"},
+	} {
+		for _, findings := range [][]inspector2types.Finding{nil, leftover} {
+			fake := &fakeAPI{accounts: tc.accounts, findings: findings}
+			records, err := New(Options{API: fake, Region: "eu-west-1"}).Collect(context.Background(), req)
+			if err == nil {
+				t.Errorf("%s, %d findings: got %d records, want an error", name, len(findings), len(records))
+				continue
+			}
+			for _, want := range []string{"Amazon Inspector is " + tc.state + " in eu-west-1", "turn it on", "don't bind aws.inspector"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("%s: err = %q, want it to mention %q", name, err, want)
+				}
+			}
+			if !sources.Terminal(err) {
+				t.Errorf("%s: the error is retried, but the setting does not change during a run", name)
+			}
+			if fake.count != 0 {
+				t.Errorf("%s: findings listed before the guard", name)
+			}
+		}
+	}
+	records, err := New(Options{API: &fakeAPI{}}).Collect(context.Background(), req)
+	if err != nil || len(records) != 0 {
+		t.Errorf("Inspector on, nothing found: %d records, err %v; want none and no error", len(records), err)
+	}
+}
+
+func TestCollect_StatusError(t *testing.T) {
+	cause := errors.New("kaboom")
+	fake := &fakeAPI{statusErr: cause}
+	_, err := New(Options{API: fake}).Collect(context.Background(), core.SlotRequest{AcceptedTypes: []string{EvidenceTypeID}})
+	if !errors.Is(err, cause) || !strings.Contains(err.Error(), "inspector2:BatchGetAccountStatus") {
+		t.Errorf("err = %v, want the cause and the permission it needs", err)
+	}
+	if fake.count != 0 {
+		t.Error("findings listed without knowing whether Inspector is on")
 	}
 }
 

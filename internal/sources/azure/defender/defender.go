@@ -52,6 +52,9 @@
 //     ACTIVE so a finding is never silently hidden from the "no active critical
 //     findings" policies. cve_id is the first CVE in CvesDetails, cve_ids all
 //     of them; remediation_available is true when a fixed version is named.
+//   - They are read only while a scanning plan (the vulnerability_scanner rule
+//     above) is on Standard. With none on, "no critical findings" would pass
+//     because nothing looked, so it is an error instead, as in gcp.scc.
 //
 // A list failure (e.g. a missing-permission 403) is surfaced as an error
 // (tagging only the azure.defender-bound policies `error`) rather than returning
@@ -66,6 +69,7 @@ package defender
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -76,6 +80,7 @@ import (
 	armsecurity "github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/security/armsecurity"
 
 	"github.com/sigcomply/sigcomply-cli/internal/core"
+	"github.com/sigcomply/sigcomply-cli/internal/sources"
 	"github.com/sigcomply/sigcomply-cli/internal/sources/azure/internal/azcommon"
 )
 
@@ -259,8 +264,8 @@ type vulnFindingPayload struct {
 
 // Collect dispatches on which of the three emitted types the slot accepts,
 // returning the union of the requested records (each group sorted by ID, grouped
-// in Emits() order). The Pricings read is shared by threat_detection_service and
-// security_service so it is performed at most once.
+// in Emits() order). All three types need the Pricings read, which is performed
+// once.
 func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.EvidenceRecord, error) {
 	wantThreat := req.Accepts(EvidenceTypeThreatService)
 	wantSecurity := req.Accepts(EvidenceTypeSecurityService)
@@ -275,28 +280,31 @@ func (p *Plugin) Collect(ctx context.Context, req core.SlotRequest) ([]core.Evid
 	}
 	now := p.now()
 
+	pricings, err := p.api.ListPricings(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("azure.defender: list pricings: %w", err)
+	}
+
 	var records []core.EvidenceRecord
-	if wantThreat || wantSecurity {
-		pricings, err := p.api.ListPricings(ctx)
+	if wantThreat {
+		recs, err := threatRecords(pricings, now, scope)
 		if err != nil {
-			return nil, fmt.Errorf("azure.defender: list pricings: %w", err)
+			return nil, err
 		}
-		if wantThreat {
-			recs, err := threatRecords(pricings, now, scope)
-			if err != nil {
-				return nil, err
-			}
-			records = append(records, recs...)
+		records = append(records, recs...)
+	}
+	if wantSecurity {
+		recs, err := securityRecords(pricings, now, scope)
+		if err != nil {
+			return nil, err
 		}
-		if wantSecurity {
-			recs, err := securityRecords(pricings, now, scope)
-			if err != nil {
-				return nil, err
-			}
-			records = append(records, recs...)
-		}
+		records = append(records, recs...)
 	}
 	if wantVuln {
+		if len(enabledScanningPlans(pricings)) == 0 {
+			return nil, sources.Permanent(errors.New("azure.defender: no Defender plan that scans for vulnerabilities is on, so a lack of findings proves nothing: " +
+				"turn on CloudPosture, Containers or VirtualMachines, or don't bind azure.defender to the vulnerability policies"))
+		}
 		recs, err := p.collectFindings(ctx, now, scope)
 		if err != nil {
 			return nil, err
@@ -340,23 +348,16 @@ func threatRecords(pricings []*armsecurity.Pricing, now time.Time, scope *core.R
 func securityRecords(pricings []*armsecurity.Pricing, now time.Time, scope *core.RecordScope) ([]core.EvidenceRecord, error) {
 	enabled := 0
 	total := 0
-	var scanning []string
 	for _, pr := range pricings {
 		if pr == nil || freePlans[deref(pr.Name)] {
 			continue
 		}
 		total++
-		if !planEnabled(pr) {
-			continue
-		}
-		enabled++
-		for _, name := range scanningPlans {
-			if strings.EqualFold(deref(pr.Name), name) {
-				scanning = append(scanning, deref(pr.Name))
-			}
+		if planEnabled(pr) {
+			enabled++
 		}
 	}
-	sort.Strings(scanning)
+	scanning := enabledScanningPlans(pricings)
 	payloads := []securityServicePayload{
 		{
 			ID:               "azure-defender-for-cloud",
@@ -385,6 +386,23 @@ func securityRecords(pricings []*armsecurity.Pricing, now time.Time, scope *core
 		records = append(records, rec)
 	}
 	return records, nil
+}
+
+// enabledScanningPlans returns the scanningPlans on the Standard tier, sorted.
+func enabledScanningPlans(pricings []*armsecurity.Pricing) []string {
+	var out []string
+	for _, pr := range pricings {
+		if !planEnabled(pr) {
+			continue
+		}
+		for _, name := range scanningPlans {
+			if strings.EqualFold(deref(pr.Name), name) {
+				out = append(out, deref(pr.Name))
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // collectFindings lists the vulnerability recommendations and emits one

@@ -76,7 +76,7 @@ target role's trust policy must allow it, with the `external_id` condition if yo
 | `aws.iam` | `directory_user.v2` | `iam:ListUsers`, `iam:ListMFADevices`, `iam:ListAccessKeys`, `iam:ListAttachedUserPolicies`, `iam:ListUserPolicies`, `iam:ListGroupsForUser`, `iam:ListAttachedGroupPolicies`, `iam:GenerateCredentialReport`, `iam:GetCredentialReport`, `iam:GetLoginProfile` |
 | `aws.iam_access_key` | `iam_access_key` | `iam:ListUsers`, `iam:ListAccessKeys`, `iam:GetAccessKeyLastUsed` |
 | `aws.identity_center` | `directory_user`, `roster_entry`, `iam_binding` | `sso:ListInstances`, `identitystore:ListUsers`; for `iam_binding` and `is_admin` also `identitystore:DescribeGroup`, `identitystore:ListGroupMemberships`, `sso:ListPermissionSets`, `sso:DescribePermissionSet`, `sso:ListManagedPoliciesInPermissionSet`, `sso:ListAccountsForProvisionedPermissionSet`, `sso:ListAccountAssignments` |
-| `aws.inspector` | `vulnerability_finding` | `inspector2:ListFindings` |
+| `aws.inspector` | `vulnerability_finding` | `inspector2:BatchGetAccountStatus`, `inspector2:ListFindings` |
 | `aws.kms` | `kms_key` | `kms:ListKeys`, `kms:DescribeKey`, `kms:GetKeyRotationStatus` |
 | `aws.lambda` | `serverless_function` | `lambda:ListFunctions` |
 | `aws.password_policy` | `password_policy.v2` | `iam:GetAccountPasswordPolicy` |
@@ -117,6 +117,9 @@ one, `check` prints an `unbound-source` warning for it.
 - The all-users MFA policies (`soc2.cc6.1.mfa_enforced_all_users`,
   `iso27001.8.5.mfa_enforced_all_users`) skip IAM users without console access, such as a CI user
   that has only access keys.
+- `aws.inspector` reports findings only while Amazon Inspector is on for the account in that region.
+  Otherwise the vulnerability policies report `error`, because no findings would prove nothing.
+  Turn it on, or bind those policies to another source.
 - `aws.identity_center` must use the region of the Identity Center instance. Its users carry
   emails, so they join the roster directly. It can be the roster source. Used only as the roster,
   it needs just `sso:ListInstances` and `identitystore:ListUsers`.
@@ -214,7 +217,9 @@ locally. All `gcp.*` sources share one identity per run.
   organization-level roles, which a project-scoped CI service account usually lacks.
 - `gcp.scc` reports findings only while Security Health Analytics is enabled. Otherwise the
   vulnerability policies report `error`, because no findings would prove nothing. Turn it on, or
-  bind those policies to another source.
+  bind those policies to another source. Google no longer offers this scanner to newly activated
+  Security Command Center tiers, and `gcp.scc` does not read its replacement, Compliance Manager,
+  yet, so there these policies always report `error`.
 - One `gcp.scc` source reads findings from one location. With Security Command Center data
   residency on, set `location`: findings stored there are not listed under `global`, so the default
   would miss them. For several locations, configure one instance per location.
@@ -320,6 +325,10 @@ Assign roles on the subscription.
 - `azure.entra` `directory_user` reports a user as external when its user type is Guest or its
   user principal name contains `#EXT#` (a B2B account, including a user synced from another tenant of a multitenant organization), and as a member otherwise. A user without
   a user type is left out of `soc2.cc6.3.no_external_admins`.
+- `azure.defender` reports vulnerability findings only while a Defender plan that scans for them
+  (`CloudPosture`, `Containers` or `VirtualMachines`) is on Standard. Otherwise the vulnerability
+  policies report `error`, because no findings would prove nothing. Turn a plan on, or bind those
+  policies to another source.
 - `azure.certs` reads App Service certificates and certificate orders. It does not read Key
   Vault certificates.
 - If ARM does not report a server's public network access flag, `azure.sql` reads the server as

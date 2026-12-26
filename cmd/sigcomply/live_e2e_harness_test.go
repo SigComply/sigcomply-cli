@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -47,6 +48,7 @@ const (
 	liveOutputEnv   = "LIVE_E2E_OUTPUT_DIR"
 	liveCheckLimit  = 30 * time.Minute
 	liveKeyBackend  = "backend"
+	collectErrorKey = "collect_error" // where the evaluator puts a source's error
 )
 
 // liveFrameworks are run once each against the same sources and vault.
@@ -70,6 +72,9 @@ type liveProvider struct {
 	// vault builds the vault backend config for a run prefix; nil means
 	// a local vault in the test's temp directory.
 	vault func(env map[string]string, prefix string) spec.VaultConfig
+	// acceptError is text in a policy's error reason that this tier accepts,
+	// for a state the fixture account keeps on purpose; empty accepts none.
+	acceptError string
 }
 
 func sameConfig(ids []string, cfg map[string]string) []liveSource {
@@ -220,7 +225,7 @@ func runLiveE2E(t *testing.T, p liveProvider) {
 			writeLiveConfig(t, config, fw, srcs, vcfg)
 			res := runLiveBinary(t, bin, dir, "check-"+fw, "check", "--config", config, "--no-cloud")
 			unbound[fw] = unboundSources(readLiveFile(t, res.stderr))
-			for _, problem := range verifyLiveRun(t, bin, dir, fw, config, &vcfg, res) {
+			for _, problem := range verifyLiveRun(t, bin, dir, fw, config, p.acceptError, &vcfg, res) {
 				t.Error(problem)
 			}
 		})
@@ -311,8 +316,10 @@ func neverConsulted(unboundByRun map[string][]string, runs int) []string {
 }
 
 // checkOutcomeProblems judges check's exit code and counts line. errored
-// lists the policies the vault holds in error, for the message.
-func checkOutcomeProblems(code int, stdout string, errored []string) []string {
+// lists the policies the vault holds in error, for the message. accepted is
+// how many more hold an error this tier accepts; exit code 2 is right only when
+// they are all the errors there are.
+func checkOutcomeProblems(code int, stdout string, errored []string, accepted int) []string {
 	var problems []string
 	detail := "no policy result in error"
 	if len(errored) > 0 {
@@ -323,13 +330,14 @@ func checkOutcomeProblems(code int, stdout string, errored []string) []string {
 	if m != nil {
 		counts = strings.TrimSpace(m[0])
 	}
-	if code != 0 && code != 1 {
+	onlyAccepted := m != nil && accepted > 0 && len(errored) == 0 && m[1] == strconv.Itoa(accepted)
+	if code != 0 && code != 1 && (code != 2 || !onlyAccepted) {
 		problems = append(problems, fmt.Sprintf("check exit code = %d; want 0 or 1. counts: %q; %s", code, counts, detail))
 	}
 	switch {
 	case m == nil:
 		problems = append(problems, fmt.Sprintf("check printed no counts line (exit %d)", code))
-	case m[1] != "0":
+	case m[1] != "0" && !onlyAccepted:
 		problems = append(problems, fmt.Sprintf("check reported policies in error: %q; %s", counts, detail))
 	}
 	return problems
@@ -370,7 +378,7 @@ func vaultOpenProblem(backend string, code int, err error) string {
 // verifyLiveRun asserts one check run: its exit code and counts, then
 // reads its run folder back from the vault and verifies it twice, with
 // `sigcomply report --view integrity` and with the signing package.
-func verifyLiveRun(t *testing.T, bin, dir, framework, config string, vcfg *spec.VaultConfig, res liveRun) []string {
+func verifyLiveRun(t *testing.T, bin, dir, framework, config, acceptError string, vcfg *spec.VaultConfig, res liveRun) []string {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
@@ -379,7 +387,11 @@ func verifyLiveRun(t *testing.T, bin, dir, framework, config string, vcfg *spec.
 		t.Fatal(vaultOpenProblem(vcfg.Backend, res.code, err))
 	}
 	period, run, keys, problems := liveRunFolder(ctx, v, framework)
-	problems = append(problems, checkOutcomeProblems(res.code, readLiveFile(t, res.stdout), erroredPolicies(ctx, v, keys))...)
+	errored, accepted := erroredPolicies(ctx, v, keys, acceptError)
+	if len(accepted) > 0 {
+		t.Logf("policies in error, as the fixture account intends: %s", strings.Join(accepted, ", "))
+	}
+	problems = append(problems, checkOutcomeProblems(res.code, readLiveFile(t, res.stdout), errored, len(accepted))...)
 	if run == "" {
 		return problems
 	}
@@ -417,25 +429,32 @@ func liveRunFolder(ctx context.Context, v core.Vault, framework string) (period,
 }
 
 // erroredPolicies returns the IDs of the policies whose result.json says
-// error. The reason text is not returned: it names resources.
-func erroredPolicies(ctx context.Context, v core.Vault, keys []string) []string {
-	var out []string
+// error, split by whether the reason holds the text accept. The reason itself
+// is not returned: it names resources.
+func erroredPolicies(ctx context.Context, v core.Vault, keys []string, accept string) (failed, accepted []string) {
 	for _, k := range keys {
 		if !strings.HasSuffix(k, "/result.json") {
 			continue
 		}
 		data, err := v.GetBinary(ctx, k)
 		if err != nil {
-			out = append(out, path.Base(path.Dir(k))+" (result unreadable)")
+			failed = append(failed, path.Base(path.Dir(k))+" (result unreadable)")
 			continue
 		}
 		var pr core.PolicyResult
-		if json.Unmarshal(data, &pr) == nil && pr.Status == core.StatusError {
-			out = append(out, pr.PolicyID)
+		if json.Unmarshal(data, &pr) != nil || pr.Status != core.StatusError {
+			continue
+		}
+		reason, _ := pr.Diag[collectErrorKey].(string) //nolint:errcheck // absent reads as no reason
+		if accept != "" && strings.Contains(reason, accept) {
+			accepted = append(accepted, pr.PolicyID)
+		} else {
+			failed = append(failed, pr.PolicyID)
 		}
 	}
-	sort.Strings(out)
-	return out
+	sort.Strings(failed)
+	sort.Strings(accepted)
+	return failed, accepted
 }
 
 // integrityReportProblems runs the auditor's integrity view against the

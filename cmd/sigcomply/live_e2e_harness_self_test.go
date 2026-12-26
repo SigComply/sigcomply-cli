@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -17,6 +18,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 
+	"github.com/sigcomply/sigcomply-cli/internal/core"
 	"github.com/sigcomply/sigcomply-cli/internal/spec"
 	"github.com/sigcomply/sigcomply-cli/internal/vault"
 )
@@ -75,7 +77,7 @@ func TestLiveE2EHarness_ReportsDamage(t *testing.T) {
 	writeLiveConfig(t, config, defaultFW, srcs, vcfg)
 	res := runLiveBinary(t, bin, dir, "check-soc2", "check", "--config", config, "--no-cloud")
 
-	if got := verifyLiveRun(t, bin, dir, defaultFW, config, &vcfg, res); len(got) != 0 {
+	if got := verifyLiveRun(t, bin, dir, defaultFW, config, "", &vcfg, res); len(got) != 0 {
 		t.Fatalf("an undamaged run reported problems: %q", got)
 	}
 
@@ -109,7 +111,7 @@ func TestLiveE2EHarness_ReportsDamage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got := verifyLiveRun(t, bin, dir, defaultFW, config, &vcfg, res)
+	got := verifyLiveRun(t, bin, dir, defaultFW, config, "", &vcfg, res)
 	rel := strings.TrimPrefix(envelope, run+"/")
 	if !slices.Contains(got, "envelope "+rel+" does not verify") {
 		t.Errorf("tampered envelope: problems %q; want one naming %s", got, rel)
@@ -140,6 +142,7 @@ func TestLiveE2EHarness_CheckOutcomeProblems(t *testing.T) {
 		code    int
 		stdout  string
 		failing []string
+		allowed int
 		want    []string
 	}{
 		{name: "pass", code: 0, stdout: clean},
@@ -148,16 +151,65 @@ func TestLiveE2EHarness_CheckOutcomeProblems(t *testing.T) {
 			`check exit code = 2; want 0 or 1. counts: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; policies in error: soc2.a, soc2.b`,
 			`check reported policies in error: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; policies in error: soc2.a, soc2.b`,
 		}},
+		{name: "only accepted errors", code: 2, stdout: errored, allowed: 2},
+		{name: "one error accepted, one not", code: 2, stdout: errored, failing: []string{"soc2.b"}, allowed: 1, want: []string{
+			`check exit code = 2; want 0 or 1. counts: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; policies in error: soc2.b`,
+			`check reported policies in error: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; policies in error: soc2.b`,
+		}},
+		{name: "an error missing from the vault", code: 2, stdout: errored, allowed: 1, want: []string{
+			`check exit code = 2; want 0 or 1. counts: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; no policy result in error`,
+			`check reported policies in error: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; no policy result in error`,
+		}},
+		{name: "accepted errors do not excuse another exit code", code: 3, stdout: errored, allowed: 2, want: []string{
+			`check exit code = 3; want 0 or 1. counts: "pass=1 fail=0 carried=0 skip=0 error=2 na=0 waived=0"; no policy result in error`,
+		}},
 		{name: "config error prints no counts", code: 3, stdout: "", want: []string{
 			`check exit code = 3; want 0 or 1. counts: ""; no policy result in error`,
 			`check printed no counts line (exit 3)`,
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := checkOutcomeProblems(tc.code, tc.stdout, tc.failing); !slices.Equal(got, tc.want) {
+			if got := checkOutcomeProblems(tc.code, tc.stdout, tc.failing, tc.allowed); !slices.Equal(got, tc.want) {
 				t.Errorf("problems = %q; want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// Only an error whose reason holds the provider's accepted text is let
+// through: the same policy failing for another reason still fails the run.
+func TestLiveE2EHarness_ErroredPolicies(t *testing.T) {
+	ctx := context.Background()
+	vcfg := spec.VaultConfig{Backend: backendLocal, Config: map[string]any{pathKey: t.TempDir()}}
+	v, err := vault.FromConfig(ctx, &vcfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	results := map[string]core.PolicyResult{
+		"soc2.off":     {Status: core.StatusError, Diag: map[string]any{collectErrorKey: "x: no scanner is on, so y"}},
+		"soc2.denied":  {Status: core.StatusError, Diag: map[string]any{collectErrorKey: "x: 403"}},
+		"soc2.no_diag": {Status: core.StatusError},
+		"soc2.pass":    {Status: core.StatusPass, Diag: map[string]any{collectErrorKey: "no scanner is on"}},
+	}
+	keys := make([]string, 0, len(results))
+	for id, pr := range results {
+		pr.PolicyID = id
+		data, err := json.Marshal(pr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		key := "run/" + id + "/result.json"
+		if err := v.PutBinary(ctx, key, data, nil); err != nil {
+			t.Fatal(err)
+		}
+		keys = append(keys, key)
+	}
+	failed, allowed := erroredPolicies(ctx, v, keys, "no scanner is on")
+	if !slices.Equal(failed, []string{"soc2.denied", "soc2.no_diag"}) || !slices.Equal(allowed, []string{"soc2.off"}) {
+		t.Errorf("failed %q, allowed %q", failed, allowed)
+	}
+	if failed, allowed = erroredPolicies(ctx, v, keys, ""); len(failed) != 3 || len(allowed) != 0 {
+		t.Errorf("nothing accepted: failed %q, allowed %q; want all three to fail", failed, allowed)
 	}
 }
 

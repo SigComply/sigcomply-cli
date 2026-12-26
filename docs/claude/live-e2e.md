@@ -53,7 +53,8 @@ Each test, for SOC 2 and then ISO 27001:
 1. Writes a `.sigcomply.yaml` with the provider's sources, a local `manual.pdf` source pointing at
    an empty folder (`check` refuses to plan without one; manual policies then fail, which is
    exit 1), and the vault under a prefix unique to the run (`live-e2e/<UTC time>-<random>`).
-2. Runs `sigcomply check --no-cloud`. Asserts exit 0 or 1 and `error=0` on the counts line.
+2. Runs `sigcomply check --no-cloud`. Asserts exit 0 or 1 and `error=0` on the counts line,
+   except for the one accepted error named under "Sources and what the fixture accounts need".
 3. Lists the run folder in the vault, runs `sigcomply report --view integrity` against it
    (manifest signature and every file hash) and verifies every envelope's signature with
    `sign.VerifyEnvelope`.
@@ -154,7 +155,8 @@ maintainer sets them by hand.
 
 Every source in the allowlist must run with zero errors in a mostly empty account. An empty
 account gives zero records for most sources, and that is a pass for this tier. A source whose API
-is disabled returns an error, which fails the run, so enable each API listed.
+is disabled returns an error, which fails the run, so enable each API listed. The one accepted error
+is `azure.defender` refusing vulnerability findings because every Defender plan is on Free.
 
 | Provider | Allowlist (committed) | The account needs | Env-gated extras |
 |---|---|---|---|

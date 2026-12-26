@@ -14,7 +14,8 @@ import (
 
 // inspector_conformance_test.go: aws.vulnerability_finding L1+L2 (WU-2.6).
 // Hand-authored (findings need a scanned, vulnerable resource): one HIGH
-// active CVE finding with a remediation.
+// active CVE finding with a remediation, and an ENABLED account status shaped
+// after the recorded one of aws.security_services.
 func TestInspectorConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

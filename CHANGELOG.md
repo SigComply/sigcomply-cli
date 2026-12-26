@@ -58,8 +58,12 @@ this file lists the changes a user notices.
 
 ### Fixed
 
+- `aws.inspector` and `azure.defender` no longer let the vulnerability policies pass while nothing
+  scans: they report `error` when Amazon Inspector is off, or when no Defender plan that scans for
+  vulnerabilities is on. `aws.inspector` now also needs `inspector2:BatchGetAccountStatus`.
 - `gcp.scc` no longer lets the vulnerability policies pass while Security Health Analytics is off:
-  they report `error`.
+  they report `error`. That includes new Security Command Center activations, where Google no
+  longer offers that scanner.
 - `gcp.cloud_identity` reads Google's policies the way Google applies them. Google's built-in
   8-character password policy no longer fails a Workspace whose top-level policy requires more. A
   field a password policy leaves out is now Google's default, not the value of another policy.

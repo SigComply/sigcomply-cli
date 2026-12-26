@@ -320,7 +320,7 @@ func (p *Plugin) collectFindings(ctx context.Context) ([]core.EvidenceRecord, er
 	}
 	if state != enablementStateEnabled {
 		return nil, sources.Permanent(fmt.Errorf("gcp.scc: Security Health Analytics is %s on %s, so nothing is scanning and a lack of findings proves nothing: "+
-			"turn it on in Security Command Center, or don't bind gcp.scc to the vulnerability policies", state, p.parent))
+			"turn it on in Security Command Center (Google no longer offers it to new activations), or don't bind gcp.scc to the vulnerability policies", state, p.parent))
 	}
 	findings, err := p.api.ListActiveFindings(ctx, p.parent)
 	if err != nil {

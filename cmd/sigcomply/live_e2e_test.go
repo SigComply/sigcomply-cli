@@ -110,6 +110,9 @@ func TestLiveE2E_Azure(t *testing.T) {
 		sources: func(env map[string]string) []liveSource {
 			return sameConfig(liveAzureSources, map[string]string{"subscription_id": env["LIVE_E2E_AZURE_SUBSCRIPTION_ID"]})
 		},
+		// Defender plans stay on Free in the fixture subscription (they cost
+		// money), so azure.defender must refuse to report findings.
+		acceptError: "azure.defender: no Defender plan that scans for vulnerabilities is on",
 		vault: func(env map[string]string, prefix string) spec.VaultConfig {
 			return spec.VaultConfig{Backend: "azure_blob", Config: map[string]any{
 				"account": env["LIVE_E2E_AZURE_STORAGE_ACCOUNT"], "container": env["LIVE_E2E_AZURE_VAULT_CONTAINER"], "prefix": prefix,

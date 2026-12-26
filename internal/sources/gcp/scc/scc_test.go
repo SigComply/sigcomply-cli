@@ -328,7 +328,7 @@ func TestCollect_FindingsNeedScanner(t *testing.T) {
 					t.Errorf("%s, %d findings, SHA %s: got %d records; want an error", parent, len(findings), state, len(records))
 					continue
 				}
-				for _, want := range []string{"Security Health Analytics", parent, state, "turn it on", "don't bind gcp.scc"} {
+				for _, want := range []string{"Security Health Analytics", parent, state, "turn it on", "new activations", "don't bind gcp.scc"} {
 					if !strings.Contains(err.Error(), want) {
 						t.Errorf("err = %q; want it to mention %q", err, want)
 					}
