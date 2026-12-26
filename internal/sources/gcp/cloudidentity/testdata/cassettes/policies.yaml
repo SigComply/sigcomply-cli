@@ -1,0 +1,56 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 0
+        host: cloudidentity.googleapis.com
+        url: https://cloudidentity.googleapis.com/v1/policies?alt=json&pageSize=100&prettyPrint=false
+        method: GET
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 2385
+        body: |-
+            {"policies":[
+            {"name":"policies/systempassword1","customer":"customers/C0example","policyQuery":{"query":"entity.org_units.exists(org_unit, org_unit.org_unit_id == orgUnitId('03exampleroot')) && entity.licenses.exists(license, license in ['/product/Google-Apps/sku/1010020027'])","orgUnit":"orgUnits/03exampleroot","sortOrder":101.00012},"setting":{"type":"settings/security.password","value":{"allowedStrength":"STRONG","minimumLength":8,"maximumLength":100,"enforceRequirementsAtLogin":false,"allowReuse":false,"expirationDuration":"0s"}},"type":"SYSTEM"},
+            {"name":"policies/systempassword2","customer":"customers/C0example","policyQuery":{"query":"entity.org_units.exists(org_unit, org_unit.org_unit_id == orgUnitId('03exampleroot')) && !entity.licenses.exists(license, license in ['/product/Google-Apps/sku/1010020027'])","orgUnit":"orgUnits/03exampleroot","sortOrder":101.00013},"setting":{"type":"settings/security.password","value":{"allowedStrength":"STRONG","minimumLength":8,"maximumLength":100,"enforceRequirementsAtLogin":false,"allowReuse":false,"expirationDuration":"0s"}},"type":"SYSTEM"},
+            {"name":"policies/adminpassword","customer":"customers/C0example","policyQuery":{"query":"entity.org_units.exists(org_unit, org_unit.org_unit_id == orgUnitId('03exampleroot'))","orgUnit":"orgUnits/03exampleroot","sortOrder":201.00049},"setting":{"type":"settings/security.password","value":{"allowedStrength":"STRONG","minimumLength":14,"maximumLength":100,"enforceRequirementsAtLogin":false,"allowReuse":false,"expirationDuration":"0s"}},"type":"ADMIN"},
+            {"name":"policies/unitpassword","customer":"customers/C0example","policyQuery":{"query":"entity.org_units.exists(org_unit, org_unit.org_unit_id == orgUnitId('03examplesub'))","orgUnit":"orgUnits/03examplesub","sortOrder":202.00001},"setting":{"type":"settings/security.password","value":{"allowedStrength":"STRONG","minimumLength":16,"maximumLength":100,"enforceRequirementsAtLogin":false,"allowReuse":false,"expirationDuration":"7776000s"}},"type":"ADMIN"},
+            {"name":"policies/systemgmail","customer":"customers/C0example","policyQuery":{"query":"entity.org_units.exists(org_unit, org_unit.org_unit_id == orgUnitId('03exampleroot'))","orgUnit":"orgUnits/03exampleroot","sortOrder":101},"setting":{"type":"settings/gmail.confidential_mode","value":{"enableConfidentialMode":true}},"type":"SYSTEM"}
+            ],"nextPageToken":"page-2"}
+        headers:
+            Content-Type:
+                - application/json
+        status: 200 OK
+        code: 200
+        duration: 1ms
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 0
+        host: cloudidentity.googleapis.com
+        url: https://cloudidentity.googleapis.com/v1/policies?alt=json&pageSize=100&pageToken=page-2&prettyPrint=false
+        method: GET
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 879
+        body: |-
+            {"policies":[
+            {"name":"policies/systemadmins2sv","customer":"customers/C0example","policyQuery":{"query":"entity.org_units.exists(org_unit, org_unit.org_unit_id == orgUnitId('03exampleroot')) && entity.groups.exists(group, group.group_id == groupId('WORKSPACE_ALL_ADMIN_GROUP'))","orgUnit":"orgUnits/03exampleroot","group":"WORKSPACE_ALL_ADMIN_GROUP","sortOrder":102.00001},"setting":{"type":"settings/security.two_step_verification_enforcement","value":{"enforcedFrom":"2026-08-24T06:30:00Z"}},"type":"SYSTEM"},
+            {"name":"policies/unit2sv","customer":"customers/C0example","policyQuery":{"query":"entity.org_units.exists(org_unit, org_unit.org_unit_id == orgUnitId('03examplesub'))","orgUnit":"orgUnits/03examplesub","sortOrder":202.00002},"setting":{"type":"settings/security.two_step_verification_enforcement","value":{"enforcedFrom":"1970-01-01T00:00:00Z"}},"type":"ADMIN"}
+            ]}
+        headers:
+            Content-Type:
+                - application/json
+        status: 200 OK
+        code: 200
+        duration: 1ms

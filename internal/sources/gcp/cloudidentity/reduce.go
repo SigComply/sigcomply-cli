@@ -1,75 +1,43 @@
 package cloudidentity
 
 import (
+	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
 	ciapi "google.golang.org/api/cloudidentity/v1"
 )
 
-// reduce.go turns the flat list of `settings/security.password` policies
-// the API returns into the ranked, field-by-field-resolved records the
-// plugin emits.
+// reduce.go picks the policies of one setting type that govern someone, in
+// Google's order.
 //
-// # Why a reduction is needed at all
+// The API returns policies, not the rule in force for a user, and leaves the
+// reduction to the caller. For both settings this plugin reads, Google's
+// reducer is "Max" (Policy API concepts,
+// https://docs.cloud.google.com/identity/docs/concepts/policy-api-concepts):
+// of the policies that apply to a user, the one with the highest sortOrder
+// applies whole. So a field it omits has Google's documented default, never a
+// lower-ranked policy's value, and whether a policy is ADMIN or SYSTEM does
+// not matter.
 //
-// The Cloud Identity Policy API has NO effective-policy endpoint. It
-// returns the policies an administrator created, each carrying only the
-// fields that administrator explicitly set, and leaves the resolution to
-// the caller. Google's documented rule is a per-field one: among the
-// policies that apply to an identity, the highest `policyQuery.sortOrder`
-// that SETS a field supplies that field's value. A policy on its own is
-// therefore a fragment, not a rule in force, and emitting fragments would
-// under-report — an OU policy that sets only `minimumLength` would look
-// like a tenant with no expiry policy at all.
+// A policy that a higher-ranked one covers completely applies to nobody and is
+// dropped: otherwise Google's built-in 8-character password policy would fail
+// a customer who requires 14 everywhere. Covering is recognized only when the
+// higher policy's whole query is one org-unit clause (target), on the same unit
+// or on the root unit. Every other policy is kept, which can cause a false
+// failure, never a false pass.
 //
-// # Which way sortOrder runs, and how it becomes `precedence`
-//
-// They run in OPPOSITE directions and one of them has to be inverted.
-// Google's `sortOrder` is a decimal where the HIGHEST value wins;
-// password_policy.v2's `precedence` is a rank where 1 wins (it was
-// modeled on Okta's priority, which is already 1-is-highest). So the
-// policies are sorted by sortOrder DESCENDING and `precedence` is the
-// 1-based position in that order — position 1 is the highest sortOrder,
-// i.e. the winner. Nothing arithmetic is done to the number itself:
-// sortOrder is a sparse decimal with no defined range, so it is an
-// ordering, and only the ordering survives into the record.
-//
-// # Defending the order against the 2026-09-01 SYSTEM-policy change
-//
-// Google shipped a documented BREAKING change to SYSTEM policies' `name`
-// and `sortOrder` on 2026-09-01. Two consequences are handled here rather
-// than assumed away.
-//
-//  1. SYSTEM policies are ranked BELOW every ADMIN policy regardless of
-//     their sortOrder. A SYSTEM policy is Google's own baseline, not an
-//     administrator's decision, so letting a renumbered system sortOrder
-//     outrank an explicit admin setting would report the baseline as the
-//     rule in force. Ordering by type first makes the ranking immune to
-//     whatever Google renumbers next.
-//  2. The order never depends on a SYSTEM policy's `name` for anything
-//     but a final deterministic tie-break, and the emitted record ID is
-//     the resource name as returned — stable output, and if Google
-//     renames its system policies the effect is a changed record ID, not
-//     a changed verdict.
-//
-// # The approximation, stated plainly
-//
-// Filling a policy's gaps requires knowing which lower-ranked policies
-// also apply to its population, and that needs the org-unit tree, which
-// this API does not return. What the API does give is a total order
-// across all of the customer's policies for this setting type
-// ("relative to all other policies with the same setting type for the
-// customer... no duplicates within this set"), so the reduction walks
-// that total order: each record is completed from the policies ranked
-// below it. For the common shape — a root-OU or SYSTEM baseline plus a
-// handful of narrower overrides — this is exactly Google's own rule,
-// because the baseline applies to everyone. Where an estate has two
-// genuinely disjoint branches, a gap may be filled from a sibling rather
-// than from a shared ancestor. That is an approximation the docs record
-// (docs/architecture/12-multicloud-sources.md) rather than one the code
-// hides, and closing it means reading the OU tree from the Admin SDK —
-// a second API, a second scope, and a second thing to get wrong.
+// An org-unit clause also matches the people in units below it, so a clause on
+// the root matches everyone. Google does not say so in the API reference; the
+// evidence is that:
+//   - child units inherit their parent's settings (Workspace admin help, "How
+//     the organizational structure works");
+//   - published responses attach Google's own defaults, which hold for every
+//     user, to the root unit with this one clause (cisagov/ScubaGoggles,
+//     policyapi_reducer2.json);
+//   - sortOrder there grows with the unit's depth (201 at the root, 202 one
+//     level down, 205 four levels down), which only matters if both match.
 
 // Canonical password_policy.v2 vocabulary this plugin emits.
 const (
@@ -82,9 +50,8 @@ const (
 	strengthWeak           = "weak"
 )
 
-// The four attribute names `defaulted` (and `not_configurable`) are
-// spelled with. They are a closed vocabulary shared with the schema, so
-// they are constants rather than literals scattered through the mapper.
+// The attribute names `defaulted` may carry, a closed vocabulary in the
+// schema.
 const (
 	attrMinLength  = "min_length"
 	attrMaxAgeDays = "max_age_days"
@@ -92,10 +59,7 @@ const (
 	attrComplexity = "complexity"
 )
 
-// Google's documented defaults for a field the tenant never set. These
-// are NOT a fallback for an unread value — see the payload comment in
-// cloudidentity.go for the distinction, which is the whole reason the
-// `defaulted` marker exists.
+// Google's documented defaults for a field the winning policy omits.
 const (
 	defaultMinimumLength   = 8
 	defaultAllowReuse      = false
@@ -109,87 +73,145 @@ const (
 	googleStrengthWeak   = "WEAK"
 )
 
-// settingTypePassword is the Setting type this plugin consumes.
-//
-// Matching is EXACT. If Google ever versions the type string, this
-// constant is the single line to change — a prefix or regex match here
-// would be a second guess layered on the ones the package already has to
-// make, and would risk silently consuming a differently-shaped value.
+// settingTypePassword is the password Setting type, matched exactly.
 const settingTypePassword = "settings/security.password"
 
-// rankedPolicy is one matched policy, already decoded and placed in the
-// customer-wide order.
-type rankedPolicy struct {
-	// id is the policy resource name ("policies/{policy}") — unique
-	// within the customer, which is exactly what the schema's `id`
-	// requires (violations are deduplicated by it).
+// policyTypeSystem is Policy.Type for the policies Google provides.
+const policyTypeSystem = "SYSTEM"
+
+// rankedPolicy is one policy with its decoded setting value.
+type rankedPolicy[T any] struct {
+	// id is the resource name ("policies/{policy}"), unique per customer.
 	id string
-	// customer is "customers/{customerId}" as the API reported it, the
-	// only honest source for the record's scope stamp: it is observed
-	// rather than declared by the operator.
-	customer string
-	// system marks a Google-authored SYSTEM policy (see the file comment).
-	system bool
-	// sortOrder is Google's raw decimal, kept only for ordering.
+	// customer is "customers/{customerId}" as the API reported it.
+	customer  string
 	sortOrder float64
-	// scope is the v2 scope this policy's PolicyQuery describes.
-	scope   string
-	setting passwordSetting
+	scope     string
+	// unit is the org unit the API names for the policy ("orgUnits/{id}"), or
+	// "" when it names none.
+	unit string
+	// unconditional means the policy applies to everyone in unit.
+	unconditional bool
+	setting       T
 }
 
-// matchPasswordPolicies filters the listing down to the password setting
-// and decodes each value.
+// matchPasswordPolicies returns the password policies that govern someone.
+func matchPasswordPolicies(policies []*ciapi.Policy) ([]rankedPolicy[passwordSetting], error) {
+	return matchPolicies(policies, settingTypePassword, decodePasswordSetting)
+}
+
+// matchPolicies decodes the policies of one setting type and returns the ones
+// that govern someone, highest-ranked first. One undecodable value fails the
+// whole match: the rest would look like a complete listing.
 //
-// The filter is CLIENT-SIDE on purpose. The API does support a server-side
-// `filter` (`setting.type.matches('^settings/security\\.password$')`), and
-// using it would be the obvious move — but the escaping of that regex is
-// one of the three details Google publishes no example of, and a
-// production collector in the wild reports `Error(7003)` for every escaped
-// variant it tried. A filter that silently matches nothing would present
-// as "this tenant has no password policy", i.e. as zero records and six
-// vacuous passes: a wrong answer that looks like a legitimate one. Listing
-// everything and comparing a string in Go cannot fail that way. The cost
-// is a page or two extra at 1 QPS on a daily cadence, which is nothing.
-func matchPasswordPolicies(policies []*ciapi.Policy) ([]rankedPolicy, error) {
-	out := make([]rankedPolicy, 0, len(policies))
+// The filter is client-side on purpose. A server-side filter that matched
+// nothing would look like a customer without policies, and rootUnit needs the
+// other setting types.
+func matchPolicies[T any](policies []*ciapi.Policy, settingType string, decode func([]byte) (T, error)) ([]rankedPolicy[T], error) {
+	root := rootUnit(policies)
+	out := make([]rankedPolicy[T], 0, len(policies))
 	for _, p := range policies {
-		if p == nil || p.Setting == nil || p.Setting.Type != settingTypePassword {
+		if p == nil || p.Setting == nil || p.Setting.Type != settingType {
 			continue
 		}
-		ps, err := decodePasswordSetting(p.Setting.Value)
+		setting, err := decode(p.Setting.Value)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, rankedPolicy{
-			id:        p.Name,
-			customer:  p.Customer,
-			system:    p.Type == policyTypeSystem,
-			sortOrder: querySortOrder(p.PolicyQuery),
-			scope:     queryScope(p.PolicyQuery),
-			setting:   ps,
+		unit, unconditional := target(p.PolicyQuery)
+		out = append(out, rankedPolicy[T]{
+			id:            p.Name,
+			customer:      p.Customer,
+			sortOrder:     querySortOrder(p.PolicyQuery),
+			scope:         queryScope(p.PolicyQuery),
+			unit:          unit,
+			unconditional: unconditional,
+			setting:       setting,
 		})
 	}
 	rank(out)
-	return out, nil
+	return dropCovered(out, root), nil
 }
 
-// policyTypeSystem is the Policy.Type value for Google-authored baseline
-// policies, as opposed to "ADMIN" for administrator-created ones.
-const policyTypeSystem = "SYSTEM"
+// rootUnit returns the customer's root org unit, or "" when the listing does
+// not show it. Google attaches the policies it provides to the root, so it is
+// the one unit every SYSTEM policy names, whatever its setting type.
+func rootUnit(policies []*ciapi.Policy) string {
+	root := ""
+	for _, p := range policies {
+		if p == nil || p.Type != policyTypeSystem {
+			continue
+		}
+		switch unit, _ := target(p.PolicyQuery); {
+		case unit == "" || unit == root:
+		case root == "":
+			root = unit
+		default:
+			return ""
+		}
+	}
+	return root
+}
 
-// queryScope maps a PolicyQuery onto the schema's scope vocabulary.
-// Group is checked first: Google sets both helper fields when a query
-// names a group inside an org unit, and the narrower population is the
-// one the record describes. A query naming neither governs the whole
-// customer, which is `account`.
+// orgUnitClause is a query that is exactly one org-unit condition, as the API
+// documents and returns it. The bound variable's name varies.
+var orgUnitClause = regexp.MustCompile(
+	`^entity\.org_units\.exists\(\s*(?:org_unit,\s*org_unit|orgUnit,\s*orgUnit)\.org_unit_id\s*==\s*orgUnitId\('([^']+)'\)\s*\)$`)
+
+// target returns the org unit the API names for a policy ("" for none) and
+// whether the policy applies to everyone in it. The query alone shows that:
+// the orgUnit and group fields are left empty when a query has several values
+// for them, and nothing mirrors a license clause. So a missing query, or one
+// that is not exactly the clause for that unit, counts as conditional.
+func target(q *ciapi.PolicyQuery) (unit string, unconditional bool) {
+	if q == nil {
+		return "", false
+	}
+	unit = strings.TrimSpace(q.OrgUnit)
+	m := orgUnitClause.FindStringSubmatch(strings.TrimSpace(q.Query))
+	return unit, len(m) == 2 && unit == "orgUnits/"+m[1] && strings.TrimSpace(q.Group) == ""
+}
+
+// dropCovered removes each policy that a higher-ranked unconditional policy
+// covers: one on the same org unit, or on the root. The sortOrder must be
+// strictly higher, because nothing says which of two equal ones wins. ranked is
+// highest first.
+// Comparing with the kept policies is enough, because whatever covers a
+// dropped policy covers everything that one would have.
+func dropCovered[T any](ranked []rankedPolicy[T], root string) []rankedPolicy[T] {
+	kept := make([]rankedPolicy[T], 0, len(ranked))
+	for i := range ranked {
+		p := &ranked[i]
+		covered := slices.ContainsFunc(kept, func(a rankedPolicy[T]) bool {
+			return a.unconditional && a.sortOrder > p.sortOrder &&
+				(a.unit == p.unit || (root != "" && a.unit == root))
+		})
+		if !covered {
+			kept = append(kept, *p)
+		}
+	}
+	return kept
+}
+
+// queryScope maps a PolicyQuery onto the schema's scope vocabulary, narrowest
+// population first. The query is read too, because the helper fields stay
+// empty for a query with several values: such a policy must not be reported as
+// governing the whole account. The schema has no value for "holders of a
+// license", so a query with only that condition is a group of people.
 func queryScope(q *ciapi.PolicyQuery) string {
-	switch {
-	case q == nil:
+	if q == nil {
 		return scopeAccount
-	case strings.TrimSpace(q.Group) != "":
+	}
+	query := strings.TrimSpace(q.Query)
+	switch {
+	case strings.TrimSpace(q.Group) != "",
+		// A negated group clause excludes people from the org unit.
+		strings.Contains(strings.ReplaceAll(query, "!entity.groups.", ""), "entity.groups."):
 		return scopeGroup
-	case strings.TrimSpace(q.OrgUnit) != "":
+	case strings.TrimSpace(q.OrgUnit) != "", strings.Contains(query, "entity.org_units."):
 		return scopeOrgUnit
+	case query != "":
+		return scopeGroup
 	default:
 		return scopeAccount
 	}
@@ -202,26 +224,19 @@ func querySortOrder(q *ciapi.PolicyQuery) float64 {
 	return q.SortOrder
 }
 
-// rank orders policies highest-authority first: administrator policies
-// before Google's SYSTEM baseline, then sortOrder descending (Google's
-// direction: highest wins), then resource name ascending so two policies
-// that tie produce byte-identical output on every run.
-func rank(ps []rankedPolicy) {
+// rank orders policies by sortOrder, highest (Google's winner) first, so that
+// index+1 is the schema's precedence, where 1 wins. The name only keeps the
+// output stable if two ever tie.
+func rank[T any](ps []rankedPolicy[T]) {
 	sort.SliceStable(ps, func(i, j int) bool {
-		a, b := ps[i], ps[j]
-		if a.system != b.system {
-			return !a.system
+		if ps[i].sortOrder != ps[j].sortOrder {
+			return ps[i].sortOrder > ps[j].sortOrder
 		}
-		if a.sortOrder != b.sortOrder {
-			return a.sortOrder > b.sortOrder
-		}
-		return a.id < b.id
+		return ps[i].id < ps[j].id
 	})
 }
 
-// effective is one policy resolved against the ranked list: every field
-// answered, and every field that fell through to Google's documented
-// default flagged.
+// effective is one password policy with every field answered.
 type effective struct {
 	minLength        int64
 	maxAgeDays       int64
@@ -230,65 +245,52 @@ type effective struct {
 	// strengthKnown is false when Google reported an allowedStrength this
 	// plugin does not recognize. See mapStrength.
 	strengthKnown bool
-	defaulted     []string
+	// defaulted names the fields the policy omits, which have Google's
+	// documented default.
+	defaulted []string
 }
 
-// resolve answers every field for the policy at index i, consulting the
-// policies ranked below it for anything i does not set, and falling back
-// to Google's documented default when nothing in the order sets it.
-//
-// The `defaulted` marker names only the fields that reached that last
-// step. A field inherited from a lower-ranked policy is NOT defaulted —
-// an administrator did set it, just not on this policy.
-func resolve(ranked []rankedPolicy, i int) effective {
+// resolve answers every field of one policy.
+func resolve(ps *passwordSetting) effective {
 	var eff effective
 
-	if v := firstMinLength(ranked, i); v != nil {
-		eff.minLength = int64(*v)
+	if ps.MinimumLength != nil {
+		eff.minLength = int64(*ps.MinimumLength)
 	} else {
 		eff.minLength = defaultMinimumLength
 		eff.defaulted = append(eff.defaulted, attrMinLength)
 	}
 
-	if v := firstExpiration(ranked, i); v != nil {
-		eff.maxAgeDays = v.days()
+	if ps.ExpirationDuration != nil {
+		eff.maxAgeDays = ps.ExpirationDuration.days()
 	} else {
 		eff.maxAgeDays = defaultExpirationDays
 		eff.defaulted = append(eff.defaulted, attrMaxAgeDays)
 	}
 
-	if v := firstAllowReuse(ranked, i); v != nil {
-		// Google states the PERMISSION ("may a previous password be set
-		// again?"); the schema states the CONTROL ("is reuse prevented?").
-		// The inversion belongs here, in the source — a clause containing
-		// a vendor's polarity is how substitutability rots.
-		eff.reusePrevented = !*v
+	// Google states the permission ("may a password be reused?"), the schema
+	// the control ("is reuse prevented?").
+	if ps.AllowReuse != nil {
+		eff.reusePrevented = !*ps.AllowReuse
 	} else {
 		eff.reusePrevented = !defaultAllowReuse
 		eff.defaulted = append(eff.defaulted, attrReuse)
 	}
 
-	if v := firstStrength(ranked, i); v != nil {
-		eff.passwordStrength, eff.strengthKnown = mapStrength(*v)
+	if ps.AllowedStrength != nil {
+		eff.passwordStrength, eff.strengthKnown = mapStrength(*ps.AllowedStrength)
 	} else {
 		eff.passwordStrength, eff.strengthKnown = mapStrength(defaultAllowedStrength)
-		if eff.strengthKnown {
-			eff.defaulted = append(eff.defaulted, attrComplexity)
-		}
+		eff.defaulted = append(eff.defaulted, attrComplexity)
 	}
 
 	return eff
 }
 
-// mapStrength translates Google's enum into the schema's.
-//
-// An unrecognized value — a new enum arm, or ALLOWED_STRENGTH_UNSPECIFIED
-// — reports "not known" rather than erroring the run or picking a side.
-// The caller then omits complexity_model and password_strength entirely,
-// so the complexity clause filters the record out of scope and reports a
-// vacuous clause: "nothing here was examined", which is true. Guessing
-// `strong` would hand out a green tick on a value we could not read, and
-// erroring would break a customer's CI because Google extended an enum.
+// mapStrength translates Google's enum into the schema's. An unrecognized
+// value (a new enum arm, or ALLOWED_STRENGTH_UNSPECIFIED) is "not known": the
+// caller then omits both complexity fields, so the complexity clause reports
+// that it examined nothing rather than passing a value nobody could read.
 func mapStrength(s string) (string, bool) {
 	switch strings.ToUpper(strings.TrimSpace(s)) {
 	case googleStrengthStrong:
@@ -298,46 +300,4 @@ func mapStrength(s string) (string, bool) {
 	default:
 		return "", false
 	}
-}
-
-// The four field-walkers below are spelled out rather than expressed
-// through reflection or generics-over-struct-fields: each one names the
-// field it reads, so a field added to passwordSetting that nobody wired
-// in is visible as an absent walker rather than as a silently-skipped
-// attribute.
-
-func firstMinLength(ranked []rankedPolicy, from int) *flexInt {
-	for i := from; i < len(ranked); i++ {
-		if v := ranked[i].setting.MinimumLength; v != nil {
-			return v
-		}
-	}
-	return nil
-}
-
-func firstExpiration(ranked []rankedPolicy, from int) *flexDuration {
-	for i := from; i < len(ranked); i++ {
-		if v := ranked[i].setting.ExpirationDuration; v != nil {
-			return v
-		}
-	}
-	return nil
-}
-
-func firstAllowReuse(ranked []rankedPolicy, from int) *bool {
-	for i := from; i < len(ranked); i++ {
-		if v := ranked[i].setting.AllowReuse; v != nil {
-			return v
-		}
-	}
-	return nil
-}
-
-func firstStrength(ranked []rankedPolicy, from int) *string {
-	for i := from; i < len(ranked); i++ {
-		if v := ranked[i].setting.AllowedStrength; v != nil {
-			return v
-		}
-	}
-	return nil
 }

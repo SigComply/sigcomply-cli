@@ -1,89 +1,28 @@
-// Package cloudidentity implements the gcp.cloud_identity source plugin:
-// it reads the Google Workspace / Cloud Identity password and 2-Step
-// Verification enforcement policies through the Cloud Identity Policy API
-// and emits password_policy.v2 and mfa_policy records, so the seven
-// password controls (SOC 2 CC6.1 ×5, ISO 27001 8.5 ×2) and the two
-// org-wide MFA controls evaluate automatically on a Google-backed estate
-// instead of skipping.
+// Package cloudidentity implements the gcp.cloud_identity source plugin: it
+// reads the Google Workspace / Cloud Identity password and 2-Step Verification
+// enforcement policies through the Cloud Identity Policy API and emits
+// password_policy.v2 and mfa_policy records.
 //
-// # Why the plugin is named for the API and not for the setting
+// The plugin is named for the API, not the setting: one listing serves every
+// setting type, with the same credential and the same quota of one query per
+// second per customer. The listing is fetched once per run for both types.
 //
-// gcp.cloud_identity, not gcp.password_policy. The repo names a GCP
-// plugin after the API surface it reads — gcp.directory is the Admin SDK
-// Directory API, gcp.scc is Security Command Center — and reserves the
-// resource-shaped name for AWS, where aws.password_policy reads one IAM
-// call that returns exactly one thing. The Cloud Identity Policy API is
-// not that: `settings/security.password` is one of dozens of setting
-// types it serves (gmail.*, drive.*, security.*), all through the same
-// list endpoint, the same super-admin delegation and the same 1 QPS
-// budget. A second setting type therefore belongs in THIS plugin, reusing
-// this credential and this listing, and gcp.password_policy would have
-// made that impossible to do without either a misnamed plugin or a second
-// one paying the quota twice.
+// Each record is one policy that governs someone, ranked by Google's order.
+// reduce.go has the rules, setting.go decodes the password value, and
+// mfapolicy.go covers 2-Step Verification.
 //
-// # What it emits
+// Complexity is complexity_model "strength_enum", never the four per-class
+// booleans: Google documents STRONG as entropy plus breach screening and says
+// a strong password needs no specific number of characters of a type.
 //
-// One password_policy.v2 record per policy the API returns for
-// `settings/security.password`, ranked and resolved — see reduce.go for
-// the ordering (Google's sortOrder runs the opposite way from the
-// schema's precedence) and for the field-by-field reduction the API
-// leaves to the caller.
+// A listing without a password policy gives no password record: a record made
+// only of documented defaults would describe a setting the API never
+// mentioned, and the consuming clauses report the gap as vacuous. mfa_policy
+// differs, see mfapolicy.go.
 //
-// One mfa_policy record per policy the API returns for
-// `settings/security.two_step_verification_enforcement`, each judged on
-// its own value — see mfapolicy.go, which also explains the one case where
-// that half reports Google's documented default.
-//
-// Both halves read the same listing, fetched once per run (Plugin.listing):
-// the API allows one query per second per customer, so a second slot
-// listing again would spend that budget for the same bytes.
-//
-// Complexity is emitted as complexity_model "strength_enum" with
-// password_strength strong|weak, never as the four per-class booleans.
-// Google states in its own administrator documentation that a strong
-// password "doesn't need to have a specific number of characters of a
-// specific type" — STRONG is entropy plus breach and common-password
-// screening, explicitly not a character-class rule — so mapping STRONG to
-// four trues would fabricate a claim the vendor itself disclaims.
-//
-// # Zero password policies is a real answer, and it is not synthesized
-//
-// Whether a tenant is guaranteed to have at least one `security.password`
-// policy is unverified. If the listing contains none, this plugin emits
-// NO records. It does not invent a record out of Google's documented
-// defaults: with nothing returned there is no evidence that the API was
-// even answering about a password policy, and the defaults would then be
-// read out of a manual and signed into an envelope — the category error
-// password_policy.v2 exists to prevent. Every consuming clause is
-// is_set-guarded, so zero records lands as an out-of-scope, vacuous
-// clause ("nothing here was examined") rather than as a false verdict.
-// The MFA half differs on purpose when the listing is non-empty: its slot
-// is shared with GitHub's org policy, so silence there could pass a
-// Workspace that never enforced 2SV (mfapolicy.go).
-//
-// # No L2 cassette — deliberately, and here is what closes it
-//
-// Every other source in this repo owes an L2 cassette. This one does not
-// have one, and the absence is a decision rather than an omission: Google
-// publishes no sample response body for `settings/security.password`, so
-// a hand-authored cassette would be a recording of our own guesses,
-// asserted against the code that made them. It would pass forever and
-// prove nothing, while looking exactly like coverage.
-//
-// What is tested instead is the property that makes the guesses
-// harmless: the decoders accept EVERY shape the unverified details could
-// take (setting.go), a shape outside that set is a hard error rather than
-// a zero, and the ranking and reduction are exercised through the API
-// seam with fakes. Pointing cloudidentity_live_test.go
-// (//go:build live) at a real tenant records the truth; recording a
-// cassette from that same tenant is what closes this gap for good. See
-// docs/architecture/12-multicloud-sources.md.
-//
-// # Test injection
-//
-// The API interface is the single seam; the real adapter wraps
-// *ciapi.Service, pages the listing and paces itself against the 1 QPS
-// per-customer quota, which Google does not raise on request.
+// Tests inject the API interface. The cassette is hand-authored from published
+// responses, because no test Workspace exists; cloudidentity_live_test.go
+// checks a real one.
 package cloudidentity
 
 import (
@@ -184,44 +123,11 @@ func (*Plugin) Init(context.Context, map[string]any) error { return nil }
 // Okta and Entra emitters' exactly — policies bind to the evidence type,
 // never to a vendor.
 //
-// # Why nothing here is a pointer, and why that is safe
-//
-// The other emitters use pointers to keep "absent" distinguishable from
-// zero. This one does not need to, because after the reduction in
-// reduce.go EVERY field has an answer: either an administrator set it
-// somewhere in the policy order, or Google's documented default is in
-// force. No value reaches this struct as a Go zero by accident — each one
-// is either a decoded pointer that was non-nil or a named default
-// constant, and TestNoFieldIsAnAccidentalZero pins that.
-//
-// The two exceptions carry omitempty and mean it: ComplexityModel and
-// PasswordStrength are omitted together when Google reported an
-// allowedStrength this plugin does not recognize (see mapStrength), which
-// is the one case where the source genuinely cannot answer.
-//
-// # `defaulted`, and why it is not the Entra category error
-//
-// Google's API returns ONLY explicitly-set values, and its own contract
-// defines an omitted field as "the documented default applies". So when
-// `minimumLength` is absent from every policy, `8` is not a number read
-// out of a manual and asserted about a tenant nobody asked — the API WAS
-// asked, it returned this tenant's policy resource, and the omission is
-// this tenant's answer. That is the difference from Entra, where no call
-// says anything at all about minimum length and the number would be
-// invented wholesale; azure.entra therefore reports not_configurable and
-// no value, which is right there and would be wrong here.
-//
-// The marker is what keeps it honest: the auditor reading the envelope
-// sees both the value in force AND that it came from Google's default
-// rather than from an administrator's decision. Reporting absence instead
-// would be MORE misleading in effect, not less — every consuming clause
-// guards its reads with is_set, so a never-configured tenant would
-// produce seven vacuous passes and this collector would fail to close the
-// exact gap it was written to close.
-//
-// not_configurable is absent by construction: every attribute here IS
-// configurable in Google, which is what makes `defaulted` the right
-// marker and not that one.
+// Nothing is a pointer because every field has an answer: the policy sets it,
+// or it has Google's documented default and `defaulted` names it. That is not
+// a guess: the API returned this customer's policy, and its contract defines
+// an omitted field as "the default applies". The exception is the two
+// complexity fields, omitted together when mapStrength does not know the value.
 type passwordPolicyPayload struct {
 	ID               string   `json:"id"`
 	Provider         string   `json:"provider"`
@@ -281,27 +187,20 @@ func (p *Plugin) listing(ctx context.Context) ([]*ciapi.Policy, error) {
 	return policies, nil
 }
 
-// collectPasswordPolicies keeps the password policies of the listing,
-// ranks them and emits one record each.
+// collectPasswordPolicies emits one record per password policy that governs
+// someone.
 //
-// reuse_prevention_count is never emitted: Google exposes allowReuse as a
-// bare boolean and documents no history depth at all, so the depth clause
-// filters these records out of scope (a vacuous pass, visible as such)
-// rather than being answered with a guess. max/min-length ceilings and
-// enforceRequirementsAtLogin are read but not emitted — password_policy.v2
-// has no field for them and no clause asks.
+// reuse_prevention_count is never emitted: Google exposes allowReuse as a bare
+// boolean and documents no history depth.
 func (p *Plugin) collectPasswordPolicies(policies []*ciapi.Policy) ([]core.EvidenceRecord, error) {
 	ranked, err := matchPasswordPolicies(policies)
 	if err != nil {
 		return nil, err
 	}
-	// Zero matched policies → zero records. See the package doc: a
-	// synthesized record would be the fabrication this schema exists to
-	// prevent, and the is_set-guarded clauses report the absence honestly.
 	now := p.now()
 	records := make([]core.EvidenceRecord, 0, len(ranked))
 	for i := range ranked {
-		body, err := json.Marshal(payloadFor(ranked, i))
+		body, err := json.Marshal(payloadFor(&ranked[i], i+1))
 		if err != nil {
 			return nil, fmt.Errorf("gcp.cloud_identity: marshal password policy payload: %w", err)
 		}
@@ -314,26 +213,20 @@ func (p *Plugin) collectPasswordPolicies(policies []*ciapi.Policy) ([]core.Evide
 			Scope:       recordScope(ranked[i].customer),
 		})
 	}
-	// Payloads are built in RANK order because the reduction reads
-	// downward through it, but records are returned in ID order like every
-	// other plugin's: envelope bytes must be stable across runs, and the
-	// rank is not lost by sorting — it is in each payload's `precedence`,
-	// which is where a consumer can actually read it.
+	// ID order, like every plugin, keeps envelope bytes stable; the rank is in
+	// each payload's precedence.
 	sort.SliceStable(records, func(i, j int) bool { return records[i].ID < records[j].ID })
 	return records, nil
 }
 
-// payloadFor builds the record for the policy at index i of the ranked
-// list.
-func payloadFor(ranked []rankedPolicy, i int) passwordPolicyPayload {
-	eff := resolve(ranked, i)
+// payloadFor builds the record for one policy; precedence 1 wins.
+func payloadFor(p *rankedPolicy[passwordSetting], precedence int) passwordPolicyPayload {
+	eff := resolve(&p.setting)
 	out := passwordPolicyPayload{
-		ID:       ranked[i].id,
-		Provider: providerGoogle,
-		Scope:    ranked[i].scope,
-		// precedence is the 1-based position in the sortOrder-descending
-		// order: 1 wins. See reduce.go for why the inversion is needed.
-		Precedence:     i + 1,
+		ID:             p.id,
+		Provider:       providerGoogle,
+		Scope:          p.scope,
+		Precedence:     precedence,
 		MinLength:      eff.minLength,
 		MaxAgeDays:     eff.maxAgeDays,
 		ReusePrevented: eff.reusePrevented,
@@ -378,9 +271,8 @@ type realPolicies struct {
 	pageInterval time.Duration
 }
 
-// ListPolicies pages the full policy listing, with NO server-side filter
-// — see matchPasswordPolicies for why the filter is not used even though
-// the API offers one.
+// ListPolicies pages the full listing, without a server-side filter: see
+// matchPolicies.
 func (r *realPolicies) ListPolicies(ctx context.Context) ([]*ciapi.Policy, error) {
 	var out []*ciapi.Policy
 	call := r.svc.Policies.List().PageSize(listPageSize)

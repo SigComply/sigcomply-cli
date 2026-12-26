@@ -8,16 +8,12 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
-// reduce_test.go covers the two things the Cloud Identity Policy API
-// leaves to the caller: the ORDER (Google's sortOrder runs the opposite
-// way from the schema's precedence, and a SYSTEM policy is a baseline
-// rather than a decision) and the field-by-field REDUCTION (each policy
-// carries only what an administrator explicitly set, so a fragment has to
-// be completed before it describes a rule in force).
+// reduce_test.go covers the order, the scope and how a password value becomes
+// record fields. governing_test.go covers which policies become records.
 
 // pol builds one Policy resource. value is the raw setting JSON, so a
 // test can express "this policy sets only minimumLength" literally,
-// which is the case the whole reduction exists for.
+// as the API returns it.
 func pol(name, typ string, sortOrder float64, q *ciapi.PolicyQuery, value string) *ciapi.Policy {
 	if q == nil {
 		q = &ciapi.PolicyQuery{}
@@ -32,20 +28,37 @@ func pol(name, typ string, sortOrder float64, q *ciapi.PolicyQuery, value string
 	}
 }
 
-func orgUnit(id string) *ciapi.PolicyQuery { return &ciapi.PolicyQuery{OrgUnit: "orgUnits/" + id} }
-func group(id string) *ciapi.PolicyQuery {
-	return &ciapi.PolicyQuery{OrgUnit: "orgUnits/root", Group: "groups/" + id}
+// orgUnit targets everyone in a unit, the way Google writes it.
+func orgUnit(id string) *ciapi.PolicyQuery { return unitQuery(id, "") }
+
+// unitQuery targets a unit with a further condition.
+func unitQuery(id, condition string) *ciapi.PolicyQuery {
+	return &ciapi.PolicyQuery{OrgUnit: "orgUnits/" + id, Query: unitClause(id) + condition}
 }
 
-// TestRank_HighestSortOrderWinsAndAdminOutranksSystem pins the direction
-// of the inversion. Google: highest sortOrder wins. The schema:
-// precedence 1 wins. So rank() sorts DESCENDING and position 1 is the
-// highest sortOrder — if this ever flips, every Google record reports the
-// weakest policy as the governing one.
-func TestRank_HighestSortOrderWinsAndAdminOutranksSystem(t *testing.T) {
+func unitClause(id string) string {
+	return "entity.org_units.exists(org_unit, org_unit.org_unit_id == orgUnitId('" + id + "'))"
+}
+
+func groupClause(id string) string {
+	return "entity.groups.exists(group, group.group_id == groupId('" + id + "'))"
+}
+
+func group(id string) *ciapi.PolicyQuery {
+	q := unitQuery("root", " && "+groupClause(id))
+	q.Group = "groups/" + id
+	return q
+}
+
+// TestRank_HighestSortOrderWinsWhateverTheType pins the direction of the
+// inversion: Google's highest sortOrder wins, the schema's precedence 1 wins.
+// If it flips, every record reports the weakest policy as the governing one.
+// Google documents no other factor, so a SYSTEM policy with a higher sortOrder
+// outranks an administrator's.
+func TestRank_HighestSortOrderWinsWhateverTheType(t *testing.T) {
 	ranked, err := matchPasswordPolicies([]*ciapi.Policy{
 		pol("policies/low", "ADMIN", 1, orgUnit("a"), `{}`),
-		pol("policies/system", "SYSTEM", 9999, nil, `{}`),
+		pol("policies/system", "SYSTEM", 102, nil, `{}`),
 		pol("policies/high", "ADMIN", 300, group("eng"), `{}`),
 		pol("policies/mid", "ADMIN", 20, orgUnit("b"), `{}`),
 	})
@@ -53,15 +66,10 @@ func TestRank_HighestSortOrderWinsAndAdminOutranksSystem(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := make([]string, 0, len(ranked))
-	for _, r := range ranked {
-		got = append(got, r.id)
+	for i := range ranked {
+		got = append(got, ranked[i].id)
 	}
-	// Google shipped a BREAKING change to SYSTEM policies' name and
-	// sortOrder on 2026-09-01, so a system sortOrder is not something to
-	// trust against an administrator's explicit setting — here 9999 would
-	// otherwise win outright. Type is compared first for exactly that
-	// reason.
-	want := []string{"policies/high", "policies/mid", "policies/low", "policies/system"}
+	want := []string{"policies/high", "policies/system", "policies/mid", "policies/low"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("rank order = %v, want %v", got, want)
 	}
@@ -128,6 +136,12 @@ func TestQueryScope(t *testing.T) {
 		// an org unit. The narrower population is the one the record
 		// describes, so group wins.
 		{"group_inside_an_org_unit_is_a_group", group("contractors"), scopeGroup},
+		// The helper fields stay empty for a query with several values; none
+		// of these governs the whole account.
+		{"several_groups", unitQuery("root", " && ("+groupClause("a")+" || "+groupClause("b")+")"), scopeGroup},
+		{"negated_group", unitQuery("root", " && !"+groupClause("a")), scopeOrgUnit},
+		{"several_units", &ciapi.PolicyQuery{Query: unitClause("a") + " || " + unitClause("b")}, scopeOrgUnit},
+		{"license_only", &ciapi.PolicyQuery{Query: licenseClause}, scopeGroup},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -138,60 +152,7 @@ func TestQueryScope(t *testing.T) {
 	}
 }
 
-// TestResolve_TakesEachFieldFromTheHighestRankedPolicyThatSetsIt is the
-// reduction itself. Three policies each set a different field; the
-// top-ranked record must end up carrying all three, because that is what
-// its population actually experiences.
-func TestResolve_TakesEachFieldFromTheHighestRankedPolicyThatSetsIt(t *testing.T) {
-	ranked, err := matchPasswordPolicies([]*ciapi.Policy{
-		pol("policies/top", "ADMIN", 300, group("eng"), `{"minimumLength":16}`),
-		pol("policies/mid", "ADMIN", 200, orgUnit("eng"), `{"expirationDuration":"7776000s","minimumLength":12}`),
-		pol("policies/base", "ADMIN", 100, orgUnit("root"), `{"allowReuse":true,"allowedStrength":"WEAK","minimumLength":8}`),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	top := resolve(ranked, 0)
-	if top.minLength != 16 {
-		t.Errorf("top min_length = %d, want 16 (its own value wins)", top.minLength)
-	}
-	if top.maxAgeDays != 90 {
-		t.Errorf("top max_age_days = %d, want 90 (inherited from policies/mid)", top.maxAgeDays)
-	}
-	if top.reusePrevented {
-		t.Error("top reuse_prevented = true, want false (allowReuse true, inherited from policies/base)")
-	}
-	if top.passwordStrength != strengthWeak {
-		t.Errorf("top password_strength = %q, want %q (inherited from policies/base)", top.passwordStrength, strengthWeak)
-	}
-	// Nothing fell through to a Google default: every field was set by
-	// SOMEBODY, which is what `defaulted` must not claim otherwise.
-	if len(top.defaulted) != 0 {
-		t.Errorf("top defaulted = %v, want empty — every field was explicitly set somewhere", top.defaulted)
-	}
-
-	// The middle policy inherits downward only: it must NOT pick up the
-	// top policy's minimumLength 16, because a higher-ranked policy
-	// governs a narrower population and says nothing about this one.
-	mid := resolve(ranked, 1)
-	if mid.minLength != 12 {
-		t.Errorf("mid min_length = %d, want 12 (never inherits upward)", mid.minLength)
-	}
-
-	// The base policy sets no expiry, and nothing below it does either, so
-	// this is the one field that reaches Google's documented default.
-	base := resolve(ranked, 2)
-	if base.maxAgeDays != defaultExpirationDays {
-		t.Errorf("base max_age_days = %d, want the documented default %d", base.maxAgeDays, defaultExpirationDays)
-	}
-	if !reflect.DeepEqual(base.defaulted, []string{attrMaxAgeDays}) {
-		t.Errorf("base defaulted = %v, want [%s] only", base.defaulted, attrMaxAgeDays)
-	}
-}
-
-// TestResolve_EmptyPolicyIsEveryDocumentedDefault, Marked: the case (d)
-// decision. Google returns only explicitly-set values and its own
+// TestResolve_EmptyPolicyIsEveryDocumentedDefaultMarked: Google returns only explicitly-set values and its own
 // contract defines an omission as "the default applies", so the value is
 // reported — and every one of them is named in `defaulted` so an auditor
 // reads the value AND where it came from.
@@ -200,7 +161,7 @@ func TestResolve_EmptyPolicyIsEveryDocumentedDefaultMarked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	eff := resolve(ranked, 0)
+	eff := resolve(&ranked[0].setting)
 	if eff.minLength != defaultMinimumLength {
 		t.Errorf("min_length = %d, want %d", eff.minLength, defaultMinimumLength)
 	}
@@ -233,7 +194,7 @@ func TestResolve_ExplicitValuesAreNotMarkedDefaulted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	eff := resolve(ranked, 0)
+	eff := resolve(&ranked[0].setting)
 	if len(eff.defaulted) != 0 {
 		t.Errorf("defaulted = %v, want empty", eff.defaulted)
 	}
@@ -254,7 +215,7 @@ func TestMapStrength_UnknownArmIsNotAnAnswerAndNotADefault(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	eff := resolve(ranked, 0)
+	eff := resolve(&ranked[0].setting)
 	if eff.strengthKnown || eff.passwordStrength != "" {
 		t.Errorf("strength = %q/%v, want unknown", eff.passwordStrength, eff.strengthKnown)
 	}

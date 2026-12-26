@@ -11,60 +11,24 @@ import (
 
 // setting.go decodes the value of a `settings/security.password` Setting.
 //
-// # Why this file exists at all
+// The API documents the value as an untyped object, and the Go client hands it
+// over raw. Published responses show minimumLength as a number and
+// expirationDuration as a Duration string ("0s", "2592000s"); Google documents
+// neither encoding, so the decoders also take the other form.
 //
-// The Cloud Identity Policy API models a Setting's value as an untyped
-// `google.protobuf.Struct` — the generated Go client hands it over as a
-// raw `googleapi.RawMessage` and offers no struct for it. So the shape is
-// ours to assert. Google documents the FIELD NAMES of
-// `settings/security.password` (minimumLength, maximumLength,
-// allowedStrength, allowReuse, expirationDuration,
-// enforceRequirementsAtLogin) but publishes NO sample response body
-// anywhere, which leaves the JSON encoding of two of them genuinely
-// unverifiable without a real tenant.
+// Anything else is an error, never a zero: max_age_days 0 means "observed: no
+// expiry", which soc2.cc6.1.password_expiry_90d passes, so a decode bug would
+// show up as a green tick.
 //
-// The response to an unverifiable wire detail is not to pick the likelier
-// option and hope. It is to accept every shape the detail could plausibly
-// take, and to fail loudly on anything outside that set — so the
-// collector is correct under either possibility rather than correct under
-// one of them. That is what flexInt and flexDuration are for.
-//
-// # The dangerous failure this design exists to prevent
-//
-// A silently-failed decode would leave a Go zero value behind, and for
-// max_age_days the zero is not a neutral "unknown": `0` is the schema's
-// encoding of an OBSERVED no-expiry, which
-// soc2.cc6.1.password_expiry_90d deliberately PASSES (NIST 800-63B treats
-// no expiry as correct where rotation is event-driven). A decode bug
-// would therefore not show up as a broken run — it would show up as a
-// green tick. Every decoder below returns an error instead of a zero, and
-// Collect propagates it, so the failure mode is a loud run rather than a
-// quiet pass. TestFlexDuration_* and TestCollect_DecodeFailureIsAnError
-// pin exactly that.
-//
-// # Pointers everywhere
-//
-// Every field is a pointer because the API returns ONLY explicitly-set
-// values: nil here means "this tenant never set it", which is a fact
-// about the tenant and not a hole in the read. What the plugin does with
-// that distinction — report the documented default and mark the field in
-// `defaulted` — is in reduce.go.
+// Every field is a pointer because the API returns only the fields a policy
+// sets. reduce.go gives an omitted one Google's documented default.
 
-// errDecode is the sentinel for "a field of the password setting did not
-// decode". It is deliberately one error for the whole file: every caller
-// treats a decode failure identically (hard error, never a zero), and a
-// per-field taxonomy would invite a caller to handle one kind leniently.
+// errDecode is the sentinel for a password setting field that did not decode.
 var errDecode = errors.New("gcp.cloud_identity: undecodable settings/security.password value")
 
-// passwordSetting is the decoded `settings/security.password` value.
-//
-// MaximumLength and EnforceRequirementsAtLogin are decoded but not
-// emitted: password_policy.v2 has no field for either, and no shipped
-// clause asks about them. They are kept here rather than dropped because
-// decoding them is how a shape change in them is noticed (a string where
-// an integer was expected errors the run) and because a "maximum length"
-// clause, if one is ever written, needs the value to already be read
-// rather than a second API call bolted on.
+// passwordSetting is the decoded value. MaximumLength and
+// EnforceRequirementsAtLogin have no password_policy.v2 field; they are decoded
+// so that a change in their shape is noticed.
 type passwordSetting struct {
 	MinimumLength              *flexInt      `json:"minimumLength"`
 	MaximumLength              *flexInt      `json:"maximumLength"`
@@ -74,11 +38,9 @@ type passwordSetting struct {
 	EnforceRequirementsAtLogin *bool         `json:"enforceRequirementsAtLogin"`
 }
 
-// decodePasswordSetting decodes one Setting value. Unknown fields are
-// ignored on purpose — Google adding a seventh attribute must not break
-// a customer's run — but a KNOWN field arriving in an undecodable shape
-// is fatal, because that is the case where continuing means emitting a
-// number nobody read.
+// decodePasswordSetting decodes one Setting value. Unknown fields are ignored,
+// so a new Google attribute does not break a run; a known field in an
+// undecodable shape is an error.
 func decodePasswordSetting(raw []byte) (passwordSetting, error) {
 	var ps passwordSetting
 	if len(raw) == 0 {
@@ -90,21 +52,12 @@ func decodePasswordSetting(raw []byte) (passwordSetting, error) {
 	return ps, nil
 }
 
-// flexInt is an integer that decodes from either a JSON number or a JSON
-// string.
-//
-// Both are live possibilities and neither can be confirmed without a
-// tenant: the proto3 JSON mapping encodes int64 as a STRING and int32 as
-// a number, and Google does not publish the field's proto type or a
-// sample body. Accepting both costs four lines and removes the guess.
+// flexInt is an integer decoded from a JSON number or, as the proto3 mapping
+// writes int64, a JSON string.
 type flexInt int64
 
-// UnmarshalJSON accepts 8, "8", and 8.0 (an integral JSON float, which
-// some JSON producers emit for whole numbers), and rejects everything
-// else. A JSON null leaves the value untouched; because every use site
-// holds a *flexInt, encoding/json sets the pointer to nil for null
-// without calling this method at all, so null and absent converge on
-// "not set" — which is what Google's contract means by both.
+// UnmarshalJSON accepts 8, "8" and 8.0. For a JSON null encoding/json leaves
+// the *flexInt nil, so null and absent both mean "not set".
 func (v *flexInt) UnmarshalJSON(b []byte) error {
 	text := strings.TrimSpace(string(b))
 	if text == nullLiteral {
@@ -137,19 +90,8 @@ const nullLiteral = "null"
 // secondsPerDay converts an expiry duration into the schema's days.
 const secondsPerDay = 86400
 
-// flexDuration is `expirationDuration`, decoded from either shape it
-// could arrive in.
-//
-// THIS IS THE ONE THE WHOLE FILE IS ABOUT. Google documents the field and
-// publishes no example of it. Two encodings are plausible and only one
-// can be right: a protobuf Duration STRING ("7776000s" — what the proto3
-// JSON mapping prescribes, and what the only third-party fixtures we
-// could find show) or a bare INTEGER of seconds. Rather than betting on
-// the string, this decoder takes either, and takes the fractional form
-// the Duration grammar also permits ("7776000.500s").
-//
-// Anything else is an error, never a zero. See the file comment for why
-// a zero here would pass the expiry policy rather than fail the run.
+// flexDuration is `expirationDuration`: a protobuf Duration string ("7776000s",
+// "7776000.500s") or a bare number of seconds.
 type flexDuration struct {
 	// Seconds is float64 rather than int64 because the protobuf Duration
 	// grammar allows up to nine fractional digits. Every real expiry is a

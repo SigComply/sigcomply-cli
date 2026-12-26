@@ -16,8 +16,7 @@ import (
 )
 
 // mfapolicy_test.go covers the mfa_policy half of the plugin through the
-// API seam. Like the password half it has no cassette: Google publishes no
-// sample body for settings/security.two_step_verification_enforcement.
+// API seam. governing_test.go covers which policies become records.
 
 // twoSV builds a 2SV enforcement policy with the given setting value.
 func twoSV(name, typ string, sortOrder float64, q *ciapi.PolicyQuery, value string) *ciapi.Policy {
@@ -52,6 +51,13 @@ const (
 	testCustomerID = "C03abc123"
 )
 
+// mfaFieldsGoogleNeverSets are the mfa_policy fields Google cannot answer: a
+// policy has no display name and no exclusion list, and 2SV enforcement is
+// the one mechanism, so naming it would repeat provider.
+var mfaFieldsGoogleNeverSets = []string{
+	"mfa_policy.name", "mfa_policy.enforced_by", "mfa_policy.has_exclusions",
+}
+
 // fixedNow is 2026-09-21T12:00:00Z.
 const (
 	enforcedPast   = `{"enforcedFrom":"2026-01-01T00:00:00Z"}`
@@ -69,37 +75,34 @@ func TestMFA_Conformance(t *testing.T) {
 		Request:       core.SlotRequest{AcceptedTypes: []string{EvidenceTypeMFAPolicy}},
 		EvidenceTypes: sourcetest.BuiltinEvidenceTypes(t),
 		WantScope:     &core.RecordScope{Account: testCustomerID},
-		OptionalFields: []string{
-			// The Policy API returns no display name for a policy.
-			"mfa_policy.name",
-			// Google has one mechanism (2SV enforcement), so naming it
-			// would repeat provider.
-			"mfa_policy.enforced_by",
-			// A 2SV policy targets one OU or group; Google has no
-			// exclusion list on it.
-			"mfa_policy.has_exclusions",
-			// Only on the synthesized default record;
-			// TestMFA_NoEnforcementPolicyIsTheDocumentedDefault covers it.
-			"mfa_policy.defaulted",
-		},
+		// defaulted is only on the synthesized default record.
+		OptionalFields: append([]string{"mfa_policy.defaulted"}, mfaFieldsGoogleNeverSets...),
 	})
 	if len(recs) != 2 {
 		t.Fatalf("records = %d, want 2", len(recs))
 	}
 }
 
-// An enforcedFrom at or before the run time is enforcement in force; a
-// future one is a scheduled rollout, which does not yet require anything.
+// An enforcedFrom between the epoch and the run time is enforcement in
+// force. A future one is a scheduled rollout, which does not yet require
+// anything, and one at (or before) the 1970 epoch is how Google stores
+// enforcement turned off.
 func TestMFA_EnforcedFromDecidesTheAnswer(t *testing.T) {
 	got := byID(t, collectMFA(t, newPlugin(
 		twoSV("policies/past", "ADMIN", 400, orgUnit("a"), enforcedPast),
 		twoSV("policies/now", "ADMIN", 300, orgUnit("b"), enforcedNow),
 		twoSV("policies/future", "ADMIN", 200, orgUnit("c"), enforcedFuture),
 		twoSV("policies/off", "ADMIN", 100, orgUnit("d"), notEnforced),
+		twoSV("policies/epoch", "ADMIN", 90, orgUnit("e"), epoch),
+		twoSV("policies/epoch_offset", "ADMIN", 80, orgUnit("f"), `{"enforcedFrom":"1970-01-01T05:30:00+05:30"}`),
+		twoSV("policies/before_epoch", "ADMIN", 70, orgUnit("g"), `{"enforcedFrom":"0001-01-01T00:00:00Z"}`),
+		twoSV("policies/after_epoch", "ADMIN", 60, orgUnit("h"), `{"enforcedFrom":"1970-01-01T00:00:01Z"}`),
 	)))
 	want := map[string]bool{
 		"policies/past": true, "policies/now": true,
 		"policies/future": false, "policies/off": false,
+		"policies/epoch": false, "policies/epoch_offset": false,
+		"policies/before_epoch": false, "policies/after_epoch": true,
 	}
 	for id, w := range want {
 		if got[id][keyTwoFactorRequired] != w {
@@ -109,8 +112,7 @@ func TestMFA_EnforcedFromDecidesTheAnswer(t *testing.T) {
 }
 
 // A policy of this setting type without enforcedFrom is how an OU is left
-// unenforced. It must not inherit the root's enforcement the way a password
-// policy inherits fields from lower-ranked policies: doing so would turn an
+// unenforced. It must not inherit the root's enforcement: that would turn an
 // exempted OU into a pass.
 func TestMFA_NoGapFillFromLowerRankedPolicies(t *testing.T) {
 	got := byID(t, collectMFA(t, newPlugin(
@@ -127,13 +129,13 @@ func TestMFA_NoGapFillFromLowerRankedPolicies(t *testing.T) {
 
 func TestMFA_RankAndScopeReachTheRecord(t *testing.T) {
 	got := byID(t, collectMFA(t, newPlugin(
-		twoSV("policies/system", "SYSTEM", 9999, nil, notEnforced),
-		twoSV("policies/root", "ADMIN", 100, orgUnit("root"), enforcedPast),
+		twoSV("policies/system", "SYSTEM", 50, nil, notEnforced),
+		twoSV("policies/unit", "ADMIN", 100, orgUnit("sales"), enforcedPast),
 		twoSV("policies/eng", "ADMIN", 300, group("eng"), enforcedPast),
 	)))
 	want := map[string]map[string]any{
 		"policies/eng":    {keyPrecedence: float64(1), keyScope: scopeGroup},
-		"policies/root":   {keyPrecedence: float64(2), keyScope: scopeOrgUnit},
+		"policies/unit":   {keyPrecedence: float64(2), keyScope: scopeOrgUnit},
 		"policies/system": {keyPrecedence: float64(3), keyScope: scopeAccount},
 	}
 	for id, w := range want {
@@ -146,9 +148,7 @@ func TestMFA_RankAndScopeReachTheRecord(t *testing.T) {
 			t.Errorf("%s provider = %v", id, got[id][keyProvider])
 		}
 	}
-	// A SYSTEM baseline without enforcedFrom reads false even under an
-	// enforcing root policy: a false failure, by design ("What it cannot
-	// see" in mfapolicy.go).
+	// Nobody enforces 2SV for the rest of the customer, and the record says so.
 	if got["policies/system"][keyTwoFactorRequired] != false {
 		t.Errorf("system baseline = %v, want false", got["policies/system"])
 	}
@@ -214,16 +214,6 @@ func TestMFA_NullOrBlankEnforcedFromIsNotEnforced(t *testing.T) {
 		if got["policies/x"][keyTwoFactorRequired] != false {
 			t.Errorf("%s: payload = %v", value, got["policies/x"])
 		}
-	}
-}
-
-// Pins the documented limit: with no OU tree, an estate whose only 2SV
-// policy enforces one group yields that record alone. OUs no policy names
-// are not represented (see "What it cannot see" in mfapolicy.go).
-func TestMFA_OnlyNamedPopulationsAreReported(t *testing.T) {
-	recs := collectMFA(t, newPlugin(twoSV("policies/eng", "ADMIN", 300, group("eng"), enforcedPast)))
-	if len(recs) != 1 || recs[0].ID != "policies/eng" {
-		t.Fatalf("records = %+v, want the one named policy", recs)
 	}
 }
 

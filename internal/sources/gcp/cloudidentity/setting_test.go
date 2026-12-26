@@ -8,12 +8,9 @@ import (
 
 // setting_test.go pins the tolerant decoder.
 //
-// The point of these cases is NOT that Google sends one shape or the
-// other — nobody outside Google knows which, which is the whole problem.
-// The point is that the collector is correct under EITHER, and that
-// anything outside the accepted set stops the run instead of leaving a
-// zero behind. That is a real property of this code, not a bet on an
-// unverified fact.
+// Google documents neither encoding, so the collector must be correct under
+// either, and anything outside the accepted set must stop the run instead of
+// leaving a zero behind.
 
 // TestFlexDuration_AcceptsEitherWireShape is the central case: the same
 // 90 days, expressed every way the two candidate encodings allow.

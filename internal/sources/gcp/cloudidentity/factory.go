@@ -20,7 +20,7 @@ func init() {
 // thing that can be declared wrongly, and the only version of it that is
 // evidence rather than assertion.
 //
-// Credentials come from ADC carrying a Workspace SUPER-ADMIN context,
+// Credentials come from ADC carrying a Workspace super-admin context,
 // normally via service-account impersonation (target_service_account) plus
 // domain-wide delegation (impersonate_subject, which requires
 // target_service_account). The delegated scope must be allow-listed

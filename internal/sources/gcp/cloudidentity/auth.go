@@ -18,8 +18,12 @@ import (
 // vocabulary for the other.
 //
 // Zero value: Application Default Credentials with the read-only policies
-// scope. The ADC identity itself must be a Workspace SUPER ADMIN — the
-// Policy API grants no narrower role.
+// scope. The identity must be able to read the customer's policies. A super
+// admin can; that is the supported setup. Google also lets a delegated
+// administrator list the policies their role permits, but does not document
+// which role covers the two settings read here. The plugin never sets
+// returnAccessibleResources, which would turn missing access into a partial
+// listing that looks complete; without it Google can refuse the call.
 //
 // TargetServiceAccount: ADC (e.g. a Workload Identity Federation
 // credential in CI) impersonates this service account via the IAM

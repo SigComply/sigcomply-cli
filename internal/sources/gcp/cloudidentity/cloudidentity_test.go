@@ -20,15 +20,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// cloudidentity_test.go is the plugin's L1 suite, and it is deliberately
-// the WHOLE automated suite: there is no L2 cassette here. Google
-// publishes no sample response body for settings/security.password, so a
-// hand-authored cassette would record our own guesses and then assert
-// them against the code that made them — permanent green, zero
-// information, and indistinguishable from coverage at a glance. See the
-// package doc and docs/architecture/12-multicloud-sources.md; recording a
-// cassette against a real tenant (the same one cloudidentity_live_test.go
-// needs) is what closes it.
+// cloudidentity_test.go: the password half and the auth wiring, through the
+// API seam.
 
 var fixedNow = time.Date(2026, 9, 21, 12, 0, 0, 0, time.UTC)
 
@@ -71,15 +64,23 @@ func payload(t *testing.T, r *core.EvidenceRecord) map[string]any {
 	return m
 }
 
+// passwordFieldsGoogleNeverSets are the v2 fields Google cannot answer (no
+// character classes, history depth, display name or sign-on MFA; every
+// attribute is configurable), plus defaulted, which is absent when the
+// policy sets everything (TestCollect_DefaultedMarksTheValueAndKeepsIt).
+var passwordFieldsGoogleNeverSets = []string{
+	"password_policy.v2.name",
+	"password_policy.v2.reuse_prevention_count",
+	"password_policy.v2.requires_uppercase", "password_policy.v2.requires_lowercase",
+	"password_policy.v2.requires_numbers", "password_policy.v2.requires_symbols",
+	"password_policy.v2.complexity_description",
+	"password_policy.v2.not_configurable",
+	"password_policy.v2.mfa_required",
+	"password_policy.v2.defaulted",
+}
+
 // TestCollect_Conformance runs the shared harness (schema validation,
-// completeness, determinism, metadata) over a realistic two-policy
-// tenant. The exempt list is the set of v2 fields Google structurally
-// cannot answer: it has no per-class booleans (allowedStrength is an
-// opaque rating and Google says so), no history depth at all, no policy
-// display name, no sign-on MFA attribute on a password policy — and
-// not_configurable is absent because every attribute here IS
-// configurable, which is exactly what makes `defaulted` the right marker
-// instead.
+// completeness, determinism, metadata) over a two-policy tenant.
 func TestCollect_Conformance(t *testing.T) {
 	recs := sourcetest.RunConformance(t, &sourcetest.Options{
 		Plugin: newPlugin(
@@ -87,22 +88,10 @@ func TestCollect_Conformance(t *testing.T) {
 				`{"minimumLength":12,"expirationDuration":"7776000s","allowReuse":false,"allowedStrength":"STRONG"}`),
 			pol("policies/eng", "ADMIN", 300, group("eng"), `{"minimumLength":16}`),
 		),
-		Request:       core.SlotRequest{AcceptedTypes: []string{EvidenceTypeID}},
-		EvidenceTypes: sourcetest.BuiltinEvidenceTypes(t),
-		WantScope:     &core.RecordScope{Account: "C03abc123"},
-		OptionalFields: []string{
-			"password_policy.v2.name",
-			"password_policy.v2.reuse_prevention_count",
-			"password_policy.v2.requires_uppercase", "password_policy.v2.requires_lowercase",
-			"password_policy.v2.requires_numbers", "password_policy.v2.requires_symbols",
-			"password_policy.v2.complexity_description",
-			"password_policy.v2.not_configurable",
-			"password_policy.v2.mfa_required",
-			// Absent here on purpose: this tenant set every attribute, so
-			// there is nothing to mark. TestCollect_DefaultedMarksTheValue
-			// covers the present case.
-			"password_policy.v2.defaulted",
-		},
+		Request:        core.SlotRequest{AcceptedTypes: []string{EvidenceTypeID}},
+		EvidenceTypes:  sourcetest.BuiltinEvidenceTypes(t),
+		WantScope:      &core.RecordScope{Account: testCustomerID},
+		OptionalFields: passwordFieldsGoogleNeverSets,
 	})
 	if len(recs) != 2 {
 		t.Fatalf("records = %d, want 2", len(recs))
@@ -140,13 +129,9 @@ func TestCollect_RankAndScopeReachTheRecord(t *testing.T) {
 	}
 }
 
-// TestCollect_NoPasswordPolicyEmitsNoRecords: whether a tenant always has
-// at least one security.password policy is unverified, so zero is handled
-// as a real outcome. Nothing is synthesized from Google's documented
-// defaults — with no policy resource returned there is no evidence the
-// API answered about a password policy at all, and the defaults would
-// then be read out of a manual and signed. Every consuming clause is
-// is_set-guarded, so this lands as a vacuous clause rather than a verdict.
+// TestCollect_NoPasswordPolicyEmitsNoRecords: with no password policy in
+// the listing nothing is synthesized from Google's documented defaults (see
+// the package doc), so the consuming clauses report vacuous.
 func TestCollect_NoPasswordPolicyEmitsNoRecords(t *testing.T) {
 	other := &ciapi.Policy{
 		Name:        "policies/gmail",
@@ -298,9 +283,7 @@ func TestCollect_PropagatesAListError(t *testing.T) {
 }
 
 // Records are returned ID-sorted (the shared harness requires it and
-// envelope bytes depend on it) while the reduction still reads in rank
-// order. The rank survives in `precedence`, which is the readable place
-// for it.
+// envelope bytes depend on it); the rank survives in `precedence`.
 func TestCollect_RecordsAreIDSortedWhileRankSurvivesInPrecedence(t *testing.T) {
 	recs := collect(t, newPlugin(
 		pol("policies/zzz", "ADMIN", 900, orgUnit("a"), `{}`),
