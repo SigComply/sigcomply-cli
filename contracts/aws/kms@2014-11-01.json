@@ -438,6 +438,23 @@
     }
    }
   },
+  "com.amazonaws.kms#EncapsulationAlgorithmSpec": {
+   "type": "enum",
+   "members": {
+    "ML_KEM": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "ML_KEM"
+     }
+    }
+   }
+  },
+  "com.amazonaws.kms#EncapsulationAlgorithmSpecList": {
+   "type": "list",
+   "member": {
+    "target": "com.amazonaws.kms#EncapsulationAlgorithmSpec"
+   }
+  },
   "com.amazonaws.kms#EncryptionAlgorithmSpec": {
    "type": "enum",
    "members": {
@@ -806,6 +823,10 @@
      "target": "com.amazonaws.kms#KeyAgreementAlgorithmSpecList",
      "traits": {}
     },
+    "EncapsulationAlgorithms": {
+     "target": "com.amazonaws.kms#EncapsulationAlgorithmSpecList",
+     "traits": {}
+    },
     "MultiRegion": {
      "target": "com.amazonaws.kms#NullableBooleanType",
      "traits": {}
@@ -937,6 +958,24 @@
      "traits": {
       "smithy.api#enumValue": "ECC_NIST_EDWARDS25519"
      }
+    },
+    "ML_KEM_512": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "ML_KEM_512"
+     }
+    },
+    "ML_KEM_768": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "ML_KEM_768"
+     }
+    },
+    "ML_KEM_1024": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "ML_KEM_1024"
+     }
     }
    }
   },
@@ -1019,6 +1058,12 @@
      "traits": {
       "smithy.api#enumValue": "KEY_AGREEMENT"
      }
+    },
+    "ENCAPSULATE_DECAPSULATE": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "ENCAPSULATE_DECAPSULATE"
+     }
     }
    }
   },
@@ -1068,6 +1113,10 @@
     },
     "Marker": {
      "target": "com.amazonaws.kms#MarkerType",
+     "traits": {}
+    },
+    "ResourceOwners": {
+     "target": "com.amazonaws.kms#ResourceOwnersList",
      "traits": {}
     }
    },
@@ -1262,6 +1311,36 @@
      "max": 32
     },
     "smithy.api#pattern": "^([a-z]+-){2,3}\\d+$"
+   }
+  },
+  "com.amazonaws.kms#ResourceOwnerType": {
+   "type": "enum",
+   "members": {
+    "SELF": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "SELF"
+     }
+    },
+    "OTHER_ACCOUNTS_VIA_RAM": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "OTHER_ACCOUNTS_VIA_RAM"
+     }
+    }
+   },
+   "traits": {}
+  },
+  "com.amazonaws.kms#ResourceOwnersList": {
+   "type": "list",
+   "member": {
+    "target": "com.amazonaws.kms#ResourceOwnerType"
+   },
+   "traits": {
+    "smithy.api#length": {
+     "min": 1,
+     "max": 2
+    }
    }
   },
   "com.amazonaws.kms#RotationPeriodInDaysType": {

@@ -687,7 +687,10 @@
           "type": "array",
           "items": {
             "$ref": "../../common-types/v1/common.json#/definitions/SubResource"
-          }
+          },
+          "x-ms-identifiers": [
+            "id"
+          ]
         }
       }
     },
@@ -2288,19 +2291,28 @@
           "type": "array",
           "items": {
             "$ref": "../../common-types/v1/common.json#/definitions/SubResource"
-          }
+          },
+          "x-ms-identifiers": [
+            "id"
+          ]
         },
         "applicationGatewayBackendAddressPools": {
           "type": "array",
           "items": {
             "$ref": "../../common-types/v1/common.json#/definitions/SubResource"
-          }
+          },
+          "x-ms-identifiers": [
+            "id"
+          ]
         },
         "loadBalancerBackendAddressPools": {
           "type": "array",
           "items": {
             "$ref": "../../common-types/v1/common.json#/definitions/SubResource"
-          }
+          },
+          "x-ms-identifiers": [
+            "id"
+          ]
         }
       }
     },

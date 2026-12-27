@@ -301,8 +301,8 @@
         "progress": {
           "type": "integer",
           "format": "int32",
-          "minimum": 1,
-          "maximum": 99
+          "minimum": 0,
+          "maximum": 100
         }
       }
     },
@@ -313,7 +313,7 @@
         "resourceType",
         "resourceWithoutLocation",
         "policyDefinitionReferenceId",
-        "resourcePercentage",
+        "resourceRolloutPercentage",
         "userPrincipalId",
         "groupPrincipalId"
       ],
@@ -338,8 +338,8 @@
             "value": "policyDefinitionReferenceId"
           },
           {
-            "name": "resourcePercentage",
-            "value": "resourcePercentage"
+            "name": "resourceRolloutPercentage",
+            "value": "resourceRolloutPercentage"
           },
           {
             "name": "userPrincipalId",

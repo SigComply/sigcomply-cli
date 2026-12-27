@@ -88,6 +88,11 @@
        "required": false,
        "documentation": "ResourceArnList containing list of resource arns",
        "type": "stringArray"
+      },
+      "IsSearchOperation": {
+       "required": false,
+       "documentation": "Set to true for SearchVectors to route to the Search FQDN",
+       "type": "boolean"
       }
      },
      "conditions": [
@@ -112,6 +117,15 @@
        "argv": [
         {
          "ref": "UseFIPS"
+        },
+        true
+       ]
+      },
+      {
+       "fn": "booleanEquals",
+       "argv": [
+        {
+         "ref": "UseDualStack"
         },
         true
        ]
@@ -150,12 +164,27 @@
        ]
       },
       {
-       "fn": "booleanEquals",
+       "fn": "parseURL",
        "argv": [
         {
-         "ref": "UseDualStack"
-        },
-        true
+         "ref": "Endpoint"
+        }
+       ],
+       "assign": "parsedEndpoint"
+      },
+      {
+       "fn": "stringEquals",
+       "argv": [
+        "dynamodb.{Region}.{PartitionResult#dualStackDnsSuffix}",
+        {
+         "fn": "getAttr",
+         "argv": [
+          {
+           "ref": "parsedEndpoint"
+          },
+          "authority"
+         ]
+        }
        ]
       },
       {
@@ -176,9 +205,15 @@
       {
        "fn": "stringEquals",
        "argv": [
-        "https://dynamodb.{Region}.{PartitionResult#dualStackDnsSuffix}",
+        "search-dynamodb.{Region}.{PartitionResult#dualStackDnsSuffix}",
         {
-         "ref": "Endpoint"
+         "fn": "getAttr",
+         "argv": [
+          {
+           "ref": "parsedEndpoint"
+          },
+          "authority"
+         ]
         }
        ]
       },
@@ -188,6 +223,42 @@
         {
          "ref": "AccountIdEndpointMode"
         }
+       ]
+      },
+      {
+       "fn": "stringEquals",
+       "argv": [
+        {
+         "ref": "Region"
+        },
+        "us-gov-east-1"
+       ]
+      },
+      {
+       "fn": "stringEquals",
+       "argv": [
+        {
+         "ref": "Region"
+        },
+        "cn-north-1"
+       ]
+      },
+      {
+       "fn": "stringEquals",
+       "argv": [
+        {
+         "ref": "Region"
+        },
+        "cn-northwest-1"
+       ]
+      },
+      {
+       "fn": "stringEquals",
+       "argv": [
+        {
+         "ref": "Region"
+        },
+        "us-gov-west-1"
        ]
       },
       {
@@ -240,12 +311,10 @@
           {
            "ref": "ParsedArn_ssa_2"
           },
-          "region"
+          "service"
          ]
         },
-        {
-         "ref": "Region"
-        }
+        "dynamodb"
        ]
       },
       {
@@ -257,10 +326,12 @@
           {
            "ref": "ParsedArn_ssa_2"
           },
-          "service"
+          "region"
          ]
         },
-        "dynamodb"
+        {
+         "ref": "Region"
+        }
        ]
       },
       {
@@ -422,6 +493,21 @@
         },
         "aws-us-gov"
        ]
+      },
+      {
+       "fn": "booleanEquals",
+       "argv": [
+        {
+         "fn": "coalesce",
+         "argv": [
+          {
+           "ref": "IsSearchOperation"
+          },
+          false
+         ]
+        },
+        true
+       ]
       }
      ],
      "results": [
@@ -484,6 +570,15 @@
       {
        "conditions": [],
        "endpoint": {
+        "url": "https://search-dynamodb-fips.{Region}.{PartitionResult#dualStackDnsSuffix}",
+        "properties": {},
+        "headers": {}
+       },
+       "type": "endpoint"
+      },
+      {
+       "conditions": [],
+       "endpoint": {
         "url": "https://dynamodb-fips.{Region}.{PartitionResult#dualStackDnsSuffix}",
         "properties": {},
         "headers": {}
@@ -498,7 +593,25 @@
       {
        "conditions": [],
        "endpoint": {
+        "url": "https://search-dynamodb.{Region}.{PartitionResult#dnsSuffix}",
+        "properties": {},
+        "headers": {}
+       },
+       "type": "endpoint"
+      },
+      {
+       "conditions": [],
+       "endpoint": {
         "url": "https://dynamodb.{Region}.{PartitionResult#dnsSuffix}",
+        "properties": {},
+        "headers": {}
+       },
+       "type": "endpoint"
+      },
+      {
+       "conditions": [],
+       "endpoint": {
+        "url": "https://search-dynamodb-fips.{Region}.{PartitionResult#dnsSuffix}",
         "properties": {},
         "headers": {}
        },
@@ -520,6 +633,42 @@
       },
       {
        "conditions": [],
+       "error": "Invalid Configuration: AccountIdEndpointMode is required but account endpoints are not supported in this region",
+       "type": "error"
+      },
+      {
+       "conditions": [],
+       "endpoint": {
+        "url": "https://search-dynamodb.{Region}.{PartitionResult#dualStackDnsSuffix}",
+        "properties": {},
+        "headers": {}
+       },
+       "type": "endpoint"
+      },
+      {
+       "conditions": [],
+       "endpoint": {
+        "url": "https://dynamodb.{Region}.{PartitionResult#dualStackDnsSuffix}",
+        "properties": {},
+        "headers": {}
+       },
+       "type": "endpoint"
+      },
+      {
+       "conditions": [],
+       "endpoint": {
+        "url": "https://{ParsedArn_ssa_2#accountId}.search-ddb.{Region}.{PartitionResult#dualStackDnsSuffix}",
+        "properties": {
+         "metricValues": [
+          "O"
+         ]
+        },
+        "headers": {}
+       },
+       "type": "endpoint"
+      },
+      {
+       "conditions": [],
        "endpoint": {
         "url": "https://{ParsedArn_ssa_2#accountId}.ddb.{Region}.{PartitionResult#dualStackDnsSuffix}",
         "properties": {
@@ -534,7 +683,33 @@
       {
        "conditions": [],
        "endpoint": {
+        "url": "https://{ParsedArn_ssa_1#accountId}.search-ddb.{Region}.{PartitionResult#dualStackDnsSuffix}",
+        "properties": {
+         "metricValues": [
+          "O"
+         ]
+        },
+        "headers": {}
+       },
+       "type": "endpoint"
+      },
+      {
+       "conditions": [],
+       "endpoint": {
         "url": "https://{ParsedArn_ssa_1#accountId}.ddb.{Region}.{PartitionResult#dualStackDnsSuffix}",
+        "properties": {
+         "metricValues": [
+          "O"
+         ]
+        },
+        "headers": {}
+       },
+       "type": "endpoint"
+      },
+      {
+       "conditions": [],
+       "endpoint": {
+        "url": "https://{AccountId}.search-ddb.{Region}.{PartitionResult#dualStackDnsSuffix}",
         "properties": {
          "metricValues": [
           "O"
@@ -569,22 +744,21 @@
       },
       {
        "conditions": [],
-       "error": "Invalid Configuration: AccountIdEndpointMode is required but account endpoints are not supported in this partition",
+       "error": "DualStack is enabled but this partition does not support DualStack",
        "type": "error"
       },
       {
        "conditions": [],
        "endpoint": {
-        "url": "https://dynamodb.{Region}.{PartitionResult#dualStackDnsSuffix}",
-        "properties": {},
+        "url": "https://{ParsedArn_ssa_2#accountId}.search-ddb.{Region}.{PartitionResult#dnsSuffix}",
+        "properties": {
+         "metricValues": [
+          "O"
+         ]
+        },
         "headers": {}
        },
        "type": "endpoint"
-      },
-      {
-       "conditions": [],
-       "error": "DualStack is enabled but this partition does not support DualStack",
-       "type": "error"
       },
       {
        "conditions": [],
@@ -602,7 +776,33 @@
       {
        "conditions": [],
        "endpoint": {
+        "url": "https://{ParsedArn_ssa_1#accountId}.search-ddb.{Region}.{PartitionResult#dnsSuffix}",
+        "properties": {
+         "metricValues": [
+          "O"
+         ]
+        },
+        "headers": {}
+       },
+       "type": "endpoint"
+      },
+      {
+       "conditions": [],
+       "endpoint": {
         "url": "https://{ParsedArn_ssa_1#accountId}.ddb.{Region}.{PartitionResult#dnsSuffix}",
+        "properties": {
+         "metricValues": [
+          "O"
+         ]
+        },
+        "headers": {}
+       },
+       "type": "endpoint"
+      },
+      {
+       "conditions": [],
+       "endpoint": {
+        "url": "https://{AccountId}.search-ddb.{Region}.{PartitionResult#dnsSuffix}",
         "properties": {
          "metricValues": [
           "O"
@@ -632,8 +832,8 @@
       }
      ],
      "root": 2,
-     "nodeCount": 67,
-     "nodes": "/////wAAAAH/////AAAAAAAAAAUAAAADAAAAAQAAAAQF9eEZAAAAAgX14QEAAABBAAAAAQAAAD8AAAAGAAAAAgAAADQAAAAHAAAAAwAAAAgF9eEZAAAABAAAADMAAAAJAAAABgAAAB4AAAAKAAAACQAAAAsF9eELAAAACgAAAA0AAAAMAAAAGgX14RMF9eELAAAACwAAAB0AAAAOAAAADAAAAA8AAAAUAAAADQAAABAAAAAUAAAADgAAABEAAAAUAAAADwAAABIAAAAUAAAAEAAAABMAAAAUAAAAEQX14RYAAAAUAAAAEgAAABUAAAAbAAAAEwAAABYAAAAbAAAAFAAAABcAAAAbAAAAFQAAABgAAAAbAAAAFgAAABkAAAAbAAAAFwAAABoAAAAbAAAAGAX14RcAAAAbAAAAGQAAABwAAAAdAAAAGwX14RgF9eERAAAAGgX14RIF9eELAAAABwAAAB8F9eEVAAAACQAAACAF9eEUAAAACgAAACIAAAAhAAAAGgX14RMF9eEUAAAACwAAADIAAAAjAAAADAAAACQAAAApAAAADQAAACUAAAApAAAADgAAACYAAAApAAAADwAAACcAAAApAAAAEAAAACgAAAApAAAAEQX14Q4AAAApAAAAEgAAACoAAAAwAAAAEwAAACsAAAAwAAAAFAAAACwAAAAwAAAAFQAAAC0AAAAwAAAAFgAAAC4AAAAwAAAAFwAAAC8AAAAwAAAAGAX14Q8AAAAwAAAAGQAAADEAAAAyAAAAGwX14RAF9eERAAAAGgX14RIF9eEUAAAABgX14QYF9eEHAAAAAwAAADUF9eEZAAAABAX14QUAAAA2AAAABQAAADgAAAA3AAAABgX14QoF9eENAAAABgAAADwAAAA5AAAACQAAADoAAAA7AAAAGgX14QgAAAA7AAAAHAX14QsF9eEMAAAABwAAAD0F9eEKAAAACQAAAD4F9eEJAAAAGgX14QgF9eEJAAAAAgX14QEAAABAAAAAAwAAAEIAAABBAAAABgX14QIF9eEEAAAABgX14QIAAABDAAAACAX14QMF9eEE"
+     "nodeCount": 90,
+     "nodes": "/////wAAAAH/////AAAAAAAAAAYAAAADAAAAAQAAAAQF9eEjAAAAAgX14QEAAAAFAAAAAwX14QIF9eEEAAAAAQAAAFUAAAAHAAAAAgAAAEUAAAAIAAAAAwAAACYAAAAJAAAABAAAAAoF9eEjAAAABQX14QcAAAALAAAACwAAAAwAAABNAAAADAAAABIAAAANAAAADQAAABIAAAAOAAAADgAAABIAAAAPAAAADwAAABIAAAAQAAAAEAAAABIAAAARAAAAIAX14REAAABNAAAAEQAAACUAAAATAAAAEgAAABQAAAAZAAAAEwAAABUAAAAZAAAAFAAAABYAAAAZAAAAFQAAABcAAAAZAAAAFgAAABgAAAAZAAAAFwAAACQAAAAZAAAAGAAAABoAAAAgAAAAGQAAABsAAAAgAAAAGgAAABwAAAAgAAAAGwAAAB0AAAAgAAAAHAAAAB4AAAAgAAAAHQAAAB8AAAAgAAAAHgAAACMAAAAgAAAAHwAAACEAAAAlAAAAIQAAACIF9eEaAAAAIwX14SEF9eEiAAAAIwX14R8F9eEgAAAAIwX14R0F9eEeAAAAIAX14RsAAABNAAAABAAAACcF9eEjAAAABQX14QYAAAAoAAAACQAAACkF9eEcAAAACwAAACoAAABEAAAADAAAADAAAAArAAAADQAAADAAAAAsAAAADgAAADAAAAAtAAAADwAAADAAAAAuAAAAEAAAADAAAAAvAAAAIAX14REAAABEAAAAEQAAAEMAAAAxAAAAEgAAADIAAAA3AAAAEwAAADMAAAA3AAAAFAAAADQAAAA3AAAAFQAAADUAAAA3AAAAFgAAADYAAAA3AAAAFwAAAEIAAAA3AAAAGAAAADgAAAA+AAAAGQAAADkAAAA+AAAAGgAAADoAAAA+AAAAGwAAADsAAAA+AAAAHAAAADwAAAA+AAAAHQAAAD0AAAA+AAAAHgAAAEEAAAA+AAAAHwAAAD8AAABDAAAAIQAAAEAF9eEaAAAAIwX14RgF9eEZAAAAIwX14RYF9eEXAAAAIwX14RQF9eEVAAAAIAX14RsAAABEAAAAIwX14RIF9eETAAAAAwAAAE4AAABGAAAABAAAAEcF9eEjAAAABQX14QUAAABIAAAABgAAAEkF9eEQAAAACwAAAEoAAABLAAAAIAX14QgAAABLAAAAIgAAAE0AAABMAAAAIwX14Q4F9eEPAAAAIwX14QwF9eENAAAABAAAAE8F9eEjAAAABQX14QUAAABQAAAABgAAAFEF9eELAAAACQAAAFIF9eELAAAACwAAAFMAAABUAAAAIAX14QgAAABUAAAAIwX14QkF9eEKAAAAAgX14QEAAABWAAAAAwX14QIAAABXAAAABAAAAFgF9eEEAAAABwAAAFkF9eEEAAAACAX14QMAAABaAAAACgX14QMF9eEE"
     }
    }
   },
@@ -680,6 +880,15 @@
    "type": "list",
    "member": {
     "target": "com.amazonaws.dynamodb#AttributeDefinition"
+   }
+  },
+  "com.amazonaws.dynamodb#AttributeName": {
+   "type": "string",
+   "traits": {
+    "smithy.api#length": {
+     "min": 0,
+     "max": 65535
+    }
    }
   },
   "com.amazonaws.dynamodb#Backfilling": {
@@ -905,6 +1114,10 @@
    "traits": {
     "smithy.api#output": {}
    }
+  },
+  "com.amazonaws.dynamodb#DisassociationProtectionEnabled": {
+   "type": "boolean",
+   "traits": {}
   },
   "com.amazonaws.dynamodb#ErrorMessage": {
    "type": "string"
@@ -1760,6 +1973,52 @@
     }
    }
   },
+  "com.amazonaws.dynamodb#SearchSchema": {
+   "type": "list",
+   "member": {
+    "target": "com.amazonaws.dynamodb#SearchSchemaElement"
+   },
+   "traits": {
+    "smithy.api#length": {
+     "min": 1
+    }
+   }
+  },
+  "com.amazonaws.dynamodb#SearchSchemaElement": {
+   "type": "structure",
+   "members": {
+    "AttributeName": {
+     "target": "com.amazonaws.dynamodb#AttributeName",
+     "traits": {
+      "smithy.api#required": {}
+     }
+    },
+    "SearchSchemaElementType": {
+     "target": "com.amazonaws.dynamodb#SearchSchemaElementType",
+     "traits": {
+      "smithy.api#required": {}
+     }
+    }
+   },
+   "traits": {}
+  },
+  "com.amazonaws.dynamodb#SearchSchemaElementType": {
+   "type": "enum",
+   "members": {
+    "HASH": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "HASH"
+     }
+    },
+    "INLINE_FILTER": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "INLINE_FILTER"
+     }
+    }
+   }
+  },
   "com.amazonaws.dynamodb#StreamArn": {
    "type": "string",
    "traits": {
@@ -1963,6 +2222,10 @@
      "target": "com.amazonaws.dynamodb#DeletionProtectionEnabled",
      "traits": {}
     },
+    "DisassociationProtectionEnabled": {
+     "target": "com.amazonaws.dynamodb#DisassociationProtectionEnabled",
+     "traits": {}
+    },
     "OnDemandThroughput": {
      "target": "com.amazonaws.dynamodb#OnDemandThroughput",
      "traits": {}
@@ -1973,6 +2236,10 @@
     },
     "MultiRegionConsistency": {
      "target": "com.amazonaws.dynamodb#MultiRegionConsistency",
+     "traits": {}
+    },
+    "VectorIndexes": {
+     "target": "com.amazonaws.dynamodb#VectorIndexDescriptionList",
      "traits": {}
     }
    },
@@ -2081,6 +2348,106 @@
     }
    },
    "traits": {}
+  },
+  "com.amazonaws.dynamodb#VectorAttributeDefinition": {
+   "type": "structure",
+   "members": {
+    "AttributeName": {
+     "target": "com.amazonaws.dynamodb#VectorAttributeName",
+     "traits": {
+      "smithy.api#required": {}
+     }
+    }
+   },
+   "traits": {}
+  },
+  "com.amazonaws.dynamodb#VectorAttributeName": {
+   "type": "string",
+   "traits": {
+    "smithy.api#length": {
+     "min": 1,
+     "max": 255
+    }
+   }
+  },
+  "com.amazonaws.dynamodb#VectorDistanceFunction": {
+   "type": "enum",
+   "members": {
+    "COSINE": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "COSINE"
+     }
+    },
+    "DOT_PRODUCT": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "DOT_PRODUCT"
+     }
+    },
+    "EUCLIDEAN": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "EUCLIDEAN"
+     }
+    }
+   }
+  },
+  "com.amazonaws.dynamodb#VectorIndexDescription": {
+   "type": "structure",
+   "members": {
+    "IndexName": {
+     "target": "com.amazonaws.dynamodb#IndexName",
+     "traits": {}
+    },
+    "SearchSchema": {
+     "target": "com.amazonaws.dynamodb#SearchSchema",
+     "traits": {}
+    },
+    "Projection": {
+     "target": "com.amazonaws.dynamodb#Projection",
+     "traits": {}
+    },
+    "VectorAttribute": {
+     "target": "com.amazonaws.dynamodb#VectorAttributeDefinition",
+     "traits": {}
+    },
+    "Dimensions": {
+     "target": "com.amazonaws.dynamodb#PositiveLongObject",
+     "traits": {}
+    },
+    "DistanceFunction": {
+     "target": "com.amazonaws.dynamodb#VectorDistanceFunction",
+     "traits": {}
+    },
+    "IndexStatus": {
+     "target": "com.amazonaws.dynamodb#IndexStatus",
+     "traits": {}
+    },
+    "Backfilling": {
+     "target": "com.amazonaws.dynamodb#Backfilling",
+     "traits": {}
+    },
+    "IndexSizeBytes": {
+     "target": "com.amazonaws.dynamodb#LongObject",
+     "traits": {}
+    },
+    "ItemCount": {
+     "target": "com.amazonaws.dynamodb#LongObject",
+     "traits": {}
+    },
+    "IndexArn": {
+     "target": "com.amazonaws.dynamodb#String",
+     "traits": {}
+    }
+   },
+   "traits": {}
+  },
+  "com.amazonaws.dynamodb#VectorIndexDescriptionList": {
+   "type": "list",
+   "member": {
+    "target": "com.amazonaws.dynamodb#VectorIndexDescription"
+   }
   },
   "com.amazonaws.dynamodb#WitnessStatus": {
    "type": "enum",

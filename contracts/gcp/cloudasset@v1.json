@@ -5,52 +5,26 @@
   "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "Expr": {
-      "id": "Expr",
       "type": "object",
       "properties": {
-        "expression": {
-          "type": "string"
-        },
         "title": {
           "type": "string"
         },
         "location": {
           "type": "string"
+        },
+        "expression": {
+          "type": "string"
         }
-      }
+      },
+      "id": "Expr"
     },
     "Feed": {
       "type": "object",
+      "id": "Feed",
       "properties": {
-        "assetTypes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "condition": {
-          "$ref": "Expr"
-        },
-        "contentType": {
-          "type": "string",
-          "enumDescriptions": [
-            "Unspecified content type.",
-            "Resource metadata.",
-            "The actual IAM policy set on a resource.",
-            "The organization policy set on an asset.",
-            "The Access Context Manager policy set on an asset.",
-            "The runtime OS Inventory information.",
-            "The related resources."
-          ],
-          "enum": [
-            "CONTENT_TYPE_UNSPECIFIED",
-            "RESOURCE",
-            "IAM_POLICY",
-            "ORG_POLICY",
-            "ACCESS_POLICY",
-            "OS_INVENTORY",
-            "RELATIONSHIP"
-          ]
+        "name": {
+          "type": "string"
         },
         "relationshipTypes": {
           "type": "array",
@@ -61,35 +35,61 @@
         "feedOutputConfig": {
           "$ref": "FeedOutputConfig"
         },
-        "name": {
+        "condition": {
+          "$ref": "Expr"
+        },
+        "contentType": {
+          "enum": [
+            "CONTENT_TYPE_UNSPECIFIED",
+            "RESOURCE",
+            "IAM_POLICY",
+            "ORG_POLICY",
+            "ACCESS_POLICY",
+            "OS_INVENTORY",
+            "RELATIONSHIP"
+          ],
+          "enumDescriptions": [
+            "Unspecified content type.",
+            "Resource metadata.",
+            "The actual IAM policy set on a resource.",
+            "The organization policy set on an asset.",
+            "The Access Context Manager policy set on an asset.",
+            "The runtime OS Inventory information.",
+            "The related resources."
+          ],
           "type": "string"
         },
         "assetNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "assetTypes": {
           "items": {
             "type": "string"
           },
           "type": "array"
         }
-      },
-      "id": "Feed"
+      }
     },
     "FeedOutputConfig": {
-      "type": "object",
       "properties": {
         "pubsubDestination": {
           "$ref": "PubsubDestination"
         }
       },
-      "id": "FeedOutputConfig"
+      "id": "FeedOutputConfig",
+      "type": "object"
     },
     "PubsubDestination": {
-      "id": "PubsubDestination",
-      "type": "object",
       "properties": {
         "topic": {
           "type": "string"
         }
-      }
+      },
+      "type": "object",
+      "id": "PubsubDestination"
     }
   }
 }

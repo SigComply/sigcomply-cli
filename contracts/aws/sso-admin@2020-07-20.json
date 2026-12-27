@@ -437,6 +437,16 @@
     "smithy.api#pattern": "^arn:aws(-[a-z]{1,5}){0,3}:sso:::instance/(sso)?ins-[a-zA-Z0-9-.]{16}$"
    }
   },
+  "com.amazonaws.ssoadmin#InstanceIdentityStoreArn": {
+   "type": "string",
+   "traits": {
+    "smithy.api#length": {
+     "min": 62,
+     "max": 93
+    },
+    "smithy.api#pattern": "^arn:aws(-[a-z]{1,5}){0,3}:identitystore::\\d{12}:identitystore/(d-[0-9a-f]{10}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+   }
+  },
   "com.amazonaws.ssoadmin#InstanceList": {
    "type": "list",
    "member": {
@@ -458,6 +468,10 @@
     },
     "IdentityStoreId": {
      "target": "com.amazonaws.ssoadmin#Id",
+     "traits": {}
+    },
+    "IdentityStoreArn": {
+     "target": "com.amazonaws.ssoadmin#InstanceIdentityStoreArn",
      "traits": {}
     },
     "OwnerAccountId": {
@@ -747,6 +761,10 @@
     },
     "NextToken": {
      "target": "com.amazonaws.ssoadmin#Token",
+     "traits": {}
+    },
+    "RegionScope": {
+     "target": "com.amazonaws.ssoadmin#RegionScope",
      "traits": {}
     }
    },
@@ -1112,6 +1130,23 @@
      "max": 32
     },
     "smithy.api#pattern": "^([a-z]+-){2,3}\\d$"
+   }
+  },
+  "com.amazonaws.ssoadmin#RegionScope": {
+   "type": "enum",
+   "members": {
+    "CURRENT_REGION": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "CURRENT_REGION"
+     }
+    },
+    "ALL_REGIONS": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "ALL_REGIONS"
+     }
+    }
    }
   },
   "com.amazonaws.ssoadmin#RegionStatus": {

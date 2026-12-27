@@ -439,6 +439,18 @@
             "effectiveTime": {
               "type": "string",
               "format": "date-time"
+            },
+            "hardDeletePause": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "effectiveTime": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
             }
           }
         },

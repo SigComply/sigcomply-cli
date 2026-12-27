@@ -6,7 +6,6 @@
   "schemas": {
     "AuditConfig": {
       "type": "object",
-      "id": "AuditConfig",
       "properties": {
         "service": {
           "type": "string"
@@ -17,10 +16,11 @@
           },
           "type": "array"
         }
-      }
+      },
+      "id": "AuditConfig"
     },
     "AuditLogConfig": {
-      "id": "AuditLogConfig",
+      "type": "object",
       "properties": {
         "exemptedMembers": {
           "type": "array",
@@ -29,42 +29,44 @@
           }
         },
         "logType": {
-          "enumDescriptions": [
-            "Default case. Should never be this.",
-            "Admin reads. Example: CloudIAM getIamPolicy",
-            "Data writes. Example: CloudSQL Users create",
-            "Data reads. Example: CloudSQL Users list"
-          ],
           "type": "string",
           "enum": [
             "LOG_TYPE_UNSPECIFIED",
             "ADMIN_READ",
             "DATA_WRITE",
             "DATA_READ"
+          ],
+          "enumDescriptions": [
+            "Default case. Should never be this.",
+            "Admin reads. Example: CloudIAM getIamPolicy",
+            "Data writes. Example: CloudSQL Users create",
+            "Data reads. Example: CloudSQL Users list"
           ]
         }
       },
-      "type": "object"
+      "id": "AuditLogConfig"
     },
     "Binding": {
+      "id": "Binding",
       "type": "object",
       "properties": {
-        "role": {
-          "type": "string"
-        },
         "members": {
           "items": {
             "type": "string"
           },
           "type": "array"
         },
+        "role": {
+          "type": "string"
+        },
         "condition": {
           "$ref": "Expr"
         }
-      },
-      "id": "Binding"
+      }
     },
     "Expr": {
+      "id": "Expr",
+      "type": "object",
       "properties": {
         "expression": {
           "type": "string"
@@ -75,19 +77,13 @@
         "location": {
           "type": "string"
         }
-      },
-      "id": "Expr",
-      "type": "object"
+      }
     },
     "Policy": {
       "properties": {
-        "etag": {
-          "format": "byte",
-          "type": "string"
-        },
         "version": {
-          "format": "int32",
-          "type": "integer"
+          "type": "integer",
+          "format": "int32"
         },
         "bindings": {
           "items": {
@@ -100,6 +96,10 @@
             "$ref": "AuditConfig"
           },
           "type": "array"
+        },
+        "etag": {
+          "format": "byte",
+          "type": "string"
         }
       },
       "id": "Policy",

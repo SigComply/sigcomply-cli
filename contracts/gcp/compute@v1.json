@@ -5,54 +5,29 @@
   "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "AcceleratorConfig": {
-      "type": "object",
+      "id": "AcceleratorConfig",
       "properties": {
-        "acceleratorType": {
-          "type": "string"
-        },
         "acceleratorCount": {
           "type": "integer",
           "format": "int32"
+        },
+        "acceleratorType": {
+          "type": "string"
         }
       },
-      "id": "AcceleratorConfig"
+      "type": "object"
     },
     "AccessConfig": {
       "id": "AccessConfig",
-      "type": "object",
       "properties": {
-        "networkTier": {
-          "type": "string",
-          "enum": [
-            "FIXED_STANDARD",
-            "PREMIUM",
-            "STANDARD",
-            "STANDARD_OVERRIDES_FIXED_STANDARD"
-          ],
-          "enumDescriptions": [
-            "Public internet quality with fixed bandwidth.",
-            "High quality, Google-grade network tier, support for all networking\nproducts.",
-            "Public internet quality, only limited support for other networking\nproducts.",
-            "(Output only) Temporary tier for FIXED_STANDARD when fixed standard tier\nis expired or not configured."
-          ]
+        "securityPolicy": {
+          "type": "string"
         },
-        "name": {
+        "natIP": {
           "type": "string"
         },
         "setPublicPtr": {
           "type": "boolean"
-        },
-        "publicPtrDomainName": {
-          "type": "string"
-        },
-        "externalIpv6PrefixLength": {
-          "format": "int32",
-          "type": "integer"
-        },
-        "kind": {
-          "type": "string",
-          "default": "compute#accessConfig",
-          "readOnly": true
         },
         "type": {
           "type": "string",
@@ -65,30 +40,52 @@
             ""
           ]
         },
-        "securityPolicy": {
+        "name": {
           "type": "string"
         },
         "externalIpv6": {
           "type": "string"
         },
-        "natIP": {
+        "kind": {
+          "default": "compute#accessConfig",
+          "type": "string",
+          "readOnly": true
+        },
+        "networkTier": {
+          "enumDescriptions": [
+            "Public internet quality with fixed bandwidth.",
+            "High quality, Google-grade network tier, support for all networking\nproducts.",
+            "Public internet quality, only limited support for other networking\nproducts.",
+            "(Output only) Temporary tier for FIXED_STANDARD when fixed standard tier\nis expired or not configured."
+          ],
+          "type": "string",
+          "enum": [
+            "FIXED_STANDARD",
+            "PREMIUM",
+            "STANDARD",
+            "STANDARD_OVERRIDES_FIXED_STANDARD"
+          ]
+        },
+        "publicPtrDomainName": {
           "type": "string"
+        },
+        "externalIpv6PrefixLength": {
+          "format": "int32",
+          "type": "integer"
         }
-      }
+      },
+      "type": "object"
     },
     "AdvancedMachineFeatures": {
       "id": "AdvancedMachineFeatures",
       "type": "object",
       "properties": {
-        "visibleCoreCount": {
-          "format": "int32",
-          "type": "integer"
-        },
         "enableUefiNetworking": {
           "type": "boolean"
         },
-        "enableNestedVirtualization": {
-          "type": "boolean"
+        "threadsPerCore": {
+          "format": "int32",
+          "type": "integer"
         },
         "performanceMonitoringUnit": {
           "type": "string",
@@ -105,16 +102,20 @@
             "Most documented core/L2 events."
           ]
         },
-        "threadsPerCore": {
-          "format": "int32",
-          "type": "integer"
+        "visibleCoreCount": {
+          "type": "integer",
+          "format": "int32"
         },
         "turboMode": {
           "type": "string"
+        },
+        "enableNestedVirtualization": {
+          "type": "boolean"
         }
       }
     },
     "AliasIpRange": {
+      "id": "AliasIpRange",
       "type": "object",
       "properties": {
         "ipCidrRange": {
@@ -123,21 +124,38 @@
         "subnetworkRangeName": {
           "type": "string"
         }
-      },
-      "id": "AliasIpRange"
+      }
     },
     "AttachedDisk": {
       "id": "AttachedDisk",
       "type": "object",
       "properties": {
-        "boot": {
-          "type": "boolean"
+        "index": {
+          "format": "int32",
+          "readOnly": true,
+          "type": "integer"
         },
-        "interface": {
+        "diskSizeGb": {
+          "format": "int64",
+          "type": "string"
+        },
+        "initializeParams": {
+          "$ref": "AttachedDiskInitializeParams"
+        },
+        "guestOsFeatures": {
+          "type": "array",
+          "items": {
+            "$ref": "GuestOsFeature"
+          }
+        },
+        "diskEncryptionKey": {
+          "$ref": "CustomerEncryptionKey"
+        },
+        "type": {
           "type": "string",
           "enum": [
-            "NVME",
-            "SCSI"
+            "PERSISTENT",
+            "SCRATCH"
           ],
           "enumDescriptions": [
             "",
@@ -147,159 +165,134 @@
         "forceAttach": {
           "type": "boolean"
         },
-        "index": {
-          "type": "integer",
-          "readOnly": true,
-          "format": "int32"
-        },
-        "deviceName": {
+        "source": {
           "type": "string"
         },
-        "initializeParams": {
-          "$ref": "AttachedDiskInitializeParams"
+        "mode": {
+          "enumDescriptions": [
+            "Attaches this disk in read-only mode. Multiple virtual machines can use\na disk in read-only mode at a time.",
+            "*[Default]* Attaches this disk in read-write mode. Only one\nvirtual machine at a time can be attached to a disk in read-write mode."
+          ],
+          "type": "string",
+          "enum": [
+            "READ_ONLY",
+            "READ_WRITE"
+          ]
         },
-        "licenses": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "readOnly": true
-        },
-        "type": {
+        "interface": {
           "enumDescriptions": [
             "",
             ""
           ],
           "type": "string",
           "enum": [
-            "PERSISTENT",
-            "SCRATCH"
+            "NVME",
+            "SCSI"
           ]
         },
-        "kind": {
-          "default": "compute#attachedDisk",
-          "readOnly": true,
+        "deviceName": {
           "type": "string"
         },
-        "autoDelete": {
-          "type": "boolean"
-        },
-        "shieldedInstanceInitialState": {
-          "readOnly": true,
-          "$ref": "InitialStateConfig"
-        },
-        "diskEncryptionKey": {
-          "$ref": "CustomerEncryptionKey"
-        },
-        "mode": {
+        "architecture": {
           "type": "string",
           "enum": [
-            "READ_ONLY",
-            "READ_WRITE"
+            "ARCHITECTURE_UNSPECIFIED",
+            "ARM64",
+            "X86_64"
           ],
           "enumDescriptions": [
-            "Attaches this disk in read-only mode. Multiple virtual machines can use\na disk in read-only mode at a time.",
-            "*[Default]* Attaches this disk in read-write mode. Only one\nvirtual machine at a time can be attached to a disk in read-write mode."
-          ]
+            "Default value indicating Architecture is not set.",
+            "Machines with architecture ARM64",
+            "Machines with architecture X86_64"
+          ],
+          "readOnly": true
+        },
+        "shieldedInstanceInitialState": {
+          "$ref": "InitialStateConfig",
+          "readOnly": true
+        },
+        "licenses": {
+          "readOnly": true,
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "savedState": {
-          "enum": [
-            "DISK_SAVED_STATE_UNSPECIFIED",
-            "PRESERVED"
-          ],
-          "readOnly": true,
           "enumDescriptions": [
             "*[Default]* Disk state has not been preserved.",
             "Disk state has been preserved."
           ],
-          "type": "string"
-        },
-        "guestOsFeatures": {
-          "type": "array",
-          "items": {
-            "$ref": "GuestOsFeature"
-          }
-        },
-        "source": {
-          "type": "string"
-        },
-        "diskSizeGb": {
-          "format": "int64",
-          "type": "string"
-        },
-        "architecture": {
-          "enum": [
-            "ARCHITECTURE_UNSPECIFIED",
-            "ARM64",
-            "X86_64"
-          ],
           "readOnly": true,
-          "enumDescriptions": [
-            "Default value indicating Architecture is not set.",
-            "Machines with architecture ARM64",
-            "Machines with architecture X86_64"
-          ],
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "DISK_SAVED_STATE_UNSPECIFIED",
+            "PRESERVED"
+          ]
+        },
+        "boot": {
+          "type": "boolean"
+        },
+        "autoDelete": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "readOnly": true,
+          "default": "compute#attachedDisk"
         }
       }
     },
     "AttachedDiskInitializeParams": {
+      "id": "AttachedDiskInitializeParams",
       "type": "object",
       "properties": {
-        "diskSizeGb": {
-          "type": "string",
-          "format": "int64"
-        },
-        "architecture": {
-          "enumDescriptions": [
-            "Default value indicating Architecture is not set.",
-            "Machines with architecture ARM64",
-            "Machines with architecture X86_64"
-          ],
-          "type": "string",
-          "enum": [
-            "ARCHITECTURE_UNSPECIFIED",
-            "ARM64",
-            "X86_64"
-          ]
-        },
-        "provisionedThroughput": {
-          "type": "string",
-          "format": "int64"
-        },
-        "sourceImage": {
-          "type": "string"
-        },
-        "diskType": {
-          "type": "string"
-        },
-        "provisionedIops": {
-          "format": "int64",
-          "type": "string"
-        },
-        "sourceSnapshot": {
-          "type": "string"
-        },
-        "sourceSnapshotEncryptionKey": {
-          "$ref": "CustomerEncryptionKey"
-        },
-        "replicaZones": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
         "labels": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
           }
         },
-        "storagePool": {
+        "licenses": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "diskSizeGb": {
+          "type": "string",
+          "format": "int64"
+        },
+        "replicaZones": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "resourcePolicies": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "sourceImage": {
           "type": "string"
         },
-        "sourceImageEncryptionKey": {
-          "$ref": "CustomerEncryptionKey"
+        "enableConfidentialCompute": {
+          "type": "boolean"
+        },
+        "architecture": {
+          "type": "string",
+          "enumDescriptions": [
+            "Default value indicating Architecture is not set.",
+            "Machines with architecture ARM64",
+            "Machines with architecture X86_64"
+          ],
+          "enum": [
+            "ARCHITECTURE_UNSPECIFIED",
+            "ARM64",
+            "X86_64"
+          ]
         },
         "onUpdateAction": {
           "type": "string",
@@ -314,41 +307,45 @@
             "Use the existing disk, this is the default behaviour."
           ]
         },
-        "licenses": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+        "storagePool": {
+          "type": "string"
+        },
+        "provisionedThroughput": {
+          "type": "string",
+          "format": "int64"
+        },
+        "provisionedIops": {
+          "format": "int64",
+          "type": "string"
         },
         "diskName": {
           "type": "string"
         },
-        "enableConfidentialCompute": {
-          "type": "boolean"
+        "sourceSnapshot": {
+          "type": "string"
+        },
+        "diskType": {
+          "type": "string"
+        },
+        "sourceSnapshotEncryptionKey": {
+          "$ref": "CustomerEncryptionKey"
         },
         "resourceManagerTags": {
-          "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "type": "object"
         },
-        "resourcePolicies": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+        "sourceImageEncryptionKey": {
+          "$ref": "CustomerEncryptionKey"
         }
-      },
-      "id": "AttachedDiskInitializeParams"
+      }
     },
     "ConfidentialInstanceConfig": {
-      "type": "object",
       "properties": {
-        "enableConfidentialCompute": {
-          "type": "boolean"
-        },
         "confidentialInstanceType": {
           "enumDescriptions": [
+            "Bare Metal Secure AI.",
             "Arm Confidential Compute Architecture.",
             "No type specified. Do not use this value.",
             "AMD Secure Encrypted Virtualization.",
@@ -357,40 +354,48 @@
           ],
           "type": "string",
           "enum": [
+            "BMSAI",
             "CCA",
             "CONFIDENTIAL_INSTANCE_TYPE_UNSPECIFIED",
             "SEV",
             "SEV_SNP",
             "TDX"
           ]
+        },
+        "enableConfidentialCompute": {
+          "type": "boolean"
         }
       },
-      "id": "ConfidentialInstanceConfig"
+      "id": "ConfidentialInstanceConfig",
+      "type": "object"
     },
     "CustomerEncryptionKey": {
-      "id": "CustomerEncryptionKey",
-      "type": "object",
       "properties": {
-        "rsaEncryptedKey": {
+        "sha256": {
+          "deprecated": true,
           "type": "string"
         },
         "kmsKeyName": {
           "type": "string"
         },
+        "rsaEncryptedKey": {
+          "type": "string",
+          "deprecated": true
+        },
         "rawKey": {
+          "deprecated": true,
           "type": "string"
         },
         "kmsKeyServiceAccount": {
           "type": "string"
-        },
-        "sha256": {
-          "type": "string"
         }
-      }
+      },
+      "id": "CustomerEncryptionKey",
+      "type": "object"
     },
     "DisplayDevice": {
-      "id": "DisplayDevice",
       "type": "object",
+      "id": "DisplayDevice",
       "properties": {
         "enableDisplay": {
           "type": "boolean"
@@ -400,21 +405,25 @@
     "Duration": {
       "type": "object",
       "properties": {
-        "seconds": {
-          "format": "int64",
-          "type": "string"
-        },
         "nanos": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
+        },
+        "seconds": {
+          "type": "string",
+          "format": "int64"
         }
       },
       "id": "Duration"
     },
     "FileContentBuffer": {
-      "id": "FileContentBuffer",
       "type": "object",
+      "id": "FileContentBuffer",
       "properties": {
+        "content": {
+          "format": "byte",
+          "type": "string"
+        },
         "fileType": {
           "enumDescriptions": [
             "",
@@ -427,64 +436,21 @@
             "UNDEFINED",
             "X509"
           ]
-        },
-        "content": {
-          "format": "byte",
-          "type": "string"
         }
       }
     },
     "Firewall": {
       "type": "object",
+      "id": "Firewall",
       "properties": {
+        "params": {
+          "$ref": "FirewallParams"
+        },
         "sourceServiceAccounts": {
           "type": "array",
           "items": {
             "type": "string"
           }
-        },
-        "params": {
-          "$ref": "FirewallParams"
-        },
-        "kind": {
-          "type": "string",
-          "default": "compute#firewall",
-          "readOnly": true
-        },
-        "sourceRanges": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "selfLink": {
-          "type": "string"
-        },
-        "targetServiceAccounts": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "allowed": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "IPProtocol": {
-                "type": "string"
-              },
-              "ports": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "network": {
-          "type": "string"
         },
         "direction": {
           "type": "string",
@@ -497,13 +463,60 @@
             "Indicates that firewall should apply to incoming traffic."
           ]
         },
+        "kind": {
+          "type": "string",
+          "readOnly": true,
+          "default": "compute#firewall"
+        },
         "sourceTags": {
           "type": "array",
           "items": {
             "type": "string"
           }
         },
-        "destinationRanges": {
+        "id": {
+          "format": "uint64",
+          "type": "string",
+          "readOnly": true
+        },
+        "logConfig": {
+          "$ref": "FirewallLogConfig"
+        },
+        "denied": {
+          "type": "array",
+          "items": {
+            "properties": {
+              "IPProtocol": {
+                "type": "string"
+              },
+              "ports": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "selfLink": {
+          "type": "string"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "creationTimestamp": {
+          "type": "string",
+          "readOnly": true
+        },
+        "network": {
+          "type": "string"
+        },
+        "priority": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "targetServiceAccounts": {
           "type": "array",
           "items": {
             "type": "string"
@@ -515,61 +528,49 @@
             "type": "string"
           }
         },
-        "denied": {
-          "type": "array",
+        "sourceRanges": {
           "items": {
-            "type": "object",
-            "properties": {
-              "IPProtocol": {
-                "type": "string"
-              },
-              "ports": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "creationTimestamp": {
-          "type": "string",
-          "readOnly": true
-        },
-        "id": {
-          "type": "string",
-          "readOnly": true,
-          "format": "uint64"
-        },
-        "priority": {
-          "format": "int32",
-          "type": "integer"
-        },
-        "disabled": {
-          "type": "boolean"
+            "type": "string"
+          },
+          "type": "array"
         },
         "name": {
+          "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?",
           "annotations": {
             "required": [
               "compute.firewalls.insert",
               "compute.firewalls.patch"
             ]
           },
-          "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?",
           "type": "string"
         },
-        "logConfig": {
-          "$ref": "FirewallLogConfig"
+        "destinationRanges": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "properties": {
+              "ports": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "IPProtocol": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
         }
-      },
-      "id": "Firewall"
+      }
     },
     "FirewallLogConfig": {
-      "type": "object",
       "properties": {
-        "enable": {
-          "type": "boolean"
-        },
         "metadata": {
           "enumDescriptions": [
             "",
@@ -580,21 +581,25 @@
             "EXCLUDE_ALL_METADATA",
             "INCLUDE_ALL_METADATA"
           ]
+        },
+        "enable": {
+          "type": "boolean"
         }
       },
-      "id": "FirewallLogConfig"
+      "id": "FirewallLogConfig",
+      "type": "object"
     },
     "FirewallParams": {
-      "type": "object",
+      "id": "FirewallParams",
       "properties": {
         "resourceManagerTags": {
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          },
-          "type": "object"
+          }
         }
       },
-      "id": "FirewallParams"
+      "type": "object"
     },
     "GuestOsFeature": {
       "id": "GuestOsFeature",
@@ -604,6 +609,7 @@
           "type": "string",
           "enum": [
             "BARE_METAL_LINUX_COMPATIBLE",
+            "BMSAI_CAPABLE",
             "CCA_CAPABLE",
             "FEATURE_TYPE_UNSPECIFIED",
             "GVNIC",
@@ -615,6 +621,7 @@
             "SEV_LIVE_MIGRATABLE_V2",
             "SEV_SNP_CAPABLE",
             "SNP_SVSM_CAPABLE",
+            "SUSPEND_SAFE_FPR",
             "TDX_CAPABLE",
             "UEFI_COMPATIBLE",
             "VIRTIO_SCSI_MULTIQUEUE",
@@ -622,6 +629,7 @@
           ],
           "enumDescriptions": [
             "",
+            "Indicates the guest OS is capable of Bare Metal Secure AI (BMSAI)\nconfidential computing.",
             "",
             "",
             "",
@@ -633,6 +641,7 @@
             "",
             "",
             "",
+            "Indicates the guest OS is safe for free page reporting (FPR) during\nsuspend.",
             "",
             "",
             "",
@@ -642,25 +651,25 @@
       }
     },
     "InitialStateConfig": {
-      "id": "InitialStateConfig",
       "type": "object",
+      "id": "InitialStateConfig",
       "properties": {
+        "keks": {
+          "items": {
+            "$ref": "FileContentBuffer"
+          },
+          "type": "array"
+        },
+        "dbxs": {
+          "items": {
+            "$ref": "FileContentBuffer"
+          },
+          "type": "array"
+        },
         "pk": {
           "$ref": "FileContentBuffer"
         },
-        "keks": {
-          "type": "array",
-          "items": {
-            "$ref": "FileContentBuffer"
-          }
-        },
         "dbs": {
-          "type": "array",
-          "items": {
-            "$ref": "FileContentBuffer"
-          }
-        },
-        "dbxs": {
           "type": "array",
           "items": {
             "$ref": "FileContentBuffer"
@@ -670,21 +679,17 @@
     },
     "Instance": {
       "id": "Instance",
-      "type": "object",
       "properties": {
-        "hostname": {
-          "type": "string"
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
         },
-        "cpuPlatform": {
+        "id": {
           "readOnly": true,
-          "type": "string"
-        },
-        "satisfiesPzs": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "shieldedInstanceIntegrityPolicy": {
-          "$ref": "ShieldedInstanceIntegrityPolicy"
+          "type": "string",
+          "format": "uint64"
         },
         "serviceAccounts": {
           "type": "array",
@@ -692,42 +697,180 @@
             "$ref": "ServiceAccount"
           }
         },
-        "id": {
+        "instanceEncryptionKey": {
+          "$ref": "CustomerEncryptionKey"
+        },
+        "lastSuspendedTimestamp": {
           "type": "string",
+          "readOnly": true
+        },
+        "tags": {
+          "$ref": "Tags"
+        },
+        "confidentialInstanceConfig": {
+          "$ref": "ConfidentialInstanceConfig"
+        },
+        "statusMessage": {
           "readOnly": true,
-          "format": "uint64"
+          "type": "string"
+        },
+        "advancedMachineFeatures": {
+          "$ref": "AdvancedMachineFeatures"
+        },
+        "localSsdEncryptionMode": {
+          "type": "string",
+          "enum": [
+            "EPHEMERAL_KEY_ENCRYPTION",
+            "LOCAL_SSD_ENCRYPTION_MODE_UNSPECIFIED",
+            "STANDARD_ENCRYPTION"
+          ],
+          "enumDescriptions": [
+            "The given VM will opt-in for using ephemeral key for\nencryption of Local SSDs.\nThe Local SSDs will not be able to recover data in case of VM\ncrash.",
+            "The given VM will be encrypted using keys managed by the cloud\ninfrastructure and the keys will be deleted when the VM is\ndeleted.",
+            "The given VM will be encrypted using keys managed by the cloud\ninfrastructure and the keys will be deleted when the VM is\ndeleted."
+          ]
+        },
+        "creationTimestamp": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "canIpForward": {
+          "type": "boolean"
+        },
+        "hostname": {
+          "type": "string"
         },
         "satisfiesPzi": {
           "readOnly": true,
           "type": "boolean"
         },
+        "machineType": {
+          "type": "string"
+        },
+        "networkPerformanceConfig": {
+          "$ref": "NetworkPerformanceConfig"
+        },
+        "shieldedInstanceConfig": {
+          "$ref": "ShieldedInstanceConfig"
+        },
+        "lastStopTimestamp": {
+          "type": "string",
+          "readOnly": true
+        },
+        "resourceStatus": {
+          "$ref": "ResourceStatus",
+          "readOnly": true
+        },
+        "name": {
+          "type": "string",
+          "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?",
+          "annotations": {
+            "required": [
+              "compute.instances.insert"
+            ]
+          }
+        },
+        "workloadIdentityConfig": {
+          "$ref": "WorkloadIdentityConfig"
+        },
+        "disks": {
+          "type": "array",
+          "items": {
+            "$ref": "AttachedDisk"
+          }
+        },
+        "selfLink": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "deletionProtection": {
+          "type": "boolean"
+        },
+        "lastStartTimestamp": {
+          "type": "string",
+          "readOnly": true
+        },
+        "sourceMachineImage": {
+          "type": "string"
+        },
+        "satisfiesPzs": {
+          "type": "boolean",
+          "readOnly": true
+        },
+        "kind": {
+          "readOnly": true,
+          "type": "string",
+          "default": "compute#instance"
+        },
+        "shieldedInstanceIntegrityPolicy": {
+          "$ref": "ShieldedInstanceIntegrityPolicy"
+        },
         "zone": {
           "readOnly": true,
           "type": "string"
         },
+        "keyRevocationActionType": {
+          "type": "string",
+          "enum": [
+            "KEY_REVOCATION_ACTION_TYPE_UNSPECIFIED",
+            "NONE",
+            "STOP"
+          ],
+          "enumDescriptions": [
+            "Default value. This value is unused.",
+            "Indicates user chose no operation.",
+            "Indicates user chose to opt for VM shutdown on key revocation."
+          ]
+        },
+        "displayDevice": {
+          "$ref": "DisplayDevice"
+        },
+        "networkInterfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "NetworkInterface"
+          }
+        },
+        "sourceMachineImageEncryptionKey": {
+          "$ref": "CustomerEncryptionKey"
+        },
         "startRestricted": {
-          "readOnly": true,
-          "type": "boolean"
+          "type": "boolean",
+          "readOnly": true
+        },
+        "labelFingerprint": {
+          "type": "string",
+          "format": "byte"
+        },
+        "reservationAffinity": {
+          "$ref": "ReservationAffinity"
+        },
+        "metadata": {
+          "$ref": "Metadata"
+        },
+        "cpuPlatform": {
+          "type": "string",
+          "readOnly": true
+        },
+        "minCpuPlatform": {
+          "type": "string"
+        },
+        "scheduling": {
+          "$ref": "Scheduling"
+        },
+        "guestAccelerators": {
+          "items": {
+            "$ref": "AcceleratorConfig"
+          },
+          "type": "array"
         },
         "status": {
-          "type": "string",
           "readOnly": true,
-          "enumDescriptions": [
-            "The instance is halted and we are performing tear down tasks like network\ndeprogramming, releasing quota, IP, tearing down disks etc.",
-            "For Flex Start provisioning instance is waiting for available capacity\nfrom Dynamic Workload Scheduler (DWS).",
-            "Resources are being allocated for the instance.",
-            "The instance is in repair.",
-            "The instance is running.",
-            "All required resources have been allocated and the instance\nis being started.",
-            "The instance has stopped successfully.",
-            "The instance is currently stopping (either being deleted or killed).",
-            "The instance has suspended.",
-            "The instance is suspending.",
-            "The instance has stopped (either by explicit action or underlying\nfailure)."
-          ],
+          "type": "string",
           "enum": [
             "DEPROVISIONING",
             "PENDING",
+            "PENDING_STOP",
             "PROVISIONING",
             "REPAIRING",
             "RUNNING",
@@ -737,10 +880,37 @@
             "SUSPENDED",
             "SUSPENDING",
             "TERMINATED"
+          ],
+          "enumDescriptions": [
+            "The instance is halted and we are performing tear down tasks like network\ndeprogramming, releasing quota, IP, tearing down disks etc.",
+            "For Flex Start provisioning instance is waiting for available capacity\nfrom Dynamic Workload Scheduler (DWS).",
+            "The instance is gracefully shutting down.",
+            "Resources are being allocated for the instance.",
+            "The instance is in repair.",
+            "The instance is running.",
+            "All required resources have been allocated and the instance\nis being started.",
+            "The instance has stopped successfully.",
+            "The instance is currently stopping (either being deleted or killed).",
+            "The instance has suspended.",
+            "The instance is suspending.",
+            "The instance has stopped (either by explicit action or underlying\nfailure)."
           ]
         },
-        "confidentialInstanceConfig": {
-          "$ref": "ConfidentialInstanceConfig"
+        "privateIpv6GoogleAccess": {
+          "enumDescriptions": [
+            "Bidirectional private IPv6 access to/from Google services. If\nspecified, the subnetwork who is attached to the instance's default network\ninterface will be assigned an internal IPv6 prefix if it doesn't have\nbefore.",
+            "Outbound private IPv6 access from VMs in this subnet to Google services. If\nspecified, the subnetwork who is attached to the instance's default network\ninterface will be assigned an internal IPv6 prefix if it doesn't have\nbefore.",
+            "Each network interface inherits PrivateIpv6GoogleAccess from its\nsubnetwork."
+          ],
+          "type": "string",
+          "enum": [
+            "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE",
+            "ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE",
+            "INHERIT_FROM_SUBNETWORK"
+          ]
+        },
+        "params": {
+          "$ref": "InstanceParams"
         },
         "resourcePolicies": {
           "type": "array",
@@ -748,177 +918,45 @@
             "type": "string"
           }
         },
-        "deletionProtection": {
-          "type": "boolean"
-        },
-        "lastStartTimestamp": {
-          "type": "string",
-          "readOnly": true
-        },
-        "sourceMachineImageEncryptionKey": {
-          "$ref": "CustomerEncryptionKey"
-        },
-        "metadata": {
-          "$ref": "Metadata"
-        },
-        "advancedMachineFeatures": {
-          "$ref": "AdvancedMachineFeatures"
-        },
-        "workloadIdentityConfig": {
-          "$ref": "WorkloadIdentityConfig"
-        },
-        "canIpForward": {
-          "type": "boolean"
-        },
-        "shieldedInstanceConfig": {
-          "$ref": "ShieldedInstanceConfig"
-        },
-        "tags": {
-          "$ref": "Tags"
-        },
-        "scheduling": {
-          "$ref": "Scheduling"
-        },
-        "minCpuPlatform": {
-          "type": "string"
-        },
-        "lastStopTimestamp": {
-          "type": "string",
-          "readOnly": true
-        },
-        "name": {
-          "annotations": {
-            "required": [
-              "compute.instances.insert"
-            ]
-          },
-          "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?",
-          "type": "string"
-        },
-        "sourceMachineImage": {
-          "type": "string"
-        },
-        "privateIpv6GoogleAccess": {
-          "type": "string",
-          "enum": [
-            "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE",
-            "ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE",
-            "INHERIT_FROM_SUBNETWORK"
-          ],
-          "enumDescriptions": [
-            "Bidirectional private IPv6 access to/from Google services. If\nspecified, the subnetwork who is attached to the instance's default network\ninterface will be assigned an internal IPv6 prefix if it doesn't have\nbefore.",
-            "Outbound private IPv6 access from VMs in this subnet to Google services. If\nspecified, the subnetwork who is attached to the instance's default network\ninterface will be assigned an internal IPv6 prefix if it doesn't have\nbefore.",
-            "Each network interface inherits PrivateIpv6GoogleAccess from its\nsubnetwork."
-          ]
-        },
-        "labelFingerprint": {
-          "format": "byte",
-          "type": "string"
-        },
-        "lastSuspendedTimestamp": {
-          "type": "string",
-          "readOnly": true
-        },
-        "creationTimestamp": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "reservationAffinity": {
-          "$ref": "ReservationAffinity"
-        },
-        "resourceStatus": {
-          "readOnly": true,
-          "$ref": "ResourceStatus"
-        },
-        "machineType": {
-          "type": "string"
-        },
-        "keyRevocationActionType": {
-          "enumDescriptions": [
-            "Default value. This value is unused.",
-            "Indicates user chose no operation.",
-            "Indicates user chose to opt for VM shutdown on key revocation."
-          ],
-          "type": "string",
-          "enum": [
-            "KEY_REVOCATION_ACTION_TYPE_UNSPECIFIED",
-            "NONE",
-            "STOP"
-          ]
-        },
-        "guestAccelerators": {
-          "type": "array",
-          "items": {
-            "$ref": "AcceleratorConfig"
-          }
-        },
         "fingerprint": {
           "type": "string",
           "format": "byte"
+        }
+      },
+      "type": "object"
+    },
+    "InstanceAggregatedList": {
+      "properties": {
+        "items": {
+          "additionalProperties": {
+            "$ref": "InstancesScopedList"
+          },
+          "type": "object"
         },
-        "displayDevice": {
-          "$ref": "DisplayDevice"
-        },
-        "disks": {
-          "type": "array",
-          "items": {
-            "$ref": "AttachedDisk"
-          }
-        },
-        "networkPerformanceConfig": {
-          "$ref": "NetworkPerformanceConfig"
+        "id": {
+          "type": "string"
         },
         "selfLink": {
           "type": "string",
           "readOnly": true
         },
-        "kind": {
-          "default": "compute#instance",
-          "readOnly": true,
-          "type": "string"
-        },
-        "labels": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
-        },
-        "statusMessage": {
-          "type": "string",
-          "readOnly": true
-        },
-        "params": {
-          "$ref": "InstanceParams"
-        },
-        "instanceEncryptionKey": {
-          "$ref": "CustomerEncryptionKey"
-        },
-        "networkInterfaces": {
-          "type": "array",
-          "items": {
-            "$ref": "NetworkInterface"
-          }
-        }
-      }
-    },
-    "InstanceAggregatedList": {
-      "id": "InstanceAggregatedList",
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "items": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "InstancesScopedList"
-          }
-        },
         "warning": {
-          "type": "object",
           "properties": {
+            "data": {
+              "items": {
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
             "code": {
-              "type": "string",
               "enumDescriptions": [
                 "Warning about failed cleanup of transient changes made by a failed\noperation.",
                 "A link to a deprecated resource was created.",
@@ -950,37 +988,7 @@
                 "When undeclared properties in the schema are present",
                 "A given scope cannot be reached."
               ],
-              "enumDeprecated": [
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                true,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false
-              ],
+              "type": "string",
               "enum": [
                 "CLEANUP_FAILED",
                 "DEPRECATED_RESOURCE_USED",
@@ -1011,66 +1019,80 @@
                 "SINGLE_INSTANCE_PROPERTY_TEMPLATE",
                 "UNDECLARED_PROPERTIES",
                 "UNREACHABLE"
+              ],
+              "enumDeprecated": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
               ]
             },
             "message": {
               "type": "string"
-            },
-            "data": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "key": {
-                    "type": "string"
-                  },
-                  "value": {
-                    "type": "string"
-                  }
-                }
-              }
             }
-          }
-        },
-        "kind": {
-          "type": "string",
-          "default": "compute#instanceAggregatedList",
-          "readOnly": true
+          },
+          "type": "object"
         },
         "nextPageToken": {
           "type": "string"
         },
-        "selfLink": {
-          "type": "string",
-          "readOnly": true
-        },
         "unreachables": {
-          "type": "array",
           "items": {
             "type": "string"
           },
-          "readOnly": true
+          "readOnly": true,
+          "type": "array"
+        },
+        "kind": {
+          "readOnly": true,
+          "type": "string",
+          "default": "compute#instanceAggregatedList"
         }
-      }
+      },
+      "type": "object",
+      "id": "InstanceAggregatedList"
     },
     "InstanceParams": {
-      "id": "InstanceParams",
       "type": "object",
       "properties": {
-        "requestValidForDuration": {
-          "$ref": "Duration"
-        },
         "resourceManagerTags": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "requestValidForDuration": {
+          "$ref": "Duration"
         }
-      }
+      },
+      "id": "InstanceParams"
     },
     "InstancesScopedList": {
-      "id": "InstancesScopedList",
-      "type": "object",
       "properties": {
         "instances": {
           "type": "array",
@@ -1079,8 +1101,24 @@
           }
         },
         "warning": {
-          "type": "object",
           "properties": {
+            "message": {
+              "type": "string"
+            },
+            "data": {
+              "items": {
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
             "code": {
               "enumDescriptions": [
                 "Warning about failed cleanup of transient changes made by a failed\noperation.",
@@ -1113,7 +1151,6 @@
                 "When undeclared properties in the schema are present",
                 "A given scope cannot be reached."
               ],
-              "type": "string",
               "enumDeprecated": [
                 false,
                 false,
@@ -1145,6 +1182,7 @@
                 false,
                 false
               ],
+              "type": "string",
               "enum": [
                 "CLEANUP_FAILED",
                 "DEPRECATED_RESOURCE_USED",
@@ -1176,58 +1214,44 @@
                 "UNDECLARED_PROPERTIES",
                 "UNREACHABLE"
               ]
-            },
-            "message": {
-              "type": "string"
-            },
-            "data": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "value": {
-                    "type": "string"
-                  },
-                  "key": {
-                    "type": "string"
-                  }
-                }
-              }
             }
-          }
+          },
+          "type": "object"
         }
-      }
+      },
+      "id": "InstancesScopedList",
+      "type": "object"
     },
     "Metadata": {
       "id": "Metadata",
       "type": "object",
       "properties": {
         "items": {
-          "type": "array",
           "items": {
-            "type": "object",
             "properties": {
               "key": {
-                "pattern": "[a-zA-Z0-9-_]{1,128}",
                 "type": "string",
                 "annotations": {
                   "required": [
                     "compute.instances.insert",
                     "compute.projects.setCommonInstanceMetadata"
                   ]
-                }
+                },
+                "pattern": "[a-zA-Z0-9-_]{1,128}"
               },
               "value": {
-                "type": "string",
                 "annotations": {
                   "required": [
                     "compute.instances.insert",
                     "compute.projects.setCommonInstanceMetadata"
                   ]
-                }
+                },
+                "type": "string"
               }
-            }
-          }
+            },
+            "type": "object"
+          },
+          "type": "array"
         },
         "fingerprint": {
           "type": "string",
@@ -1235,96 +1259,36 @@
         },
         "kind": {
           "default": "compute#metadata",
-          "readOnly": true,
-          "type": "string"
+          "type": "string",
+          "readOnly": true
         }
       }
     },
     "Network": {
-      "id": "Network",
-      "type": "object",
       "properties": {
-        "routingConfig": {
-          "$ref": "NetworkRoutingConfig"
-        },
-        "enableUlaInternalIpv6": {
-          "type": "boolean"
-        },
-        "internalIpv6Range": {
-          "type": "string"
-        },
-        "creationTimestamp": {
-          "type": "string",
-          "readOnly": true
-        },
-        "IPv4Range": {
-          "deprecated": true,
-          "pattern": "[0-9]{1,3}(?:\\.[0-9]{1,3}){3}/[0-9]{1,2}",
-          "type": "string"
-        },
         "mtu": {
           "type": "integer",
           "format": "int32"
         },
-        "name": {
-          "annotations": {
-            "required": [
-              "compute.networks.insert"
-            ]
-          },
-          "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?",
-          "type": "string"
-        },
-        "networkFirewallPolicyEnforcementOrder": {
-          "type": "string",
-          "enum": [
-            "AFTER_CLASSIC_FIREWALL",
-            "BEFORE_CLASSIC_FIREWALL"
-          ],
-          "enumDescriptions": [
-            "",
-            ""
-          ]
-        },
-        "networkProfile": {
-          "type": "string"
-        },
-        "selfLinkWithId": {
-          "type": "string",
-          "readOnly": true
-        },
-        "id": {
-          "type": "string",
-          "readOnly": true,
-          "format": "uint64"
-        },
-        "kind": {
-          "default": "compute#network",
-          "readOnly": true,
-          "type": "string"
-        },
-        "selfLink": {
-          "type": "string"
-        },
         "params": {
           "$ref": "NetworkParams"
         },
-        "firewallPolicy": {
-          "type": "string",
-          "readOnly": true
+        "selfLink": {
+          "type": "string"
         },
         "gatewayIPv4": {
           "pattern": "[0-9]{1,3}(?:\\.[0-9]{1,3}){3}",
           "type": "string"
         },
-        "autoCreateSubnetworks": {
-          "type": "boolean"
-        },
         "subnetworks": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
+        },
+        "creationTimestamp": {
+          "type": "string",
+          "readOnly": true
         },
         "peerings": {
           "type": "array",
@@ -1332,72 +1296,124 @@
             "$ref": "NetworkPeering"
           },
           "readOnly": true
+        },
+        "kind": {
+          "readOnly": true,
+          "default": "compute#network",
+          "type": "string"
+        },
+        "selfLinkWithId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "firewallPolicy": {
+          "type": "string",
+          "readOnly": true
+        },
+        "networkFirewallPolicyEnforcementOrder": {
+          "enumDescriptions": [
+            "",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "AFTER_CLASSIC_FIREWALL",
+            "BEFORE_CLASSIC_FIREWALL"
+          ]
+        },
+        "enableUlaInternalIpv6": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string",
+          "format": "uint64",
+          "readOnly": true
+        },
+        "internalIpv6Range": {
+          "type": "string"
+        },
+        "networkProfile": {
+          "type": "string"
+        },
+        "routingConfig": {
+          "$ref": "NetworkRoutingConfig"
+        },
+        "IPv4Range": {
+          "pattern": "[0-9]{1,3}(?:\\.[0-9]{1,3}){3}/[0-9]{1,2}",
+          "type": "string",
+          "deprecated": true
+        },
+        "autoCreateSubnetworks": {
+          "type": "boolean"
+        },
+        "name": {
+          "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?",
+          "annotations": {
+            "required": [
+              "compute.networks.insert"
+            ]
+          },
+          "type": "string"
         }
-      }
+      },
+      "id": "Network",
+      "type": "object"
     },
     "NetworkInterface": {
-      "id": "NetworkInterface",
-      "type": "object",
       "properties": {
         "fingerprint": {
-          "type": "string",
-          "format": "byte"
+          "format": "byte",
+          "type": "string"
         },
-        "queueCount": {
-          "type": "integer",
-          "format": "int32"
+        "kind": {
+          "type": "string",
+          "default": "compute#networkInterface",
+          "readOnly": true
+        },
+        "networkAttachment": {
+          "type": "string"
         },
         "subnetwork": {
           "type": "string"
         },
-        "aliasIpRanges": {
-          "type": "array",
-          "items": {
-            "$ref": "AliasIpRange"
-          }
-        },
-        "aliasIpv6Ranges": {
-          "type": "array",
-          "items": {
-            "$ref": "AliasIpRange"
-          }
-        },
-        "internalIpv6PrefixLength": {
-          "format": "int32",
-          "type": "integer"
-        },
         "networkIP": {
           "type": "string"
+        },
+        "igmpQuery": {
+          "type": "string",
+          "enum": [
+            "IGMP_QUERY_DISABLED",
+            "IGMP_QUERY_V2"
+          ],
+          "enumDescriptions": [
+            "The network interface has disabled IGMP query.",
+            "The network interface has enabled IGMP query - v2."
+          ]
         },
         "network": {
           "type": "string"
         },
+        "ipv6Address": {
+          "type": "string"
+        },
+        "aliasIpv6Ranges": {
+          "items": {
+            "$ref": "AliasIpRange"
+          },
+          "type": "array"
+        },
         "stackType": {
+          "enumDescriptions": [
+            "The network interface can have both IPv4 and IPv6 addresses.",
+            "The network interface will only be assigned IPv4 addresses.",
+            "The network interface will only be assigned IPv6 addresses."
+          ],
           "type": "string",
           "enum": [
             "IPV4_IPV6",
             "IPV4_ONLY",
             "IPV6_ONLY"
-          ],
-          "enumDescriptions": [
-            "The network interface can have both IPv4 and IPv6 addresses.",
-            "The network interface will only be assigned IPv4 addresses.",
-            "The network interface will only be assigned IPv6 addresses."
           ]
-        },
-        "accessConfigs": {
-          "type": "array",
-          "items": {
-            "$ref": "AccessConfig"
-          }
-        },
-        "kind": {
-          "default": "compute#networkInterface",
-          "readOnly": true,
-          "type": "string"
-        },
-        "serviceClassId": {
-          "type": "string"
         },
         "ipv6AccessConfigs": {
           "type": "array",
@@ -1405,33 +1421,17 @@
             "$ref": "AccessConfig"
           }
         },
+        "queueCount": {
+          "format": "int32",
+          "type": "integer"
+        },
         "name": {
           "type": "string"
         },
-        "ipv6Address": {
+        "serviceClassId": {
           "type": "string"
         },
-        "ipv6AccessType": {
-          "type": "string",
-          "readOnly": true,
-          "enumDescriptions": [
-            "This network interface can have external IPv6.",
-            "This network interface can have internal IPv6."
-          ],
-          "enum": [
-            "EXTERNAL",
-            "INTERNAL"
-          ]
-        },
         "nicType": {
-          "enumDescriptions": [
-            "GVNIC",
-            "IDPF",
-            "IRDMA",
-            "MRDMA",
-            "No type specified.",
-            "VIRTIO"
-          ],
           "type": "string",
           "enum": [
             "GVNIC",
@@ -1440,154 +1440,201 @@
             "MRDMA",
             "UNSPECIFIED_NIC_TYPE",
             "VIRTIO_NET"
+          ],
+          "enumDescriptions": [
+            "GVNIC",
+            "IDPF",
+            "IRDMA",
+            "MRDMA",
+            "No type specified.",
+            "VIRTIO"
           ]
         },
-        "igmpQuery": {
-          "enumDescriptions": [
-            "The network interface has disabled IGMP query.",
-            "The network interface has enabled IGMP query - v2."
-          ],
-          "type": "string",
-          "enum": [
-            "IGMP_QUERY_DISABLED",
-            "IGMP_QUERY_V2"
-          ]
+        "enableVpcScopedDns": {
+          "type": "boolean"
         },
         "parentNicName": {
           "type": "string"
+        },
+        "internalIpv6PrefixLength": {
+          "format": "int32",
+          "type": "integer"
         },
         "vlan": {
           "format": "int32",
           "type": "integer"
         },
-        "networkAttachment": {
-          "type": "string"
+        "accessConfigs": {
+          "items": {
+            "$ref": "AccessConfig"
+          },
+          "type": "array"
         },
-        "enableVpcScopedDns": {
-          "type": "boolean"
+        "ipv6AccessType": {
+          "readOnly": true,
+          "type": "string",
+          "enum": [
+            "EXTERNAL",
+            "INTERNAL"
+          ],
+          "enumDescriptions": [
+            "This network interface can have external IPv6.",
+            "This network interface can have internal IPv6."
+          ]
+        },
+        "aliasIpRanges": {
+          "items": {
+            "$ref": "AliasIpRange"
+          },
+          "type": "array"
         }
-      }
+      },
+      "id": "NetworkInterface",
+      "type": "object"
     },
     "NetworkParams": {
       "id": "NetworkParams",
-      "type": "object",
       "properties": {
         "resourceManagerTags": {
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          },
-          "type": "object"
+          }
         }
-      }
+      },
+      "type": "object"
     },
     "NetworkPeering": {
       "id": "NetworkPeering",
       "type": "object",
       "properties": {
-        "importCustomRoutes": {
-          "type": "boolean"
-        },
-        "network": {
-          "type": "string"
-        },
-        "stackType": {
-          "type": "string",
-          "enum": [
-            "IPV4_IPV6",
-            "IPV4_ONLY"
-          ],
-          "enumDescriptions": [
-            "This Peering will allow IPv4 traffic and routes to be\nexchanged. Additionally if the matching peering is\nIPV4_IPV6, IPv6 traffic and routes will be exchanged as\nwell.",
-            "This Peering will only allow IPv4 traffic and routes to be\nexchanged, even if the matching peering is IPV4_IPV6."
-          ]
-        },
-        "exchangeSubnetRoutes": {
-          "type": "boolean"
-        },
-        "connectionStatus": {
-          "readOnly": true,
-          "$ref": "NetworkPeeringConnectionStatus"
-        },
         "stateDetails": {
           "readOnly": true,
           "type": "string"
         },
-        "updateStrategy": {
-          "enumDescriptions": [
-            "Updates are reflected in the local peering but aren't applied to the\npeering connection until a complementary change is made to the\nmatching peering.\nTo delete a peering with the consensus update strategy, both the peerings\nmust request the deletion of the peering before the peering can be\ndeleted.",
-            "In this mode, changes to the peering configuration can\nbe unilaterally altered by changing either side of the peering.\nThis is the default value if the field is unspecified.",
-            "Peerings with update strategy UNSPECIFIED are created with\nupdate strategy INDEPENDENT."
-          ],
-          "type": "string",
-          "enum": [
-            "CONSENSUS",
-            "INDEPENDENT",
-            "UNSPECIFIED"
-          ]
-        },
-        "name": {
-          "type": "string"
+        "connectionStatus": {
+          "$ref": "NetworkPeeringConnectionStatus",
+          "readOnly": true
         },
         "state": {
-          "type": "string",
-          "readOnly": true,
           "enumDescriptions": [
             "Matching configuration exists on the peer.",
             "There is no matching configuration on the peer, including the case when\npeer does not exist."
           ],
+          "type": "string",
           "enum": [
             "ACTIVE",
             "INACTIVE"
-          ]
-        },
-        "importSubnetRoutesWithPublicIp": {
-          "type": "boolean"
-        },
-        "peerMtu": {
-          "readOnly": true,
-          "format": "int32",
-          "type": "integer"
-        },
-        "exportCustomRoutes": {
-          "type": "boolean"
+          ],
+          "readOnly": true
         },
         "autoCreateRoutes": {
           "type": "boolean"
         },
         "exportSubnetRoutesWithPublicIp": {
           "type": "boolean"
-        }
-      }
-    },
-    "NetworkPeeringConnectionStatus": {
-      "id": "NetworkPeeringConnectionStatus",
-      "type": "object",
-      "properties": {
-        "trafficConfiguration": {
-          "$ref": "NetworkPeeringConnectionStatusTrafficConfiguration"
         },
-        "consensusState": {
-          "$ref": "NetworkPeeringConnectionStatusConsensusState"
+        "stackType": {
+          "enumDescriptions": [
+            "This Peering will allow IPv4 traffic and routes to be\nexchanged. Additionally if the matching peering is\nIPV4_IPV6, IPv6 traffic and routes will be exchanged as\nwell.",
+            "This Peering will only allow IPv4 traffic and routes to be\nexchanged, even if the matching peering is IPV4_IPV6."
+          ],
+          "type": "string",
+          "enum": [
+            "IPV4_IPV6",
+            "IPV4_ONLY"
+          ]
+        },
+        "peerMtu": {
+          "readOnly": true,
+          "format": "int32",
+          "type": "integer"
+        },
+        "importSubnetRoutesWithPublicIp": {
+          "type": "boolean"
+        },
+        "exportCustomRoutes": {
+          "type": "boolean"
+        },
+        "exchangeSubnetRoutes": {
+          "type": "boolean"
+        },
+        "network": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "importCustomRoutes": {
+          "type": "boolean"
         },
         "updateStrategy": {
-          "enumDescriptions": [
-            "Updates are reflected in the local peering but aren't applied to the\npeering connection until a complementary change is made to the\nmatching peering.\nTo delete a peering with the consensus update strategy, both the peerings\nmust request the deletion of the peering before the peering can be\ndeleted.",
-            "In this mode, changes to the peering configuration can\nbe unilaterally altered by changing either side of the peering.\nThis is the default value if the field is unspecified.",
-            "Peerings with update strategy UNSPECIFIED are created with\nupdate strategy INDEPENDENT."
-          ],
           "type": "string",
           "enum": [
             "CONSENSUS",
             "INDEPENDENT",
             "UNSPECIFIED"
+          ],
+          "enumDescriptions": [
+            "Updates are reflected in the local peering but aren't applied to the\npeering connection until a complementary change is made to the\nmatching peering.\nTo delete a peering with the consensus update strategy, both the peerings\nmust request the deletion of the peering before the peering can be\ndeleted.",
+            "In this mode, changes to the peering configuration can\nbe unilaterally altered by changing either side of the peering.\nThis is the default value if the field is unspecified.",
+            "Peerings with update strategy UNSPECIFIED are created with\nupdate strategy INDEPENDENT."
           ]
         }
       }
     },
-    "NetworkPeeringConnectionStatusConsensusState": {
+    "NetworkPeeringConnectionStatus": {
       "type": "object",
+      "id": "NetworkPeeringConnectionStatus",
       "properties": {
+        "updateStrategy": {
+          "type": "string",
+          "enum": [
+            "CONSENSUS",
+            "INDEPENDENT",
+            "UNSPECIFIED"
+          ],
+          "enumDescriptions": [
+            "Updates are reflected in the local peering but aren't applied to the\npeering connection until a complementary change is made to the\nmatching peering.\nTo delete a peering with the consensus update strategy, both the peerings\nmust request the deletion of the peering before the peering can be\ndeleted.",
+            "In this mode, changes to the peering configuration can\nbe unilaterally altered by changing either side of the peering.\nThis is the default value if the field is unspecified.",
+            "Peerings with update strategy UNSPECIFIED are created with\nupdate strategy INDEPENDENT."
+          ]
+        },
+        "trafficConfiguration": {
+          "$ref": "NetworkPeeringConnectionStatusTrafficConfiguration"
+        },
+        "consensusState": {
+          "$ref": "NetworkPeeringConnectionStatusConsensusState"
+        }
+      }
+    },
+    "NetworkPeeringConnectionStatusConsensusState": {
+      "id": "NetworkPeeringConnectionStatusConsensusState",
+      "properties": {
+        "updateStatus": {
+          "enumDescriptions": [
+            "No pending configuration update proposals to the  peering connection.",
+            "The peer network admin has made an updatePeering call. The change is\nawaiting acknowledgment from this peering's network admin.",
+            "The local network admin has made an updatePeering call. The change\nis awaiting acknowledgment from the peer network admin.",
+            ""
+          ],
+          "type": "string",
+          "enum": [
+            "IN_SYNC",
+            "PENDING_LOCAL_ACKNOWLEDMENT",
+            "PENDING_PEER_ACKNOWLEDGEMENT",
+            "UPDATE_STATUS_UNSPECIFIED"
+          ]
+        },
         "deleteStatus": {
+          "enumDescriptions": [
+            "Both network admins have agreed this consensus peering connection can\nbe deleted.",
+            "",
+            "The local network admin requested to cancel their delete request\nafter DELETE_ACKNOWLEDGED.",
+            "Network admin has requested deletion of this peering connection.",
+            "The peer network admin requested to cancel their delete request after\nDELETE_ACKNOWLEDGED.",
+            "The peer network admin has requested deletion of this peering\nconnection."
+          ],
           "type": "string",
           "enum": [
             "DELETE_ACKNOWLEDGED",
@@ -1596,39 +1643,24 @@
             "LOCAL_DELETE_REQUESTED",
             "PEER_CANCEL_REQUESTED",
             "PEER_DELETE_REQUESTED"
-          ],
-          "enumDescriptions": [
-            "Both network admins have agreed this consensus peering connection can\nbe deleted.",
-            "",
-            "The local network admin requested to cancel their delete request\nafter DELETE_ACKNOWLEDGED.",
-            "Network admin has requested deletion of this peering connection.",
-            "The peer network admin requested to cancel their delete request after\nDELETE_ACKNOWLEDGED.",
-            "The peer network admin has requested deletion of this peering\nconnection."
-          ]
-        },
-        "updateStatus": {
-          "type": "string",
-          "enum": [
-            "IN_SYNC",
-            "PENDING_LOCAL_ACKNOWLEDMENT",
-            "PENDING_PEER_ACKNOWLEDGEMENT",
-            "UPDATE_STATUS_UNSPECIFIED"
-          ],
-          "enumDescriptions": [
-            "No pending configuration update proposals to the  peering connection.",
-            "The peer network admin has made an updatePeering call. The change is\nawaiting acknowledgment from this peering's network admin.",
-            "The local network admin has made an updatePeering call. The change\nis awaiting acknowledgment from the peer network admin.",
-            ""
           ]
         }
       },
-      "id": "NetworkPeeringConnectionStatusConsensusState"
+      "type": "object"
     },
     "NetworkPeeringConnectionStatusTrafficConfiguration": {
       "id": "NetworkPeeringConnectionStatusTrafficConfiguration",
-      "type": "object",
       "properties": {
+        "importSubnetRoutesWithPublicIpFromPeer": {
+          "type": "boolean"
+        },
+        "exportSubnetRoutesWithPublicIpToPeer": {
+          "type": "boolean"
+        },
         "importCustomRoutesFromPeer": {
+          "type": "boolean"
+        },
+        "exportCustomRoutesToPeer": {
           "type": "boolean"
         },
         "stackType": {
@@ -1641,20 +1673,11 @@
             "IPV4_IPV6",
             "IPV4_ONLY"
           ]
-        },
-        "exportCustomRoutesToPeer": {
-          "type": "boolean"
-        },
-        "importSubnetRoutesWithPublicIpFromPeer": {
-          "type": "boolean"
-        },
-        "exportSubnetRoutesWithPublicIpToPeer": {
-          "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "NetworkPerformanceConfig": {
-      "type": "object",
       "properties": {
         "totalEgressBandwidthTier": {
           "enumDescriptions": [
@@ -1668,11 +1691,31 @@
           ]
         }
       },
+      "type": "object",
       "id": "NetworkPerformanceConfig"
     },
     "NetworkRoutingConfig": {
       "type": "object",
+      "id": "NetworkRoutingConfig",
       "properties": {
+        "routingMode": {
+          "type": "string",
+          "enum": [
+            "GLOBAL",
+            "REGIONAL"
+          ],
+          "enumDescriptions": [
+            "",
+            ""
+          ]
+        },
+        "bgpAlwaysCompareMed": {
+          "type": "boolean"
+        },
+        "effectiveBgpAlwaysCompareMed": {
+          "readOnly": true,
+          "type": "boolean"
+        },
         "bgpBestPathSelectionMode": {
           "enumDescriptions": [
             "",
@@ -1685,52 +1728,31 @@
           ]
         },
         "effectiveBgpInterRegionCost": {
-          "type": "string",
-          "readOnly": true,
           "enumDescriptions": [
             "",
             ""
           ],
+          "readOnly": true,
+          "type": "string",
           "enum": [
             "ADD_COST_TO_MED",
             "DEFAULT"
-          ]
-        },
-        "bgpAlwaysCompareMed": {
-          "type": "boolean"
-        },
-        "effectiveBgpAlwaysCompareMed": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "routingMode": {
-          "type": "string",
-          "enum": [
-            "GLOBAL",
-            "REGIONAL"
-          ],
-          "enumDescriptions": [
-            "",
-            ""
           ]
         },
         "bgpInterRegionCost": {
           "type": "string",
-          "enum": [
-            "ADD_COST_TO_MED",
-            "DEFAULT"
-          ],
           "enumDescriptions": [
             "",
             ""
+          ],
+          "enum": [
+            "ADD_COST_TO_MED",
+            "DEFAULT"
           ]
         }
-      },
-      "id": "NetworkRoutingConfig"
+      }
     },
     "ReservationAffinity": {
-      "id": "ReservationAffinity",
-      "type": "object",
       "properties": {
         "key": {
           "type": "string"
@@ -1743,57 +1765,63 @@
         },
         "consumeReservationType": {
           "type": "string",
-          "enum": [
-            "ANY_RESERVATION",
-            "NO_RESERVATION",
-            "SPECIFIC_RESERVATION",
-            "UNSPECIFIED"
-          ],
           "enumDescriptions": [
             "Consume any allocation available.",
             "Do not consume from any allocated capacity.",
             "Must consume from a specific reservation. Must specify key value fields\nfor specifying the reservations.",
             ""
+          ],
+          "enum": [
+            "ANY_RESERVATION",
+            "NO_RESERVATION",
+            "SPECIFIC_RESERVATION",
+            "UNSPECIFIED"
           ]
         }
-      }
+      },
+      "id": "ReservationAffinity",
+      "type": "object"
     },
     "ResourceStatus": {
       "id": "ResourceStatus",
       "type": "object",
       "properties": {
-        "upcomingMaintenance": {
-          "readOnly": true,
-          "$ref": "UpcomingMaintenance"
-        },
         "physicalHost": {
           "readOnly": true,
           "type": "string"
         },
-        "reservationConsumptionInfo": {
+        "effectiveInstanceMetadata": {
           "readOnly": true,
-          "$ref": "ResourceStatusReservationConsumptionInfo"
+          "$ref": "ResourceStatusEffectiveInstanceMetadata"
+        },
+        "reservationConsumptionInfo": {
+          "$ref": "ResourceStatusReservationConsumptionInfo",
+          "readOnly": true
+        },
+        "scheduling": {
+          "$ref": "ResourceStatusScheduling"
         },
         "physicalHostTopology": {
           "readOnly": true,
           "$ref": "ResourceStatusPhysicalHostTopology"
         },
-        "scheduling": {
-          "$ref": "ResourceStatusScheduling"
-        },
-        "effectiveInstanceMetadata": {
+        "shutdownDetails": {
           "readOnly": true,
-          "$ref": "ResourceStatusEffectiveInstanceMetadata"
+          "$ref": "ResourceStatusShutdownDetails"
+        },
+        "upcomingMaintenance": {
+          "$ref": "UpcomingMaintenance",
+          "readOnly": true
         }
       }
     },
     "ResourceStatusEffectiveInstanceMetadata": {
-      "type": "object",
+      "id": "ResourceStatusEffectiveInstanceMetadata",
       "properties": {
-        "serialPortEnableMetadataValue": {
+        "enableGuestAttributesMetadataValue": {
           "type": "boolean"
         },
-        "enableGuestAttributesMetadataValue": {
+        "gceContainerDeclarationMetadataValue": {
           "type": "boolean"
         },
         "blockProjectSshKeysMetadataValue": {
@@ -1802,34 +1830,28 @@
         "enableOsloginMetadataValue": {
           "type": "boolean"
         },
-        "enableOsconfigMetadataValue": {
+        "enableOsInventoryMetadataValue": {
           "type": "boolean"
         },
         "vmDnsSettingMetadataValue": {
           "type": "string"
         },
+        "serialPortEnableMetadataValue": {
+          "type": "boolean"
+        },
+        "enableOsconfigMetadataValue": {
+          "type": "boolean"
+        },
         "serialPortLoggingEnableMetadataValue": {
-          "type": "boolean"
-        },
-        "gceContainerDeclarationMetadataValue": {
-          "type": "boolean"
-        },
-        "enableOsInventoryMetadataValue": {
           "type": "boolean"
         }
       },
-      "id": "ResourceStatusEffectiveInstanceMetadata"
+      "type": "object"
     },
     "ResourceStatusPhysicalHostTopology": {
+      "id": "ResourceStatusPhysicalHostTopology",
       "type": "object",
       "properties": {
-        "host": {
-          "type": "string"
-        },
-        "additionalAttributes": {
-          "readOnly": true,
-          "$ref": "ResourceStatusPhysicalHostTopologyAdditionalAttributes"
-        },
         "subblock": {
           "type": "string"
         },
@@ -1838,11 +1860,18 @@
         },
         "block": {
           "type": "string"
+        },
+        "additionalAttributes": {
+          "$ref": "ResourceStatusPhysicalHostTopologyAdditionalAttributes",
+          "readOnly": true
+        },
+        "host": {
+          "type": "string"
         }
-      },
-      "id": "ResourceStatusPhysicalHostTopology"
+      }
     },
     "ResourceStatusPhysicalHostTopologyAdditionalAttributes": {
+      "id": "ResourceStatusPhysicalHostTopologyAdditionalAttributes",
       "type": "object",
       "properties": {
         "acceleratorTopologyIds": {
@@ -1852,31 +1881,79 @@
           },
           "type": "object"
         }
-      },
-      "id": "ResourceStatusPhysicalHostTopologyAdditionalAttributes"
+      }
     },
     "ResourceStatusReservationConsumptionInfo": {
       "id": "ResourceStatusReservationConsumptionInfo",
       "type": "object",
       "properties": {
         "consumedReservation": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "consumedReservationSubBlock": {
+          "type": "string",
+          "readOnly": true
+        },
+        "consumedReservationBlock": {
           "type": "string",
           "readOnly": true
         }
       }
     },
     "ResourceStatusScheduling": {
-      "id": "ResourceStatusScheduling",
-      "type": "object",
       "properties": {
+        "gracefulShutdownTimestamp": {
+          "readOnly": true,
+          "type": "string"
+        },
         "availabilityDomain": {
           "type": "integer",
           "format": "int32"
+        },
+        "terminationTimestamp": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "id": "ResourceStatusScheduling"
+    },
+    "ResourceStatusShutdownDetails": {
+      "type": "object",
+      "id": "ResourceStatusShutdownDetails",
+      "properties": {
+        "stopState": {
+          "enumDescriptions": [
+            "The instance is gracefully shutting down.",
+            "The instance is stopping."
+          ],
+          "type": "string",
+          "enum": [
+            "PENDING_STOP",
+            "STOPPING"
+          ]
+        },
+        "maxDuration": {
+          "$ref": "Duration"
+        },
+        "targetState": {
+          "type": "string",
+          "enum": [
+            "DELETED",
+            "STOPPED"
+          ],
+          "enumDescriptions": [
+            "The instance will be deleted.",
+            "The instance will be stopped."
+          ]
+        },
+        "requestTimestamp": {
+          "type": "string"
         }
       }
     },
     "Scheduling": {
-      "type": "object",
+      "id": "Scheduling",
       "properties": {
         "onHostMaintenance": {
           "type": "string",
@@ -1889,9 +1966,20 @@
             "Tells Compute Engine to terminate and (optionally) restart the instance\naway from the maintenance activity. If you would like your instance to be\nrestarted, set the automaticRestart flag to true. Your\ninstance may be restarted more than once, and it may be restarted outside\nthe window of maintenance events."
           ]
         },
-        "availabilityDomain": {
-          "type": "integer",
-          "format": "int32"
+        "preemptionNoticeDuration": {
+          "$ref": "Duration"
+        },
+        "localSsdRecoveryTimeout": {
+          "$ref": "Duration"
+        },
+        "preemptible": {
+          "type": "boolean"
+        },
+        "gracefulShutdown": {
+          "$ref": "SchedulingGracefulShutdown"
+        },
+        "maxRunDuration": {
+          "$ref": "Duration"
         },
         "nodeAffinities": {
           "type": "array",
@@ -1899,30 +1987,14 @@
             "$ref": "SchedulingNodeAffinity"
           }
         },
-        "instanceTerminationAction": {
-          "type": "string",
-          "enum": [
-            "DELETE",
-            "INSTANCE_TERMINATION_ACTION_UNSPECIFIED",
-            "STOP"
-          ],
-          "enumDescriptions": [
-            "Delete the VM.",
-            "Default value. This value is unused.",
-            "Stop the VM without storing in-memory content. default action."
-          ]
-        },
-        "localSsdRecoveryTimeout": {
-          "$ref": "Duration"
-        },
-        "terminationTime": {
-          "type": "string"
-        },
-        "minNodeCpus": {
+        "hostErrorTimeoutSeconds": {
           "type": "integer",
           "format": "int32"
         },
-        "hostErrorTimeoutSeconds": {
+        "onInstanceStopAction": {
+          "$ref": "SchedulingOnInstanceStopAction"
+        },
+        "availabilityDomain": {
           "format": "int32",
           "type": "integer"
         },
@@ -1941,32 +2013,65 @@
             "STANDARD"
           ]
         },
-        "maxRunDuration": {
-          "$ref": "Duration"
+        "locationHint": {
+          "type": "string"
+        },
+        "terminationTime": {
+          "type": "string"
+        },
+        "exposeHostTopology": {
+          "type": "boolean"
+        },
+        "instanceTerminationAction": {
+          "type": "string",
+          "enum": [
+            "DELETE",
+            "INSTANCE_TERMINATION_ACTION_UNSPECIFIED",
+            "STOP"
+          ],
+          "enumDescriptions": [
+            "Delete the VM.",
+            "Default value. This value is unused.",
+            "Stop the VM without storing in-memory content. default action."
+          ]
         },
         "automaticRestart": {
           "type": "boolean"
         },
-        "onInstanceStopAction": {
-          "$ref": "SchedulingOnInstanceStopAction"
-        },
-        "locationHint": {
-          "type": "string"
+        "minNodeCpus": {
+          "type": "integer",
+          "format": "int32"
         },
         "skipGuestOsShutdown": {
           "type": "boolean"
-        },
-        "preemptible": {
-          "type": "boolean"
         }
       },
-      "id": "Scheduling"
+      "type": "object"
+    },
+    "SchedulingGracefulShutdown": {
+      "id": "SchedulingGracefulShutdown",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "maxDuration": {
+          "$ref": "Duration"
+        }
+      }
     },
     "SchedulingNodeAffinity": {
       "type": "object",
+      "id": "SchedulingNodeAffinity",
       "properties": {
         "key": {
           "type": "string"
+        },
+        "values": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "operator": {
           "enumDescriptions": [
@@ -1980,142 +2085,127 @@
             "NOT_IN",
             "OPERATOR_UNSPECIFIED"
           ]
-        },
-        "values": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
         }
-      },
-      "id": "SchedulingNodeAffinity"
+      }
     },
     "SchedulingOnInstanceStopAction": {
-      "id": "SchedulingOnInstanceStopAction",
       "type": "object",
       "properties": {
         "discardLocalSsd": {
           "type": "boolean"
         }
-      }
+      },
+      "id": "SchedulingOnInstanceStopAction"
     },
     "ServiceAccount": {
       "type": "object",
+      "id": "ServiceAccount",
       "properties": {
-        "email": {
-          "type": "string"
-        },
         "scopes": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
+        },
+        "email": {
+          "type": "string"
         }
-      },
-      "id": "ServiceAccount"
+      }
     },
     "ShieldedInstanceConfig": {
       "id": "ShieldedInstanceConfig",
-      "type": "object",
       "properties": {
-        "enableIntegrityMonitoring": {
-          "type": "boolean"
-        },
         "enableSecureBoot": {
           "type": "boolean"
         },
         "enableVtpm": {
           "type": "boolean"
+        },
+        "enableIntegrityMonitoring": {
+          "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "ShieldedInstanceIntegrityPolicy": {
-      "id": "ShieldedInstanceIntegrityPolicy",
       "type": "object",
       "properties": {
         "updateAutoLearnPolicy": {
           "type": "boolean"
         }
-      }
+      },
+      "id": "ShieldedInstanceIntegrityPolicy"
     },
     "Subnetwork": {
       "id": "Subnetwork",
       "type": "object",
       "properties": {
+        "region": {
+          "type": "string"
+        },
+        "reservedInternalRange": {
+          "type": "string"
+        },
         "internalIpv6Prefix": {
           "type": "string"
         },
-        "region": {
+        "logConfig": {
+          "$ref": "SubnetworkLogConfig"
+        },
+        "ipv6GceEndpoint": {
+          "enumDescriptions": [
+            "",
+            ""
+          ],
+          "readOnly": true,
+          "type": "string",
+          "enum": [
+            "VM_AND_FR",
+            "VM_ONLY"
+          ]
+        },
+        "systemReservedInternalIpv6Ranges": {
+          "readOnly": true,
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "params": {
+          "$ref": "SubnetworkParams"
+        },
+        "creationTimestamp": {
+          "readOnly": true,
           "type": "string"
+        },
+        "utilizationDetails": {
+          "readOnly": true,
+          "$ref": "SubnetworkUtilizationDetails"
+        },
+        "ipv6CidrRange": {
+          "type": "string",
+          "readOnly": true
+        },
+        "name": {
+          "type": "string",
+          "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?"
+        },
+        "role": {
+          "enumDescriptions": [
+            "The ACTIVE subnet that is currently used.",
+            "The BACKUP subnet that could be promoted to ACTIVE."
+          ],
+          "type": "string",
+          "enum": [
+            "ACTIVE",
+            "BACKUP"
+          ]
         },
         "selfLink": {
           "type": "string"
         },
         "allowSubnetCidrRoutesOverlap": {
           "type": "boolean"
-        },
-        "kind": {
-          "type": "string",
-          "default": "compute#subnetwork",
-          "readOnly": true
-        },
-        "params": {
-          "$ref": "SubnetworkParams"
-        },
-        "resolveSubnetMask": {
-          "enumDescriptions": [
-            "All ranges assigned to the VM NIC will respond to ARP.",
-            "Only the primary range of the VM NIC will respond to ARP."
-          ],
-          "type": "string",
-          "enum": [
-            "ARP_ALL_RANGES",
-            "ARP_PRIMARY_RANGE"
-          ]
-        },
-        "fingerprint": {
-          "format": "byte",
-          "type": "string"
-        },
-        "systemReservedInternalIpv6Ranges": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "readOnly": true
-        },
-        "externalIpv6Prefix": {
-          "type": "string"
-        },
-        "ipv6GceEndpoint": {
-          "enum": [
-            "VM_AND_FR",
-            "VM_ONLY"
-          ],
-          "readOnly": true,
-          "enumDescriptions": [
-            "",
-            ""
-          ],
-          "type": "string"
-        },
-        "network": {
-          "type": "string"
-        },
-        "creationTimestamp": {
-          "type": "string",
-          "readOnly": true
-        },
-        "systemReservedExternalIpv6Ranges": {
-          "readOnly": true,
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "ipv6CidrRange": {
-          "type": "string",
-          "readOnly": true
         },
         "privateIpv6GoogleAccess": {
           "enumDescriptions": [
@@ -2130,17 +2220,70 @@
             "ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE"
           ]
         },
-        "purpose": {
+        "network": {
+          "type": "string"
+        },
+        "externalIpv6Prefix": {
+          "type": "string"
+        },
+        "systemReservedExternalIpv6Ranges": {
+          "readOnly": true,
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "fingerprint": {
+          "type": "string",
+          "format": "byte"
+        },
+        "stackType": {
           "enumDescriptions": [
-            "Subnet reserved for Global Envoy-based Load Balancing.",
-            "Subnet reserved for Internal HTTP(S) Load Balancing. This is a legacy\npurpose, please use REGIONAL_MANAGED_PROXY instead.",
-            "Subnetwork will be used for Migration from one peered VPC to another.\n(a transient state of subnetwork\nwhile migrating resources from one project to another).",
-            "Regular user created or automatically created subnet.",
-            "Subnetwork used as source range for Private NAT Gateways.",
-            "Regular user created or automatically created subnet.",
-            "Subnetworks created for Private Service Connect in the producer network.",
-            "Subnetwork used for Regional Envoy-based Load Balancing."
+            "New VMs in this subnet can have both IPv4 and IPv6 addresses.",
+            "New VMs in this subnet will only be assigned IPv4 addresses.",
+            "New VMs in this subnet will only  be assigned IPv6 addresses."
           ],
+          "type": "string",
+          "enum": [
+            "IPV4_IPV6",
+            "IPV4_ONLY",
+            "IPV6_ONLY"
+          ]
+        },
+        "resolveSubnetMask": {
+          "type": "string",
+          "enum": [
+            "ARP_ALL_RANGES",
+            "ARP_BROADCAST_PRIMARY_RANGE",
+            "ARP_BROADCAST_PRIMARY_RANGE_WITH_LEARNING",
+            "ARP_PRIMARY_RANGE"
+          ],
+          "enumDescriptions": [
+            "All ranges assigned to the VM NIC will respond to ARP.",
+            "VMs will receive an ARP response from a VM instance owning the target IP\naddress within the subnetwork's primary CIDR range, if such a VM instance\nexists and is running.",
+            "Combines ARP_BROADCAST_PRIMARY_RANGE with MAC learning. Enables cache\nmapping between IP addresses and custom MAC addresses of instances and\nuse of it to set the correct destination MAC address. If this option is\nchosen, the subnetwork must have /24 or a smaller CIDR range.",
+            "Only the primary range of the VM NIC will respond to ARP."
+          ]
+        },
+        "gatewayAddress": {
+          "type": "string",
+          "readOnly": true
+        },
+        "ipCidrRange": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "default": "compute#subnetwork",
+          "readOnly": true
+        },
+        "secondaryIpRanges": {
+          "type": "array",
+          "items": {
+            "$ref": "SubnetworkSecondaryRange"
+          }
+        },
+        "purpose": {
           "type": "string",
           "enum": [
             "GLOBAL_MANAGED_PROXY",
@@ -2151,80 +2294,19 @@
             "PRIVATE_RFC_1918",
             "PRIVATE_SERVICE_CONNECT",
             "REGIONAL_MANAGED_PROXY"
-          ]
-        },
-        "name": {
-          "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?",
-          "type": "string"
-        },
-        "ipv6AccessType": {
-          "enumDescriptions": [
-            "VMs on this subnet will be assigned IPv6 addresses that are accessible\nvia the Internet, as well as the VPC network.",
-            "VMs on this subnet will be assigned IPv6 addresses that are only\naccessible over the VPC network."
           ],
-          "type": "string",
-          "enum": [
-            "EXTERNAL",
-            "INTERNAL"
+          "enumDescriptions": [
+            "Subnet reserved for Global Envoy-based Load Balancing.",
+            "Subnet reserved for Internal HTTP(S) Load Balancing. This is a legacy\npurpose, please use REGIONAL_MANAGED_PROXY instead.",
+            "Subnetwork will be used for Migration from one peered VPC to another.\n(a transient state of subnetwork\nwhile migrating resources from one project to another).",
+            "Regular user created or automatically created subnet.",
+            "Subnetwork used as source range for Private NAT Gateways.",
+            "Regular user created or automatically created subnet.",
+            "Subnetworks created for Private Service Connect in the producer network.",
+            "Subnetwork used for Regional Envoy-based Load Balancing."
           ]
         },
         "ipCollection": {
-          "type": "string"
-        },
-        "role": {
-          "type": "string",
-          "enum": [
-            "ACTIVE",
-            "BACKUP"
-          ],
-          "enumDescriptions": [
-            "The ACTIVE subnet that is currently used.",
-            "The BACKUP subnet that could be promoted to ACTIVE."
-          ]
-        },
-        "reservedInternalRange": {
-          "type": "string"
-        },
-        "utilizationDetails": {
-          "readOnly": true,
-          "$ref": "SubnetworkUtilizationDetails"
-        },
-        "privateIpGoogleAccess": {
-          "type": "boolean"
-        },
-        "stackType": {
-          "type": "string",
-          "enum": [
-            "IPV4_IPV6",
-            "IPV4_ONLY",
-            "IPV6_ONLY"
-          ],
-          "enumDescriptions": [
-            "New VMs in this subnet can have both IPv4 and IPv6 addresses.",
-            "New VMs in this subnet will only be assigned IPv4 addresses.",
-            "New VMs in this subnet will only  be assigned IPv6 addresses."
-          ]
-        },
-        "state": {
-          "enum": [
-            "DRAINING",
-            "READY"
-          ],
-          "readOnly": true,
-          "enumDescriptions": [
-            "Subnetwork is being drained.",
-            "Subnetwork is ready for use."
-          ],
-          "type": "string"
-        },
-        "secondaryIpRanges": {
-          "type": "array",
-          "items": {
-            "$ref": "SubnetworkSecondaryRange"
-          }
-        },
-        "gatewayAddress": {
-          "readOnly": true,
           "type": "string"
         },
         "id": {
@@ -2232,28 +2314,40 @@
           "readOnly": true,
           "format": "uint64"
         },
-        "enableFlowLogs": {
+        "ipv6AccessType": {
+          "type": "string",
+          "enum": [
+            "EXTERNAL",
+            "INTERNAL"
+          ],
+          "enumDescriptions": [
+            "VMs on this subnet will be assigned IPv6 addresses that are accessible\nvia the Internet, as well as the VPC network.",
+            "VMs on this subnet will be assigned IPv6 addresses that are only\naccessible over the VPC network."
+          ]
+        },
+        "privateIpGoogleAccess": {
           "type": "boolean"
         },
-        "logConfig": {
-          "$ref": "SubnetworkLogConfig"
+        "state": {
+          "readOnly": true,
+          "type": "string",
+          "enum": [
+            "DRAINING",
+            "READY"
+          ],
+          "enumDescriptions": [
+            "Subnetwork is being drained.",
+            "Subnetwork is ready for use."
+          ]
         },
-        "ipCidrRange": {
-          "type": "string"
+        "enableFlowLogs": {
+          "type": "boolean"
         }
       }
     },
     "SubnetworkLogConfig": {
       "id": "SubnetworkLogConfig",
-      "type": "object",
       "properties": {
-        "filterExpr": {
-          "type": "string"
-        },
-        "flowSampling": {
-          "format": "float",
-          "type": "number"
-        },
         "metadata": {
           "enumDescriptions": [
             "",
@@ -2266,6 +2360,19 @@
             "EXCLUDE_ALL_METADATA",
             "INCLUDE_ALL_METADATA"
           ]
+        },
+        "enable": {
+          "type": "boolean"
+        },
+        "metadataFields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "flowSampling": {
+          "format": "float",
+          "type": "number"
         },
         "aggregationInterval": {
           "type": "string",
@@ -2286,40 +2393,51 @@
             ""
           ]
         },
-        "metadataFields": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "enable": {
-          "type": "boolean"
+        "filterExpr": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "SubnetworkParams": {
-      "id": "SubnetworkParams",
-      "type": "object",
       "properties": {
         "resourceManagerTags": {
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          },
-          "type": "object"
+          }
         }
-      }
+      },
+      "id": "SubnetworkParams",
+      "type": "object"
     },
     "SubnetworkSecondaryRange": {
-      "id": "SubnetworkSecondaryRange",
       "type": "object",
+      "id": "SubnetworkSecondaryRange",
       "properties": {
+        "ipCidrRange": {
+          "type": "string"
+        },
+        "ipVersion": {
+          "type": "string",
+          "enum": [
+            "IPV4",
+            "IPV6",
+            "IP_VERSION_UNSPECIFIED"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "Treated as IPV4 for backward-compatibility."
+          ]
+        },
         "rangeName": {
           "type": "string"
         },
         "reservedInternalRange": {
           "type": "string"
         },
-        "ipCidrRange": {
+        "ipCollection": {
           "type": "string"
         }
       }
@@ -2346,54 +2464,54 @@
       "id": "SubnetworkUtilizationDetails"
     },
     "SubnetworkUtilizationDetailsIPV4Utilization": {
+      "id": "SubnetworkUtilizationDetailsIPV4Utilization",
       "type": "object",
       "properties": {
-        "totalAllocatedIp": {
-          "type": "string",
-          "format": "int64"
-        },
         "rangeName": {
           "type": "string"
         },
-        "totalFreeIp": {
+        "totalAllocatedIp": {
           "format": "int64",
           "type": "string"
-        }
-      },
-      "id": "SubnetworkUtilizationDetailsIPV4Utilization"
-    },
-    "SubnetworkUtilizationDetailsIPV6Utilization": {
-      "id": "SubnetworkUtilizationDetailsIPV6Utilization",
-      "type": "object",
-      "properties": {
-        "totalAllocatedIp": {
-          "$ref": "Uint128"
         },
         "totalFreeIp": {
-          "$ref": "Uint128"
+          "type": "string",
+          "format": "int64"
         }
       }
     },
+    "SubnetworkUtilizationDetailsIPV6Utilization": {
+      "properties": {
+        "totalFreeIp": {
+          "$ref": "Uint128"
+        },
+        "totalAllocatedIp": {
+          "$ref": "Uint128"
+        }
+      },
+      "id": "SubnetworkUtilizationDetailsIPV6Utilization",
+      "type": "object"
+    },
     "Tags": {
-      "id": "Tags",
       "type": "object",
+      "id": "Tags",
       "properties": {
         "items": {
-          "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?",
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?"
         },
         "fingerprint": {
-          "type": "string",
-          "format": "byte"
+          "format": "byte",
+          "type": "string"
         }
       }
     },
     "Uint128": {
-      "id": "Uint128",
       "type": "object",
+      "id": "Uint128",
       "properties": {
         "high": {
           "format": "uint64",
@@ -2408,12 +2526,70 @@
     "UpcomingMaintenance": {
       "type": "object",
       "properties": {
+        "windowStartTime": {
+          "type": "string"
+        },
+        "windowEndTime": {
+          "type": "string"
+        },
         "canReschedule": {
           "type": "boolean"
         },
+        "latestWindowStartTime": {
+          "type": "string"
+        },
+        "maintenanceStatus": {
+          "enumDescriptions": [
+            "There is ongoing maintenance on this VM.",
+            "There is pending maintenance.",
+            "Unknown maintenance status. Do not use this value."
+          ],
+          "type": "string",
+          "enum": [
+            "ONGOING",
+            "PENDING",
+            "UNKNOWN"
+          ]
+        },
+        "maintenanceOnShutdown": {
+          "type": "boolean"
+        },
+        "type": {
+          "enumDescriptions": [
+            "Multiple maintenance types in one window.\nThis is only intended to be used for groups.",
+            "Scheduled maintenance (e.g. maintenance after uptime guarantee is\ncomplete).",
+            "No type specified. Do not use this value.",
+            "Unscheduled maintenance (e.g. emergency maintenance during\nuptime guarantee)."
+          ],
+          "type": "string",
+          "enum": [
+            "MULTIPLE",
+            "SCHEDULED",
+            "UNKNOWN_TYPE",
+            "UNSCHEDULED"
+          ]
+        },
         "maintenanceReasons": {
-          "type": "array",
           "items": {
+            "enumDescriptions": [
+              "Maintenance due to disk errors.",
+              "Maintenance due to GPU errors.",
+              "Maintenance due to customer reported multiple faulty hosts via R&R\nSubblock API.",
+              "Maintenance due to customer reported NVLink switch failure via R&R\nSubblock API.",
+              "Maintenance due to high GPU temperature.",
+              "Maintenance due to GPU xid failure.",
+              "Maintenance due to infrastructure errors.",
+              "Maintenance due to interface errors.",
+              "Maintenance due to memory errors.",
+              "Maintenance due to network errors.",
+              "Maintenance due to NVLink failure.",
+              "Maintenance due to redundant hardware fault.",
+              "Maintenance due to TPU errors.",
+              "Maintenance due to infrastructure relocation.",
+              "Unknown maintenance reason. Do not use this value.",
+              "Maintenance due to planned network update.",
+              "Maintenance due to planned update to the instance."
+            ],
             "type": "string",
             "enum": [
               "FAILURE_DISK",
@@ -2433,67 +2609,9 @@
               "MAINTENANCE_REASON_UNKNOWN",
               "PLANNED_NETWORK_UPDATE",
               "PLANNED_UPDATE"
-            ],
-            "enumDescriptions": [
-              "Maintenance due to disk errors.",
-              "Maintenance due to GPU errors.",
-              "Maintenance due to customer reported multiple faulty hosts via R&R\nSubblock API.",
-              "Maintenance due to customer reported NVLink switch failure via R&R\nSubblock API.",
-              "Maintenance due to high GPU temperature.",
-              "Maintenance due to GPU xid failure.",
-              "Maintenance due to infrastructure errors.",
-              "Maintenance due to interface errors.",
-              "Maintenance due to memory errors.",
-              "Maintenance due to network errors.",
-              "Maintenance due to NVLink failure.",
-              "Maintenance due to redundant hardware fault.",
-              "Maintenance due to TPU errors.",
-              "Maintenance due to infrastructure relocation.",
-              "Unknown maintenance reason. Do not use this value.",
-              "Maintenance due to planned network update.",
-              "Maintenance due to planned update to the instance."
             ]
-          }
-        },
-        "latestWindowStartTime": {
-          "type": "string"
-        },
-        "maintenanceStatus": {
-          "type": "string",
-          "enum": [
-            "ONGOING",
-            "PENDING",
-            "UNKNOWN"
-          ],
-          "enumDescriptions": [
-            "There is ongoing maintenance on this VM.",
-            "There is pending maintenance.",
-            "Unknown maintenance status. Do not use this value."
-          ]
-        },
-        "windowStartTime": {
-          "type": "string"
-        },
-        "windowEndTime": {
-          "type": "string"
-        },
-        "type": {
-          "type": "string",
-          "enum": [
-            "MULTIPLE",
-            "SCHEDULED",
-            "UNKNOWN_TYPE",
-            "UNSCHEDULED"
-          ],
-          "enumDescriptions": [
-            "Multiple maintenance types in one window.\nThis is only intended to be used for groups.",
-            "Scheduled maintenance (e.g. maintenance after uptime guarantee is\ncomplete).",
-            "No type specified. Do not use this value.",
-            "Unscheduled maintenance (e.g. emergency maintenance during\nuptime guarantee)."
-          ]
-        },
-        "maintenanceOnShutdown": {
-          "type": "boolean"
+          },
+          "type": "array"
         }
       },
       "id": "UpcomingMaintenance"
@@ -2501,11 +2619,11 @@
     "WorkloadIdentityConfig": {
       "type": "object",
       "properties": {
-        "identityCertificateEnabled": {
-          "type": "boolean"
-        },
         "identity": {
           "type": "string"
+        },
+        "identityCertificateEnabled": {
+          "type": "boolean"
         }
       },
       "id": "WorkloadIdentityConfig"

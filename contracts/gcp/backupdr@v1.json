@@ -6,34 +6,37 @@
   "schemas": {
     "BackupPlan": {
       "type": "object",
-      "id": "BackupPlan",
       "properties": {
-        "backupVault": {
-          "type": "string"
-        },
-        "backupVaultServiceAccount": {
+        "updateTime": {
+          "format": "google-datetime",
           "type": "string",
           "readOnly": true
         },
-        "etag": {
+        "backupVaultServiceAccount": {
+          "readOnly": true,
           "type": "string"
+        },
+        "maxCustomOnDemandRetentionDays": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "supportedResourceTypes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "readOnly": true
         },
         "resourceType": {
           "type": "string"
         },
-        "computeInstanceBackupPlanProperties": {
-          "$ref": "ComputeInstanceBackupPlanProperties"
+        "logRetentionDays": {
+          "type": "string",
+          "format": "int64"
         },
         "state": {
           "readOnly": true,
-          "enumDescriptions": [
-            "State not set.",
-            "The resource is being created.",
-            "The resource has been created and is fully usable.",
-            "The resource is being deleted.",
-            "The resource has been created but is not usable.",
-            "The resource is being updated."
-          ],
+          "type": "string",
           "enum": [
             "STATE_UNSPECIFIED",
             "CREATING",
@@ -42,30 +45,23 @@
             "INACTIVE",
             "UPDATING"
           ],
-          "type": "string"
-        },
-        "logRetentionDays": {
-          "type": "string",
-          "format": "int64"
-        },
-        "name": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "revisionName": {
-          "readOnly": true,
-          "type": "string"
+          "enumDescriptions": [
+            "State not set.",
+            "The resource is being created.",
+            "The resource has been created and is fully usable.",
+            "The resource is being deleted.",
+            "The resource has been created but is not usable.",
+            "The resource is being updated."
+          ]
         },
         "labels": {
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          },
-          "type": "object"
+          }
         },
-        "createTime": {
-          "readOnly": true,
-          "format": "google-datetime",
-          "type": "string"
+        "computeInstanceBackupPlanProperties": {
+          "$ref": "ComputeInstanceBackupPlanProperties"
         },
         "backupRules": {
           "type": "array",
@@ -73,83 +69,121 @@
             "$ref": "BackupRule"
           }
         },
-        "revisionId": {
-          "type": "string",
-          "readOnly": true
+        "name": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "etag": {
+          "type": "string"
         },
         "diskBackupPlanProperties": {
           "$ref": "DiskBackupPlanProperties"
         },
-        "updateTime": {
+        "revisionName": {
           "readOnly": true,
-          "format": "google-datetime",
           "type": "string"
         },
-        "maxCustomOnDemandRetentionDays": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "supportedResourceTypes": {
+        "revisionId": {
           "readOnly": true,
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+          "type": "string"
+        },
+        "createTime": {
+          "format": "google-datetime",
+          "type": "string",
+          "readOnly": true
+        },
+        "backupVault": {
+          "type": "string"
         }
-      }
+      },
+      "id": "BackupPlan"
     },
     "BackupRule": {
       "id": "BackupRule",
+      "type": "object",
       "properties": {
-        "ruleId": {
-          "type": "string"
-        },
         "standardSchedule": {
           "$ref": "StandardSchedule"
         },
         "backupRetentionDays": {
-          "type": "integer",
-          "format": "int32"
-        }
-      },
-      "type": "object"
-    },
-    "BackupWindow": {
-      "id": "BackupWindow",
-      "properties": {
-        "startHourOfDay": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
         },
-        "endHourOfDay": {
-          "type": "integer",
-          "format": "int32"
-        }
-      },
-      "type": "object"
-    },
-    "ComputeInstanceBackupPlanProperties": {
-      "type": "object",
-      "id": "ComputeInstanceBackupPlanProperties",
-      "properties": {
-        "guestFlush": {
-          "type": "boolean"
+        "ruleId": {
+          "type": "string"
         }
       }
     },
+    "BackupWindow": {
+      "type": "object",
+      "id": "BackupWindow",
+      "properties": {
+        "endHourOfDay": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "startHourOfDay": {
+          "format": "int32",
+          "type": "integer"
+        }
+      }
+    },
+    "ComputeInstanceBackupPlanProperties": {
+      "properties": {
+        "guestFlush": {
+          "type": "boolean"
+        },
+        "diskExclusionLabels": {
+          "$ref": "DiskExclusionLabels"
+        },
+        "bootDiskOnly": {
+          "type": "boolean"
+        }
+      },
+      "id": "ComputeInstanceBackupPlanProperties",
+      "type": "object"
+    },
     "DiskBackupPlanProperties": {
-      "id": "DiskBackupPlanProperties",
       "properties": {
         "guestFlush": {
           "type": "boolean"
         }
       },
+      "id": "DiskBackupPlanProperties",
       "type": "object"
     },
-    "StandardSchedule": {
+    "DiskExclusionLabels": {
       "type": "object",
-      "id": "StandardSchedule",
+      "id": "DiskExclusionLabels",
       "properties": {
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "LabelKeyValPair"
+          }
+        }
+      }
+    },
+    "LabelKeyValPair": {
+      "id": "LabelKeyValPair",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "StandardSchedule": {
+      "properties": {
+        "timeZone": {
+          "type": "string"
+        },
+        "backupWindow": {
+          "$ref": "BackupWindow"
+        },
         "daysOfWeek": {
           "items": {
             "type": "string",
@@ -176,7 +210,26 @@
           },
           "type": "array"
         },
+        "hourlyFrequency": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "daysOfMonth": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
         "recurrenceType": {
+          "enumDescriptions": [
+            "recurrence type not set",
+            "The `BackupRule` is to be applied hourly.",
+            "The `BackupRule` is to be applied daily.",
+            "The `BackupRule` is to be applied weekly.",
+            "The `BackupRule` is to be applied monthly.",
+            "The `BackupRule` is to be applied yearly."
+          ],
           "enum": [
             "RECURRENCE_TYPE_UNSPECIFIED",
             "HOURLY",
@@ -185,30 +238,14 @@
             "MONTHLY",
             "YEARLY"
           ],
-          "type": "string",
-          "enumDescriptions": [
-            "recurrence type not set",
-            "The `BackupRule` is to be applied hourly.",
-            "The `BackupRule` is to be applied daily.",
-            "The `BackupRule` is to be applied weekly.",
-            "The `BackupRule` is to be applied monthly.",
-            "The `BackupRule` is to be applied yearly."
-          ]
+          "type": "string"
         },
-        "daysOfMonth": {
-          "items": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "type": "array"
-        },
-        "hourlyFrequency": {
-          "type": "integer",
-          "format": "int32"
+        "weekDayOfMonth": {
+          "$ref": "WeekDayOfMonth"
         },
         "months": {
-          "type": "array",
           "items": {
+            "type": "string",
             "enumDescriptions": [
               "The unspecified month.",
               "The month of January.",
@@ -224,7 +261,6 @@
               "The month of November.",
               "The month of December."
             ],
-            "type": "string",
             "enum": [
               "MONTH_UNSPECIFIED",
               "JANUARY",
@@ -240,34 +276,16 @@
               "NOVEMBER",
               "DECEMBER"
             ]
-          }
-        },
-        "backupWindow": {
-          "$ref": "BackupWindow"
-        },
-        "timeZone": {
-          "type": "string"
-        },
-        "weekDayOfMonth": {
-          "$ref": "WeekDayOfMonth"
+          },
+          "type": "array"
         }
-      }
+      },
+      "type": "object",
+      "id": "StandardSchedule"
     },
     "WeekDayOfMonth": {
-      "type": "object",
-      "id": "WeekDayOfMonth",
       "properties": {
         "dayOfWeek": {
-          "enumDescriptions": [
-            "The day of the week is unspecified.",
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday",
-            "Sunday"
-          ],
           "type": "string",
           "enum": [
             "DAY_OF_WEEK_UNSPECIFIED",
@@ -278,6 +296,16 @@
             "FRIDAY",
             "SATURDAY",
             "SUNDAY"
+          ],
+          "enumDescriptions": [
+            "The day of the week is unspecified.",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday"
           ]
         },
         "weekOfMonth": {
@@ -299,7 +327,9 @@
             "LAST"
           ]
         }
-      }
+      },
+      "type": "object",
+      "id": "WeekDayOfMonth"
     }
   }
 }

@@ -5,65 +5,65 @@
   "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "Policy": {
+      "type": "object",
       "properties": {
-        "customer": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string",
-          "readOnly": true
-        },
         "type": {
-          "type": "string",
           "enum": [
             "POLICY_TYPE_UNSPECIFIED",
             "SYSTEM",
             "ADMIN"
           ],
-          "readOnly": true,
           "enumDescriptions": [
             "Unspecified policy type.",
             "Policy type denoting the system-configured policies.",
             "Policy type denoting the admin-configurable policies."
-          ]
+          ],
+          "type": "string",
+          "readOnly": true
         },
         "setting": {
           "$ref": "Setting"
+        },
+        "name": {
+          "type": "string",
+          "readOnly": true
+        },
+        "customer": {
+          "type": "string"
         },
         "policyQuery": {
           "$ref": "PolicyQuery"
         }
       },
-      "id": "Policy",
-      "type": "object"
+      "id": "Policy"
     },
     "PolicyQuery": {
       "type": "object",
+      "id": "PolicyQuery",
       "properties": {
-        "orgUnit": {
+        "group": {
           "type": "string"
         },
         "sortOrder": {
           "readOnly": true,
-          "type": "number",
-          "format": "double"
+          "format": "double",
+          "type": "number"
         },
         "query": {
           "type": "string"
         },
-        "group": {
+        "orgUnit": {
           "type": "string"
         }
-      },
-      "id": "PolicyQuery"
+      }
     },
     "Setting": {
       "properties": {
         "value": {
+          "type": "object",
           "additionalProperties": {
             "type": "any"
-          },
-          "type": "object"
+          }
         },
         "type": {
           "type": "string"

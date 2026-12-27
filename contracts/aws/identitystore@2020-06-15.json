@@ -4,17 +4,6 @@
   "com.amazonaws.identitystore#AWSIdentityStore": {
    "type": "service",
    "version": "2020-06-15",
-   "operations": [
-    {
-     "target": "com.amazonaws.identitystore#DescribeGroup"
-    },
-    {
-     "target": "com.amazonaws.identitystore#ListGroupMemberships"
-    },
-    {
-     "target": "com.amazonaws.identitystore#ListUsers"
-    }
-   ],
    "errors": [
     {
      "target": "com.amazonaws.identitystore#AccessDeniedException"
@@ -251,7 +240,18 @@
      "nodeCount": 14,
      "nodes": "/////wAAAAH/////AAAAAAAAAA0AAAADAAAAAQAAAAQF9eEMAAAAAgAAAAUF9eEMAAAAAwAAAAgAAAAGAAAABAAAAAcF9eELAAAABQX14QkF9eEKAAAABAAAAAsAAAAJAAAABgAAAAoF9eEIAAAABwX14QYF9eEHAAAABQAAAAwF9eEFAAAABgX14QQF9eEFAAAAAwX14QEAAAAOAAAABAX14QIF9eED"
     }
-   }
+   },
+   "operations": [
+    {
+     "target": "com.amazonaws.identitystore#DescribeGroup"
+    },
+    {
+     "target": "com.amazonaws.identitystore#ListGroupMemberships"
+    },
+    {
+     "target": "com.amazonaws.identitystore#ListUsers"
+    }
+   ]
   },
   "com.amazonaws.identitystore#Address": {
    "type": "structure",
@@ -363,13 +363,39 @@
       "smithy.api#required": {}
      }
     }
+   },
+   "traits": {
+    "smithy.api#input": {},
+    "smithy.api#references": [
+     {
+      "resource": "com.amazonaws.identitystore#IdentityStoreResource"
+     }
+    ]
    }
   },
   "com.amazonaws.identitystore#DescribeGroupResponse": {
    "type": "structure",
    "members": {
+    "IdentityStoreId": {
+     "target": "com.amazonaws.identitystore#IdentityStoreId",
+     "traits": {
+      "smithy.api#required": {}
+     }
+    },
     "GroupId": {
      "target": "com.amazonaws.identitystore#ResourceId",
+     "traits": {
+      "smithy.api#required": {}
+     }
+    },
+    "GroupArn": {
+     "target": "com.amazonaws.identitystore#ResourceArn",
+     "traits": {
+      "smithy.api#required": {}
+     }
+    },
+    "Revision": {
+     "target": "com.amazonaws.identitystore#ResourceRevision",
      "traits": {
       "smithy.api#required": {}
      }
@@ -401,13 +427,15 @@
     "UpdatedBy": {
      "target": "com.amazonaws.identitystore#StringType",
      "traits": {}
-    },
-    "IdentityStoreId": {
-     "target": "com.amazonaws.identitystore#IdentityStoreId",
-     "traits": {
-      "smithy.api#required": {}
-     }
     }
+   },
+   "traits": {
+    "smithy.api#output": {},
+    "smithy.api#references": [
+     {
+      "resource": "com.amazonaws.identitystore#IdentityStoreResource"
+     }
+    ]
    }
   },
   "com.amazonaws.identitystore#Email": {
@@ -572,7 +600,7 @@
      "min": 1,
      "max": 1024
     },
-    "smithy.api#pattern": "^[\\p{L}\\p{M}\\p{S}\\p{N}\\p{P}\\t\\n\\r \u00a0]+$",
+    "smithy.api#pattern": "^[\\p{L}\\p{M}\\p{S}\\p{N}\\p{P}\\t\\n\\r \u00a0\u3000]+$",
     "smithy.api#sensitive": {}
    }
   },
@@ -587,7 +615,15 @@
     },
     "MembershipId": {
      "target": "com.amazonaws.identitystore#ResourceId",
-     "traits": {}
+     "traits": {
+      "smithy.api#required": {}
+     }
+    },
+    "MembershipArn": {
+     "target": "com.amazonaws.identitystore#ResourceArn",
+     "traits": {
+      "smithy.api#required": {}
+     }
     },
     "GroupId": {
      "target": "com.amazonaws.identitystore#ResourceId",
@@ -614,7 +650,16 @@
      "traits": {}
     }
    },
-   "traits": {}
+   "traits": {
+    "smithy.api#references": [
+     {
+      "resource": "com.amazonaws.identitystore#GroupResource"
+     },
+     {
+      "resource": "com.amazonaws.identitystore#IdentityStoreResource"
+     }
+    ]
+   }
   },
   "com.amazonaws.identitystore#GroupMemberships": {
    "type": "list",
@@ -627,9 +672,9 @@
    "traits": {
     "smithy.api#length": {
      "min": 1,
-     "max": 36
+     "max": 93
     },
-    "smithy.api#pattern": "^d-[0-9a-f]{10}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    "smithy.api#pattern": "^(arn:aws[a-z-]*:identitystore::\\d{12}:identitystore/)?(d-[0-9a-f]{10}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
    }
   },
   "com.amazonaws.identitystore#ListGroupMemberships": {
@@ -685,6 +730,17 @@
      "target": "com.amazonaws.identitystore#NextToken",
      "traits": {}
     }
+   },
+   "traits": {
+    "smithy.api#input": {},
+    "smithy.api#references": [
+     {
+      "resource": "com.amazonaws.identitystore#GroupResource"
+     },
+     {
+      "resource": "com.amazonaws.identitystore#IdentityStoreResource"
+     }
+    ]
    }
   },
   "com.amazonaws.identitystore#ListGroupMembershipsResponse": {
@@ -700,6 +756,9 @@
      "target": "com.amazonaws.identitystore#NextToken",
      "traits": {}
     }
+   },
+   "traits": {
+    "smithy.api#output": {}
    }
   },
   "com.amazonaws.identitystore#ListUsers": {
@@ -757,10 +816,18 @@
      "target": "com.amazonaws.identitystore#Filters",
      "traits": {
       "smithy.api#deprecated": {
-       "message": "Using filters with ListUsers API is deprecated, please use GetGroupId API instead."
+       "message": "Using filters with ListUsers API is deprecated, please use GetUserId API instead."
       }
      }
     }
+   },
+   "traits": {
+    "smithy.api#input": {},
+    "smithy.api#references": [
+     {
+      "resource": "com.amazonaws.identitystore#IdentityStoreResource"
+     }
+    ]
    }
   },
   "com.amazonaws.identitystore#ListUsersResponse": {
@@ -776,6 +843,9 @@
      "target": "com.amazonaws.identitystore#NextToken",
      "traits": {}
     }
+   },
+   "traits": {
+    "smithy.api#output": {}
    }
   },
   "com.amazonaws.identitystore#MaxResults": {
@@ -792,7 +862,11 @@
    "members": {
     "UserId": {
      "target": "com.amazonaws.identitystore#ResourceId",
-     "traits": {}
+     "traits": {
+      "smithy.api#suppress": [
+       "MemberShouldReferenceResource"
+      ]
+     }
     }
    },
    "traits": {}
@@ -917,14 +991,24 @@
     "smithy.api#pattern": "^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$"
    }
   },
+  "com.amazonaws.identitystore#ResourceArn": {
+   "type": "string",
+   "traits": {
+    "smithy.api#length": {
+     "min": 60,
+     "max": 100
+    },
+    "smithy.api#pattern": "^arn:aws[a-z-]*:identitystore:::(user|group|membership)/([0-9a-f]{10}-|)[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$"
+   }
+  },
   "com.amazonaws.identitystore#ResourceId": {
    "type": "string",
    "traits": {
     "smithy.api#length": {
      "min": 1,
-     "max": 47
+     "max": 100
     },
-    "smithy.api#pattern": "^([0-9a-f]{10}-|)[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$"
+    "smithy.api#pattern": "^(arn:aws[a-z-]*:identitystore:::(user|group|membership)/)?([0-9a-f]{10}-|)[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$"
    }
   },
   "com.amazonaws.identitystore#ResourceNotFoundException": {
@@ -964,6 +1048,16 @@
       "smithy.api#enumValue": "KMS_KEY_NOT_FOUND"
      }
     }
+   }
+  },
+  "com.amazonaws.identitystore#ResourceRevision": {
+   "type": "string",
+   "traits": {
+    "smithy.api#length": {
+     "min": 1,
+     "max": 64
+    },
+    "smithy.api#pattern": "^[0-9]+$"
    }
   },
   "com.amazonaws.identitystore#ResourceType": {
@@ -1058,6 +1152,18 @@
     },
     "UserId": {
      "target": "com.amazonaws.identitystore#ResourceId",
+     "traits": {
+      "smithy.api#required": {}
+     }
+    },
+    "UserArn": {
+     "target": "com.amazonaws.identitystore#ResourceArn",
+     "traits": {
+      "smithy.api#required": {}
+     }
+    },
+    "Revision": {
+     "target": "com.amazonaws.identitystore#ResourceRevision",
      "traits": {
       "smithy.api#required": {}
      }
@@ -1159,7 +1265,13 @@
      "traits": {}
     }
    },
-   "traits": {}
+   "traits": {
+    "smithy.api#references": [
+     {
+      "resource": "com.amazonaws.identitystore#IdentityStoreResource"
+     }
+    ]
+   }
   },
   "com.amazonaws.identitystore#UserName": {
    "type": "string",

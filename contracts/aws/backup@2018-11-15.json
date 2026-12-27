@@ -398,6 +398,10 @@
     "ScanActions": {
      "target": "com.amazonaws.backup#ScanActions",
      "traits": {}
+    },
+    "LocalBackupConfiguration": {
+     "target": "com.amazonaws.backup#LocalBackupConfiguration",
+     "traits": {}
     }
    },
    "traits": {}
@@ -625,6 +629,12 @@
      "traits": {
       "smithy.api#enumValue": "DELETE_AFTER_COPY"
      }
+    },
+    "DELETE_AFTER_NEXT_BACKUP": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "DELETE_AFTER_NEXT_BACKUP"
+     }
     }
    }
   },
@@ -706,6 +716,26 @@
    "traits": {
     "smithy.api#output": {}
    }
+  },
+  "com.amazonaws.backup#LocalBackupConfiguration": {
+   "type": "structure",
+   "members": {
+    "BackupToLocalVaultOnly": {
+     "target": "com.amazonaws.backup#Boolean",
+     "traits": {}
+    },
+    "DeleteAfterDays": {
+     "target": "com.amazonaws.backup#Long",
+     "traits": {
+      "smithy.api#required": {}
+     }
+    },
+    "DeleteAfterNextBackup": {
+     "target": "com.amazonaws.backup#Boolean",
+     "traits": {}
+    }
+   },
+   "traits": {}
   },
   "com.amazonaws.backup#Long": {
    "type": "long"

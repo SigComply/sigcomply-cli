@@ -3,7 +3,7 @@
   "info": {
     "title": "Azure PostgreSQL flexible (slice)",
     "version": "2025-08-01",
-    "x-source": "Azure/azure-rest-api-specs Microsoft.DBforPostgreSQL/stable/2025-08-01/openapi.json",
+    "x-source": "Azure/azure-rest-api-specs Microsoft.DBforPostgreSQL/PostgreSql/stable/2025-08-01/openapi.json",
     "x-slice": "managed_database_instance: PG flexible server"
   },
   "definitions": {
@@ -699,7 +699,7 @@
       },
       "allOf": [
         {
-          "$ref": "../../../../../common-types/resource-management/v6/types.json#/definitions/TrackedResource"
+          "$ref": "../../../../../../common-types/resource-management/v6/types.json#/definitions/TrackedResource"
         }
       ]
     },
@@ -817,7 +817,7 @@
         "privateEndpointConnections": {
           "type": "array",
           "items": {
-            "$ref": "../../../../../common-types/resource-management/v6/privatelinks.json#/definitions/PrivateEndpointConnection"
+            "$ref": "../../../../../../common-types/resource-management/v6/privatelinks.json#/definitions/PrivateEndpointConnection"
           },
           "readOnly": true
         },

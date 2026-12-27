@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Okta Management API (sigcomply contract slice)",
-    "version": "2026.08.4",
+    "version": "2026.44.0",
     "x-source": "okta/okta-management-openapi-spec dist/current/management-minimal.yaml",
     "x-slice": "operations consumed by internal/sources/okta; see okta_spec_conformance_test.go"
   },

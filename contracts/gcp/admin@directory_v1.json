@@ -5,64 +5,196 @@
   "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "GuestAccountInfo": {
+      "type": "object",
       "properties": {
         "primaryGuestEmail": {
           "type": "string"
         }
       },
-      "id": "GuestAccountInfo",
-      "type": "object"
+      "id": "GuestAccountInfo"
     },
     "User": {
-      "type": "object",
-      "id": "User",
       "properties": {
+        "guestAccountInfo": {
+          "$ref": "GuestAccountInfo"
+        },
+        "recoveryEmail": {
+          "type": "string"
+        },
+        "changePasswordAtNextLogin": {
+          "type": "boolean"
+        },
+        "isGuestUser": {
+          "type": "boolean"
+        },
         "lastLoginTime": {
-          "format": "date-time",
+          "type": "string",
           "readOnly": true,
-          "type": "string"
+          "format": "date-time"
         },
-        "ims": {
-          "type": "any"
-        },
-        "archivalTime": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "isAdmin": {
+        "isEnrolledIn2Sv": {
           "readOnly": true,
           "type": "boolean"
         },
-        "creationTime": {
-          "format": "date-time",
+        "emails": {
+          "type": "any"
+        },
+        "websites": {
+          "type": "any"
+        },
+        "agreedToTerms": {
+          "type": "boolean",
+          "readOnly": true
+        },
+        "password": {
+          "type": "string",
+          "annotations": {
+            "required": [
+              "directory.users.insert"
+            ]
+          }
+        },
+        "deletionTime": {
+          "readOnly": true,
+          "type": "string",
+          "format": "date-time"
+        },
+        "isDelegatedAdmin": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "suspensionReason": {
+          "type": "string",
+          "readOnly": true
+        },
+        "hashFunction": {
+          "type": "string"
+        },
+        "thumbnailPhotoEtag": {
           "readOnly": true,
           "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "readOnly": true,
+          "default": "admin#directory#user"
+        },
+        "isEnforcedIn2Sv": {
+          "type": "boolean",
+          "readOnly": true
+        },
+        "nonEditableAliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true
+        },
+        "posixAccounts": {
+          "type": "any"
+        },
+        "archivalTime": {
+          "type": "string",
+          "readOnly": true
         },
         "isMailboxSetup": {
           "readOnly": true,
           "type": "boolean"
         },
-        "deletionTime": {
+        "name": {
+          "annotations": {
+            "required": [
+              "directory.users.insert"
+            ]
+          },
+          "$ref": "UserName"
+        },
+        "addresses": {
+          "type": "any"
+        },
+        "creationTime": {
           "format": "date-time",
+          "type": "string",
+          "readOnly": true
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "readOnly": true
+        },
+        "ipWhitelisted": {
+          "type": "boolean"
+        },
+        "keywords": {
+          "type": "any"
+        },
+        "suspensionTime": {
+          "type": "string",
+          "readOnly": true
+        },
+        "recoveryPhone": {
+          "type": "string"
+        },
+        "includeInGlobalAddressList": {
+          "type": "boolean"
+        },
+        "etag": {
           "readOnly": true,
           "type": "string"
         },
-        "emails": {
+        "phones": {
           "type": "any"
+        },
+        "notes": {
+          "type": "any"
+        },
+        "ims": {
+          "type": "any"
+        },
+        "primaryEmail": {
+          "annotations": {
+            "required": [
+              "directory.users.insert"
+            ]
+          },
+          "type": "string"
+        },
+        "locations": {
+          "type": "any"
+        },
+        "externalIds": {
+          "type": "any"
+        },
+        "suspended": {
+          "type": "boolean"
+        },
+        "sshPublicKeys": {
+          "type": "any"
+        },
+        "customSchemas": {
+          "additionalProperties": {
+            "$ref": "UserCustomProperties"
+          },
+          "type": "object"
+        },
+        "id": {
+          "type": "string"
+        },
+        "relations": {
+          "type": "any"
+        },
+        "isAdmin": {
+          "readOnly": true,
+          "type": "boolean"
         },
         "customerId": {
           "readOnly": true,
           "type": "string"
         },
-        "aliases": {
-          "readOnly": true,
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "websites": {
-          "type": "any"
+        "orgUnitPath": {
+          "type": "string"
         },
         "gender": {
           "type": "any"
@@ -73,160 +205,28 @@
         "languages": {
           "type": "any"
         },
-        "id": {
-          "type": "string"
-        },
         "thumbnailPhotoUrl": {
           "readOnly": true,
           "type": "string"
         },
-        "kind": {
-          "type": "string",
-          "default": "admin#directory#user",
-          "readOnly": true
-        },
-        "customSchemas": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "UserCustomProperties"
-          }
-        },
-        "sshPublicKeys": {
-          "type": "any"
-        },
-        "isEnforcedIn2Sv": {
-          "readOnly": true,
-          "type": "boolean"
-        },
-        "notes": {
-          "type": "any"
-        },
-        "includeInGlobalAddressList": {
-          "type": "boolean"
-        },
-        "posixAccounts": {
-          "type": "any"
-        },
-        "name": {
-          "$ref": "UserName",
-          "annotations": {
-            "required": [
-              "directory.users.insert"
-            ]
-          }
-        },
-        "recoveryEmail": {
-          "type": "string"
-        },
-        "suspensionTime": {
-          "type": "string",
-          "readOnly": true
-        },
-        "addresses": {
-          "type": "any"
-        },
-        "recoveryPhone": {
-          "type": "string"
-        },
-        "keywords": {
-          "type": "any"
-        },
-        "changePasswordAtNextLogin": {
-          "type": "boolean"
-        },
-        "externalIds": {
-          "type": "any"
-        },
         "organizations": {
           "type": "any"
-        },
-        "suspended": {
-          "type": "boolean"
-        },
-        "thumbnailPhotoEtag": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "primaryEmail": {
-          "type": "string",
-          "annotations": {
-            "required": [
-              "directory.users.insert"
-            ]
-          }
-        },
-        "suspensionReason": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "nonEditableAliases": {
-          "readOnly": true,
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "password": {
-          "type": "string",
-          "annotations": {
-            "required": [
-              "directory.users.insert"
-            ]
-          }
-        },
-        "agreedToTerms": {
-          "readOnly": true,
-          "type": "boolean"
-        },
-        "phones": {
-          "type": "any"
-        },
-        "isDelegatedAdmin": {
-          "readOnly": true,
-          "type": "boolean"
-        },
-        "locations": {
-          "type": "any"
-        },
-        "hashFunction": {
-          "type": "string"
-        },
-        "isEnrolledIn2Sv": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "ipWhitelisted": {
-          "type": "boolean"
-        },
-        "relations": {
-          "type": "any"
-        },
-        "etag": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "orgUnitPath": {
-          "type": "string"
-        },
-        "guestAccountInfo": {
-          "$ref": "GuestAccountInfo"
-        },
-        "isGuestUser": {
-          "type": "boolean"
         }
-      }
+      },
+      "id": "User",
+      "type": "object"
     },
     "UserCustomProperties": {
-      "id": "UserCustomProperties",
       "additionalProperties": {
         "type": "any"
       },
+      "id": "UserCustomProperties",
       "type": "object"
     },
     "UserName": {
       "id": "UserName",
       "properties": {
-        "fullName": {
+        "displayName": {
           "type": "string"
         },
         "familyName": {
@@ -238,14 +238,14 @@
           "type": "string"
         },
         "givenName": {
+          "type": "string",
           "annotations": {
             "required": [
               "directory.users.insert"
             ]
-          },
-          "type": "string"
+          }
         },
-        "displayName": {
+        "fullName": {
           "type": "string"
         }
       },

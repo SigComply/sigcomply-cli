@@ -5,16 +5,11 @@
   "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "AuthorizationAttemptInfo": {
-      "id": "AuthorizationAttemptInfo",
       "type": "object",
+      "id": "AuthorizationAttemptInfo",
       "properties": {
         "state": {
-          "enumDescriptions": [
-            "State is unspecified.",
-            "Certificate provisioning for this domain is under way. Google Cloud will attempt to authorize the domain.",
-            "A managed certificate can be provisioned, no issues for this domain.",
-            "Attempt to authorize the domain failed. This prevents the Managed Certificate from being issued. See `failure_reason` and `details` fields for more information."
-          ],
+          "readOnly": true,
           "type": "string",
           "enum": [
             "STATE_UNSPECIFIED",
@@ -22,40 +17,45 @@
             "AUTHORIZED",
             "FAILED"
           ],
+          "enumDescriptions": [
+            "State is unspecified.",
+            "Certificate provisioning for this domain is under way. Google Cloud will attempt to authorize the domain.",
+            "A managed certificate can be provisioned, no issues for this domain.",
+            "Attempt to authorize the domain failed. This prevents the Managed Certificate from being issued. See `failure_reason` and `details` fields for more information."
+          ]
+        },
+        "details": {
+          "type": "string",
+          "readOnly": true
+        },
+        "domain": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "attemptTime": {
+          "type": "string",
+          "format": "google-datetime",
+          "readOnly": true
+        },
+        "troubleshooting": {
+          "$ref": "Troubleshooting",
           "readOnly": true
         },
         "failureReason": {
-          "enum": [
-            "FAILURE_REASON_UNSPECIFIED",
-            "CONFIG",
-            "CAA",
-            "RATE_LIMITED"
-          ],
-          "type": "string",
-          "readOnly": true,
           "enumDescriptions": [
             "FailureReason is unspecified.",
             "There was a problem with the user's DNS or load balancer configuration for this domain.",
             "Certificate issuance forbidden by an explicit CAA record for the domain or a failure to check CAA records for the domain.",
             "Reached a CA or internal rate-limit for the domain, e.g. for certificates per top-level private domain."
+          ],
+          "readOnly": true,
+          "type": "string",
+          "enum": [
+            "FAILURE_REASON_UNSPECIFIED",
+            "CONFIG",
+            "CAA",
+            "RATE_LIMITED"
           ]
-        },
-        "troubleshooting": {
-          "readOnly": true,
-          "$ref": "Troubleshooting"
-        },
-        "attemptTime": {
-          "readOnly": true,
-          "type": "string",
-          "format": "google-datetime"
-        },
-        "domain": {
-          "type": "string",
-          "readOnly": true
-        },
-        "details": {
-          "type": "string",
-          "readOnly": true
         }
       }
     },
@@ -63,16 +63,16 @@
       "id": "CNAME",
       "type": "object",
       "properties": {
+        "expectedData": {
+          "readOnly": true,
+          "type": "string"
+        },
         "resolvedData": {
           "type": "array",
           "readOnly": true,
           "items": {
             "type": "string"
           }
-        },
-        "expectedData": {
-          "readOnly": true,
-          "type": "string"
         },
         "name": {
           "type": "string",
@@ -81,128 +81,118 @@
       }
     },
     "Certificate": {
-      "type": "object",
       "properties": {
-        "updateTime": {
-          "readOnly": true,
-          "type": "string",
-          "format": "google-datetime"
+        "tags": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
         },
-        "expireTime": {
+        "usedBy": {
           "readOnly": true,
+          "type": "array",
+          "items": {
+            "$ref": "UsedBy"
+          }
+        },
+        "updateTime": {
+          "format": "google-datetime",
           "type": "string",
-          "format": "google-datetime"
+          "readOnly": true
+        },
+        "createTime": {
+          "format": "google-datetime",
+          "type": "string",
+          "readOnly": true
+        },
+        "managed": {
+          "$ref": "ManagedCertificate"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
         },
         "sanDnsnames": {
-          "type": "array",
           "readOnly": true,
+          "type": "array",
           "items": {
             "type": "string"
           }
         },
         "scope": {
+          "enumDescriptions": [
+            "Use the DEFAULT scope if you plan to use the certificate with global external Application Load Balancer, global external proxy Network Load Balancer, or any of the regional Google Cloud services.",
+            "Use the EDGE_CACHE scope if you plan to use the certificate with Media CDN. The certificates are served from Edge Points of Presence. See https://cloud.google.com/vpc/docs/edge-locations.",
+            "Use the ALL_REGIONS scope if you plan to use the certificate with cross-region internal Application Load Balancer. The certificates are served from all Google Cloud regions. See https://cloud.google.com/compute/docs/regions-zones.",
+            "Associated with certificates used as client certificates in Backend mTLS."
+          ],
           "type": "string",
           "enum": [
             "DEFAULT",
             "EDGE_CACHE",
             "ALL_REGIONS",
             "CLIENT_AUTH"
-          ],
-          "enumDescriptions": [
-            "Use the DEFAULT scope if you plan to use the certificate with global external Application Load Balancer, global external proxy Network Load Balancer, or any of the regional Google Cloud services.",
-            "Use the EDGE_CACHE scope if you plan to use the certificate with Media CDN. The certificates are served from Edge Points of Presence. See https://cloud.google.com/vpc/docs/edge-locations.",
-            "Use the ALL_REGIONS scope if you plan to use the certificate with cross-region internal Application Load Balancer. The certificates are served from all Google Cloud regions. See https://cloud.google.com/compute/docs/regions-zones.",
-            "Associated with certificates used as client certificates in Backend mTLS."
           ]
         },
-        "managedIdentity": {
-          "$ref": "ManagedIdentityCertificate"
-        },
-        "usedBy": {
+        "expireTime": {
+          "type": "string",
           "readOnly": true,
-          "items": {
-            "$ref": "UsedBy"
-          },
-          "type": "array"
-        },
-        "createTime": {
-          "type": "string",
-          "format": "google-datetime",
-          "readOnly": true
-        },
-        "pemCertificate": {
-          "type": "string",
-          "readOnly": true
+          "format": "google-datetime"
         },
         "name": {
           "type": "string"
         },
-        "managed": {
-          "$ref": "ManagedCertificate"
-        },
         "selfManaged": {
           "$ref": "SelfManagedCertificate"
         },
-        "labels": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+        "managedIdentity": {
+          "$ref": "ManagedIdentityCertificate"
+        },
+        "pemCertificate": {
+          "type": "string",
+          "readOnly": true
         }
       },
+      "type": "object",
       "id": "Certificate"
     },
     "IPs": {
-      "type": "object",
       "properties": {
-        "serving": {
-          "type": "array",
-          "readOnly": true,
-          "items": {
-            "type": "string"
-          }
-        },
         "servingOnAltPorts": {
-          "readOnly": true,
           "items": {
             "type": "string"
           },
-          "type": "array"
+          "type": "array",
+          "readOnly": true
         },
         "resolved": {
-          "readOnly": true,
           "items": {
             "type": "string"
           },
+          "type": "array",
+          "readOnly": true
+        },
+        "serving": {
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
           "type": "array"
         }
       },
+      "type": "object",
       "id": "IPs"
     },
     "ManagedCertificate": {
       "type": "object",
       "properties": {
         "dnsAuthorizations": {
+          "type": "array",
           "items": {
             "type": "string"
-          },
-          "type": "array"
-        },
-        "state": {
-          "enumDescriptions": [
-            "State is unspecified.",
-            "Certificate Manager attempts to provision or renew the certificate. If the process takes longer than expected, consult the `provisioning_issue` field.",
-            "Multiple certificate provisioning attempts failed and Certificate Manager gave up. To try again, delete and create a new managed Certificate resource. For details see the `provisioning_issue` field.",
-            "The certificate management is working, and a certificate has been provisioned."
-          ],
-          "enum": [
-            "STATE_UNSPECIFIED",
-            "PROVISIONING",
-            "FAILED",
-            "ACTIVE"
-          ],
-          "type": "string",
-          "readOnly": true
+          }
         },
         "domains": {
           "items": {
@@ -210,19 +200,35 @@
           },
           "type": "array"
         },
-        "issuanceConfig": {
-          "type": "string"
-        },
-        "provisioningIssue": {
-          "readOnly": true,
-          "$ref": "ProvisioningIssue"
-        },
         "authorizationAttemptInfo": {
-          "readOnly": true,
           "items": {
             "$ref": "AuthorizationAttemptInfo"
           },
-          "type": "array"
+          "type": "array",
+          "readOnly": true
+        },
+        "issuanceConfig": {
+          "type": "string"
+        },
+        "state": {
+          "readOnly": true,
+          "enumDescriptions": [
+            "State is unspecified.",
+            "Certificate Manager attempts to provision or renew the certificate. If the process takes longer than expected, consult the `provisioning_issue` field.",
+            "Multiple certificate provisioning attempts failed and Certificate Manager gave up. To try again, delete and create a new managed Certificate resource. For details see the `provisioning_issue` field.",
+            "The certificate management is working, and a certificate has been provisioned."
+          ],
+          "type": "string",
+          "enum": [
+            "STATE_UNSPECIFIED",
+            "PROVISIONING",
+            "FAILED",
+            "ACTIVE"
+          ]
+        },
+        "provisioningIssue": {
+          "$ref": "ProvisioningIssue",
+          "readOnly": true
         }
       },
       "id": "ManagedCertificate"
@@ -234,6 +240,10 @@
         "identity": {
           "type": "string"
         },
+        "provisioningIssue": {
+          "readOnly": true,
+          "$ref": "ProvisioningIssue"
+        },
         "state": {
           "enumDescriptions": [
             "State is unspecified.",
@@ -249,56 +259,57 @@
             "FAILED",
             "ACTIVE"
           ]
-        },
-        "provisioningIssue": {
-          "readOnly": true,
-          "$ref": "ProvisioningIssue"
         }
       }
     },
     "ProvisioningIssue": {
-      "type": "object",
+      "id": "ProvisioningIssue",
       "properties": {
+        "details": {
+          "type": "string",
+          "readOnly": true
+        },
         "reason": {
-          "enumDescriptions": [
-            "Reason is unspecified.",
-            "Certificate provisioning failed due to an issue with one or more of the domains on the certificate. For details of which domains failed, consult the `authorization_attempt_info` field.",
-            "Exceeded Certificate Authority quotas or internal rate limits of the system. Provisioning may take longer to complete."
-          ],
           "readOnly": true,
+          "type": "string",
           "enum": [
             "REASON_UNSPECIFIED",
             "AUTHORIZATION_ISSUE",
             "RATE_LIMITED"
           ],
-          "type": "string"
-        },
-        "details": {
-          "readOnly": true,
-          "type": "string"
+          "enumDescriptions": [
+            "Reason is unspecified.",
+            "Certificate provisioning failed due to an issue with one or more of the domains on the certificate. For details of which domains failed, consult the `authorization_attempt_info` field.",
+            "Exceeded Certificate Authority quotas or internal rate limits of the system. Provisioning may take longer to complete."
+          ]
         }
       },
-      "id": "ProvisioningIssue"
+      "type": "object"
     },
     "SelfManagedCertificate": {
-      "id": "SelfManagedCertificate",
       "type": "object",
+      "id": "SelfManagedCertificate",
       "properties": {
-        "pemCertificate": {
+        "pemPrivateKey": {
           "type": "string"
         },
-        "pemPrivateKey": {
+        "pemCertificate": {
           "type": "string"
         }
       }
     },
     "Troubleshooting": {
-      "id": "Troubleshooting",
       "type": "object",
       "properties": {
+        "ips": {
+          "$ref": "IPs",
+          "readOnly": true
+        },
+        "cname": {
+          "$ref": "CNAME",
+          "readOnly": true
+        },
         "issues": {
-          "type": "array",
-          "readOnly": true,
           "items": {
             "type": "string",
             "enum": [
@@ -317,26 +328,21 @@
               "Domain doesn't have any A/AAAA records.",
               "Certificate is not configured to be served from any IPs (e.g. Certificate is not attached to any load balancer)."
             ]
-          }
-        },
-        "cname": {
+          },
           "readOnly": true,
-          "$ref": "CNAME"
-        },
-        "ips": {
-          "readOnly": true,
-          "$ref": "IPs"
+          "type": "array"
         }
-      }
+      },
+      "id": "Troubleshooting"
     },
     "UsedBy": {
-      "type": "object",
       "properties": {
         "name": {
           "type": "string",
           "readOnly": true
         }
       },
+      "type": "object",
       "id": "UsedBy"
     }
   }

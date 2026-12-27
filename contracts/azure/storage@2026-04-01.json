@@ -3,7 +3,7 @@
   "info": {
     "title": "Azure Storage (sigcomply slice)",
     "version": "2026-04-01",
-    "x-source": "Azure/azure-rest-api-specs Microsoft.Storage/stable/2026-04-01/openapi.json",
+    "x-source": "Azure/azure-rest-api-specs Microsoft.Storage/Storage/stable/2026-04-01/openapi.json",
     "x-slice": "object_storage_bucket: account + blob service properties"
   },
   "definitions": {
@@ -329,7 +329,7 @@
       },
       "allOf": [
         {
-          "$ref": "../../../../../common-types/resource-management/v5/types.json#/definitions/ProxyResource"
+          "$ref": "../../../../../../common-types/resource-management/v5/types.json#/definitions/ProxyResource"
         }
       ]
     },
@@ -1232,7 +1232,7 @@
       },
       "allOf": [
         {
-          "$ref": "../../../../../common-types/resource-management/v5/types.json#/definitions/ProxyResource"
+          "$ref": "../../../../../../common-types/resource-management/v5/types.json#/definitions/ProxyResource"
         }
       ]
     },
@@ -1722,7 +1722,7 @@
       },
       "allOf": [
         {
-          "$ref": "../../../../../common-types/resource-management/v5/types.json#/definitions/TrackedResource"
+          "$ref": "../../../../../../common-types/resource-management/v5/types.json#/definitions/TrackedResource"
         }
       ]
     },

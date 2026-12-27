@@ -3384,6 +3384,12 @@
       "smithy.api#enumValue": "aws:fsx"
      }
     },
+    "aws_backup": {
+     "target": "smithy.api#Unit",
+     "traits": {
+      "smithy.api#enumValue": "aws:backup"
+     }
+    },
     "aws_kms": {
      "target": "smithy.api#Unit",
      "traits": {

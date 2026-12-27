@@ -367,6 +367,14 @@
      "target": "com.amazonaws.rds#String",
      "traits": {}
     },
+    "StorageOperationStatus": {
+     "target": "com.amazonaws.rds#String",
+     "traits": {}
+    },
+    "StorageOperationPercentProgress": {
+     "target": "com.amazonaws.rds#IntegerOptional",
+     "traits": {}
+    },
     "AllocatedStorage": {
      "target": "com.amazonaws.rds#Integer",
      "traits": {}
@@ -519,6 +527,14 @@
     },
     "CertificateDetails": {
      "target": "com.amazonaws.rds#CertificateDetails"
+    },
+    "VPCNetworkingEnabled": {
+     "target": "com.amazonaws.rds#BooleanOptional",
+     "traits": {}
+    },
+    "InternetAccessGatewayEnabled": {
+     "target": "com.amazonaws.rds#BooleanOptional",
+     "traits": {}
     }
    },
    "traits": {}
@@ -900,9 +916,35 @@
     "InternetAccessGatewayEnabled": {
      "target": "com.amazonaws.rds#BooleanOptional",
      "traits": {}
+    },
+    "DBClusterGroupIdentifier": {
+     "target": "com.amazonaws.rds#DBClusterGroupIdentifier",
+     "traits": {}
+    },
+    "DBClusterGroupUpgradeWave": {
+     "target": "com.amazonaws.rds#IntegerOptional",
+     "traits": {}
+    },
+    "CustomDataGroupPresent": {
+     "target": "com.amazonaws.rds#BooleanOptional",
+     "traits": {}
+    },
+    "DataGroupDomainIdentifier": {
+     "target": "com.amazonaws.rds#DataGroupDomainIdentifier",
+     "traits": {}
     }
    },
    "traits": {}
+  },
+  "com.amazonaws.rds#DBClusterGroupIdentifier": {
+   "type": "string",
+   "traits": {
+    "smithy.api#length": {
+     "min": 1,
+     "max": 63
+    },
+    "smithy.api#pattern": "^[a-zA-Z](?:-?[a-zA-Z0-9]+)*$"
+   }
   },
   "com.amazonaws.rds#DBClusterList": {
    "type": "list",
@@ -1100,6 +1142,10 @@
     },
     "Endpoint": {
      "target": "com.amazonaws.rds#Endpoint",
+     "traits": {}
+    },
+    "PrimaryEndpoint": {
+     "target": "com.amazonaws.rds#PrimaryEndpoint",
      "traits": {}
     },
     "AllocatedStorage": {
@@ -1436,6 +1482,22 @@
     "StorageVolumeStatus": {
      "target": "com.amazonaws.rds#String",
      "traits": {}
+    },
+    "StorageOperationStatus": {
+     "target": "com.amazonaws.rds#String",
+     "traits": {}
+    },
+    "StorageOperationPercentProgress": {
+     "target": "com.amazonaws.rds#IntegerOptional",
+     "traits": {}
+    },
+    "DBCapacityReservationIdentifier": {
+     "target": "com.amazonaws.rds#DBCapacityReservationIdentifier",
+     "traits": {}
+    },
+    "VPCNetworkingEnabled": {
+     "target": "com.amazonaws.rds#BooleanOptional",
+     "traits": {}
     }
    },
    "traits": {}
@@ -1667,6 +1729,16 @@
     }
    },
    "traits": {}
+  },
+  "com.amazonaws.rds#DataGroupDomainIdentifier": {
+   "type": "string",
+   "traits": {
+    "smithy.api#length": {
+     "min": 26,
+     "max": 26
+    },
+    "smithy.api#pattern": "^dg-domain-[a-f0-9]{16}$"
+   }
   },
   "com.amazonaws.rds#DatabaseInsightsMode": {
    "type": "enum",
@@ -2605,12 +2677,30 @@
     "AdditionalStorageVolumes": {
      "target": "com.amazonaws.rds#AdditionalStorageVolumesList",
      "traits": {}
+    },
+    "DBCapacityReservationIdentifier": {
+     "target": "com.amazonaws.rds#DBCapacityReservationIdentifier",
+     "traits": {}
     }
    },
    "traits": {}
   },
   "com.amazonaws.rds#PotentiallySensitiveParameterValue": {
    "type": "string"
+  },
+  "com.amazonaws.rds#PrimaryEndpoint": {
+   "type": "structure",
+   "members": {
+    "Address": {
+     "target": "com.amazonaws.rds#String",
+     "traits": {}
+    },
+    "HostedZoneId": {
+     "target": "com.amazonaws.rds#String",
+     "traits": {}
+    }
+   },
+   "traits": {}
   },
   "com.amazonaws.rds#ProcessorFeature": {
    "type": "structure",
