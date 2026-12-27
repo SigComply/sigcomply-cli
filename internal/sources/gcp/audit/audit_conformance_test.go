@@ -16,8 +16,8 @@ import (
 
 // audit_conformance_test.go: gcp.audit_log_trail L1+L2 (WU-2.11). Multi-client
 // (cloudresourcemanager v3 + logging v2) — one cassette, one shared replay
-// client serving both endpoints (matched by URL). Hand-authored: all-services
-// audit logging incl. data-access, with CMEK on the log router.
+// client serving both endpoints (matched by URL).
+// The cassette was recorded with the record driver.
 func TestGCPAuditConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

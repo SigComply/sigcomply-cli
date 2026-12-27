@@ -13,8 +13,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// firewall_conformance_test.go: gcp.firewall_rule L1+L2 (WU-2.11). Hand-authored:
-// an INGRESS rule open to 0.0.0.0/0.
+// firewall_conformance_test.go: gcp.firewall_rule L1+L2 (WU-2.11).
+// The cassette was recorded with the record driver.
 func TestGCPFirewallConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

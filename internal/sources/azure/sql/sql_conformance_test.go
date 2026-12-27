@@ -11,8 +11,8 @@ import (
 )
 
 // sql_conformance_test.go: azure.managed_database_instance L1+L2 (WU-2.12).
-// Hand-authored: one Azure SQL database (TDE on, zone-redundant, private) + one
-// PostgreSQL flexible server (CMEK, zone-redundant, private). MySQL family empty.
+// The cassette is recorded by the cassette refresh from one Azure SQL database
+// and one PostgreSQL flexible server. The MySQL family is empty.
 func TestAzureSQLConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

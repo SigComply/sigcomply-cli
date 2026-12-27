@@ -11,8 +11,7 @@ import (
 )
 
 // monitor_conformance_test.go: azure log_group + audit_log_trail L1+L2 (WU-2.12).
-// Hand-authored: a Log Analytics workspace (90-day retention) + a subscription
-// activity-log diagnostic setting exporting Administrative + Audit categories.
+// The cassette was recorded with the record driver.
 func TestAzureMonitorConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

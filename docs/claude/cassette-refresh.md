@@ -2,10 +2,11 @@
 
 The expensive cloud services (clusters, databases, VMs) have no standing resources in the
 fixture accounts, so the live tier sees them empty and their non-empty mapping is covered only by
-L2 cassettes ([11-testing-strategy.md](../architecture/11-testing-strategy.md) §4). Some of those
-cassettes were recorded once, and the AWS RDS and EKS ones were written by hand. The cassette
+L2 cassettes ([11-testing-strategy.md](../architecture/11-testing-strategy.md) §4). The cassette
 refresh re-records them against real, short-lived resources, so the cassettes follow the vendors'
-current responses.
+current responses. It runs for AWS and Azure. GCP stays off: no CI identity may create billed
+resources in the GCP test project. The GCP parts of this page describe what the workflows support;
+don't create those identities or secrets.
 
 ## What it covers
 
@@ -22,8 +23,7 @@ them unsuitable: `aws.config`, `aws.inspector`, `aws.identitycenter`, `gcp.scc`,
 
 ## When to run it
 
-- About once a quarter.
-- After a vendor changes a response shape (a red L3 drift run, see
+- After a vendor changes a response shape (a red live run, or a red L3 drift run, see
   [11-testing-strategy.md](../architecture/11-testing-strategy.md) §6).
 - When a mapper starts reading a field the cassette lacks.
 
@@ -78,8 +78,8 @@ run deletes nothing. GitHub pauses a schedule after 60 days without repository a
 re-enable it in the Actions tab.
 
 Repository variables `CASSETTE_REFRESH_AWS`, `CASSETTE_REFRESH_GCP` and `CASSETTE_REFRESH_AZURE` set
-to `off` leave that cloud out of both workflows. Unset means on. Check them with
-`gh variable list`. A cloud stays `off` until its identities and secrets below exist.
+to `off` leave that cloud out of both workflows. Unset means on, so
+`CASSETTE_REFRESH_GCP` must stay `off`. Check them with `gh variable list`.
 
 ## Prerequisites
 

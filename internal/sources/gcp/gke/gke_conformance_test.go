@@ -13,8 +13,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// gke_conformance_test.go: gcp.kubernetes_cluster L1+L2 (WU-2.11). Hand-authored:
-// a private, secrets-encrypted, logging-enabled, auto-upgrading cluster.
+// gke_conformance_test.go: gcp.kubernetes_cluster L1+L2 (WU-2.11). The
+// cassette was recorded with the record driver from one cluster.
 func TestGCPGKEConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

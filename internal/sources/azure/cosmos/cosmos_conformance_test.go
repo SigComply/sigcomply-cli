@@ -10,8 +10,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// cosmos_conformance_test.go: azure.nosql_table L1+L2 (WU-2.12). Hand-authored:
-// one Cosmos DB account — CMEK, continuous backup (PITR), private, local-auth off.
+// cosmos_conformance_test.go: azure.nosql_table L1+L2 (WU-2.12). The
+// cassette is recorded by the cassette refresh from one Cosmos DB account.
 func TestAzureCosmosConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

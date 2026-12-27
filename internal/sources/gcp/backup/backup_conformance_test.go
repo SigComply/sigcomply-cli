@@ -13,8 +13,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// backup_conformance_test.go: gcp.backup_plan L1+L2 (WU-2.11). Hand-authored:
-// one active Backup-and-DR plan with a 30-day retention rule.
+// backup_conformance_test.go: gcp.backup_plan L1+L2 (WU-2.11).
+// The cassette was recorded with the record driver.
 func TestGCPBackupConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

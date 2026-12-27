@@ -18,7 +18,8 @@ import (
 
 // cloudidentity_live_test.go: L4a drift test against a real Workspace, the
 // only check that Google still sends the shapes in the hand-authored cassette.
-// No Workspace is wired into CI, so it runs from a developer machine.
+// No test Workspace exists, so nothing runs it. Never point it at a company
+// Workspace.
 //
 // The log may be public: it carries counts, policy types, sort orders and key
 // names, never a setting value, a record, an ID or an error message.

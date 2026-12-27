@@ -78,8 +78,11 @@ tracker. Don't import those assumptions from the Rails dashboard repo.
        exact tag and waits for it: up to 10 minutes for the gate run to appear, then up to 60 minutes for
        it to finish. A cancelled gate run is dispatched once more (the job is capped at 150
        minutes for both attempts). A failed or timed-out run, a second cancel, or a missing or
-       expired `E2E_GATE_TOKEN` secret fails the `E2E Release Gate` job. That secret is a
-       fine-grained token scoped to the GitHub E2E repo. A harness change must be on the E2E
+       expired `E2E_GATE_TOKEN` secret fails the `E2E Release Gate` job (an expired one with
+       `HTTP 401: Bad credentials`). It is a repository secret of this repo: a fine-grained token
+       with Actions read and write on the GitHub E2E repo only. The dashboard repo has its own
+       under the same name, so replacing one does not replace the other. After the owner replaces
+       it, re-run the failed jobs of the release run. A harness change must be on the E2E
        repo's `main` before the CLI push that relies on it.
      - `LIVE_E2E`: runs `live-e2e.yml` for the tag, the released binary against the live fixture
        accounts in the protected `live-e2e` environment. `LIVE_E2E_AZURE` or `LIVE_E2E_SAAS` set

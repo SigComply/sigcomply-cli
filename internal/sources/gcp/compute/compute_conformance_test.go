@@ -13,11 +13,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// compute_conformance_test.go: gcp.compute_instance L1+L2 (WU-2.7). GCP has no
-// usable test credential (org blocks SA keys/impersonation), so the cassette is
-// hand-authored: canned aggregatedList JSON served via httptest at record time,
-// replayed here against the real endpoint. One shielded, private, encrypted,
-// running instance.
+// compute_conformance_test.go: gcp.compute_instance L1+L2 (WU-2.7). The cassette
+// was recorded with the record driver from one running instance.
 func TestGCPComputeConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

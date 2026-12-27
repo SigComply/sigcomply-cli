@@ -13,8 +13,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// certs_conformance_test.go: gcp.tls_certificate L1+L2 (WU-2.11). Hand-authored:
-// one Google-managed cert (auto-renew) + one self-managed (auto_renew omitted).
+// certs_conformance_test.go: gcp.tls_certificate L1+L2 (WU-2.11).
+// The cassette was recorded with the record driver.
 func TestGCPCertsConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

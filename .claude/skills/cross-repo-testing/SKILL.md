@@ -29,13 +29,17 @@ own repo.
 | T1 per-push gate | every push, each repo | unit and integration tests, the cross-repo goldens, and each repo's in-repo end-to-end layer: CLI binary tests with fakes, Rails request and system specs, SPA Vitest and Playwright on a Pages-like build, the E2E repos' offline self-tests | $0 |
 | T2 post-deploy smoke | each SigComply Cloud and SPA deploy | Rails waits for the deploy, checks health and sign-in, then dispatches the GitHub release gate on the latest CLI release; the SPA runs a Playwright smoke against the live site, including every form link the latest CLI prints | $0, plus one gate run |
 | T3 release gates | each CLI release candidate (a prerelease), before promotion to latest | 1. CLI `live-e2e.yml` (switch `LIVE_E2E`, per-provider off switches): the candidate against the permanent AWS, GCP, Azure and SaaS test accounts, vaults written and verified in real S3, GCS and Azure Blob. 2. GitHub E2E `release-gate.yml` (switch `RELEASE_GATE`): the customer path end to end. Every gate that is on must pass | cents a run |
-| T4 scheduled | daily or weekly | the release gate on latest daily (skipped when that release already passed on the same harness commit in the last 24 hours), the GitLab E2E pipeline daily (without its lint job), the CLI's vendor spec drift check weekly, SigComply Cloud's security scan weekly, the live tier nightly only when `LIVE_E2E_NIGHTLY` is on | about $0 in the clouds; CI minutes are the limit |
-| Cassette refresh | by hand in the CLI repo, about once a quarter, with the owner's approval | `cassette-refresh.yml` creates short-lived tagged clusters, databases and VMs in the permanent AWS, GCP and Azure test accounts, re-records their cassettes to a branch per cloud for review, and always tears down; `cassette-sweeper.yml` deletes anything left. CLI `docs/claude/cassette-refresh.md` | about $1 to $2 a run |
+| T4 scheduled | daily or weekly | the release gate on latest daily (skipped when that release already passed on the same harness commit in the last 24 hours), the GitLab E2E pipeline daily (without its lint job), the CLI's vendor spec drift check weekly, SigComply Cloud's security scan weekly, the live tier nightly only when `LIVE_E2E` and `LIVE_E2E_NIGHTLY` are both on | about $0 in the clouds; CI minutes are the limit |
+| Cassette refresh | by hand in the CLI repo, with the owner's approval, when a vendor's response shape changes or a mapper reads a field the cassette lacks | `cassette-refresh.yml` creates short-lived tagged clusters, databases and VMs in the permanent AWS and Azure test accounts (not GCP: no CI identity may create billed resources in its test project), re-records their cassettes to a branch per cloud for review, and always tears down; `cassette-sweeper.yml` deletes anything left. CLI `docs/claude/cassette-refresh.md` | about $1 to $2 a run |
 
 No tier T1 to T4 provisions cloud resources per run. The test accounts are permanent and mostly
 empty. Expensive services (clusters, databases, VMs) are called live, but their non-empty mapping
-is covered by cassettes in the CLI, which only the cassette refresh re-records against real
-resources.
+is covered by cassettes in the CLI, which only the cassette refresh, or a recorder run by hand,
+re-records against real resources.
+
+A scheduled run alerts only by failing: no workflow opens an issue. GitHub emails a failed
+scheduled run only to the account that last changed the workflow's cron line or re-enabled the
+workflow, and GitLab to the schedule's owner, if that person's notifications allow it.
 
 Only T3, T4 and the cassette refresh call vendor APIs with real credentials. The live tier owns
 source correctness; the E2E repos own the customer path and use a fixed, small set of read-only
@@ -110,8 +114,9 @@ goes before that CLI change, because the next CLI push dispatches the gate.
   commands that would print one (`sops decrypt`, `sops edit`, `security find-generic-password`,
   `pbpaste`).
 - CI never decrypts the store. `accounts.py sync` copies each value into the CI secret or
-  variable that needs it: the CLI repo's `live-e2e` environment secrets, the GitHub E2E repo's
-  repository secrets, and the GitLab E2E repo's masked variables.
+  variable that needs it: the CLI repo's `live-e2e`, `cassette-refresh` and
+  `cassette-sweeper` environment secrets, the GitHub E2E repo's repository secrets, and the GitLab
+  E2E repo's masked variables.
 - The public repos and the GitLab E2E repo hold no credential, encrypted or not. Rails'
   encrypted credentials hold application secrets only.
 
@@ -150,8 +155,9 @@ Work through these in order. Each step names the repo and doc that owns it.
    what it finds.
 5. **E2E repos**. Usually nothing: they test the customer path with a fixed set of sources.
    Change them only when the service changes the CI workflow `init-ci` generates.
-6. **SigComply Cloud**. Usually nothing: the payload carries counts per policy and category.
-   Rails changes for a new framework, severity, category, CI provider or payload field, and
+6. **SigComply Cloud**. The API usually needs nothing: the payload carries counts per policy and
+   category. A new vendor joins the source list on the public pages once the CLI ships it (Rails
+   `docs/WORKFLOW.md`, "When the CLI adds a service or framework"). Rails changes for a new framework, severity, category, CI provider or payload field, and
    re-copies the full-run goldens when the CLI regenerates them.
 7. **Evidence SPA**. Nothing for an automated source. A new manual entry reaches the SPA's forms
    with its next deploy; a catalog or envelope shape change refreshes the goldens first.

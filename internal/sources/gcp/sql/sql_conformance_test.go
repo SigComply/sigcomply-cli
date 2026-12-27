@@ -14,8 +14,7 @@ import (
 )
 
 // sql_conformance_test.go: gcp.managed_database_instance L1+L2 (WU-2.7).
-// Hand-authored: one REGIONAL postgres instance, SSL required, backups + PITR,
-// no public IP, deletion protection.
+// The cassette was recorded with the record driver from one instance.
 func TestGCPSQLConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

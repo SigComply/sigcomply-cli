@@ -220,7 +220,11 @@ locally. All `gcp.*` sources share one identity per run.
   vulnerability policies report `error`, because no findings would prove nothing. Turn it on, or
   bind those policies to another source. Google no longer offers this scanner to newly activated
   Security Command Center tiers, and `gcp.scc` does not read its replacement, Compliance Manager,
-  yet, so there these policies always report `error`.
+  so there these policies always report `error`.
+- `gcp.scc` also reports central security monitoring from the state of Security Health Analytics. On
+  a newly activated tier, `soc2.cc7.1.securityhub_enabled` and
+  `iso27001.8.16.security_aggregation_enabled` therefore fail even when Security Command Center is
+  active. Bind them to another source there, or record an exception.
 - One `gcp.scc` source reads findings from one location. With Security Command Center data
   residency on, set `location`: findings stored there are not listed under `global`, so the default
   would miss them. For several locations, configure one instance per location.

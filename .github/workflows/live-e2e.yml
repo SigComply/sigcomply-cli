@@ -208,7 +208,7 @@ jobs:
     needs: resolve
     # Belt and braces: the live-e2e environment already allows only main
     # and v* tags. Repository variable LIVE_E2E_AZURE = 'off' skips this
-    # job (unset runs it) while the fixture subscription does not exist;
+    # job (unset runs it) while the fixture subscription is unavailable;
     # promote then warns that the release was not live-tested on Azure.
     if: "(github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && vars.LIVE_E2E_AZURE != 'off'"
     runs-on: ubuntu-latest
@@ -266,7 +266,7 @@ jobs:
     needs: resolve
     # Belt and braces: the live-e2e environment already allows only main
     # and v* tags. Repository variable LIVE_E2E_SAAS = 'off' skips this job
-    # (unset runs it) while the SaaS test accounts do not exist; promote
+    # (unset runs it) while the SaaS test accounts are unavailable; promote
     # then warns that the release was not live-tested on SaaS.
     if: "(github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && vars.LIVE_E2E_SAAS != 'off'"
     runs-on: ubuntu-latest

@@ -14,7 +14,7 @@ import (
 )
 
 // asset_conformance_test.go: gcp.config_change_tracking L1+L2 (WU-2.11).
-// Hand-authored: one Asset Inventory feed covering all asset types.
+// The cassette was recorded with the record driver.
 func TestGCPAssetConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

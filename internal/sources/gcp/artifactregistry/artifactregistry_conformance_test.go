@@ -14,8 +14,7 @@ import (
 )
 
 // artifactregistry_conformance_test.go: gcp.container_registry L1+L2 (WU-2.11).
-// Hand-authored: one private DOCKER repo with scan-on-push + immutable tags +
-// CMEK (locations → repositories → per-repo IAM walk).
+// The cassette was recorded with the record driver.
 func TestGCPArtifactRegistryConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

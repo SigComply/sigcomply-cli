@@ -13,8 +13,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// network_conformance_test.go: gcp.network L1+L2 (WU-2.11). Hand-authored: one
-// VPC with a subnet that has flow logs enabled.
+// network_conformance_test.go: gcp.network L1+L2 (WU-2.11).
+// The cassette was recorded with the record driver.
 func TestGCPNetworkConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

@@ -34,7 +34,7 @@ provider:
 
 The `aws` and `gcp` jobs always run. The `azure` and `saas` jobs run unless the repository
 variable `LIVE_E2E_AZURE` or `LIVE_E2E_SAAS` is `off`. Use that while a provider's test accounts
-do not exist yet. A skipped job does not fail the tier, so the release is still promoted, and
+are unavailable. A skipped job does not fail the tier, so the release is still promoted, and
 promote warns that it was not live-tested on that provider.
 
 `LIVE_E2E_ENTRA` set to `off` keeps the `saas` job but leaves `azure.entra` out of
@@ -45,8 +45,7 @@ directory-user, roster and password policies, and the per-source Entra tests in 
 run (users skip without the license; roster and password policy need only `User.Read.All` and
 `Domain.Read.All`; the MFA policy needs `Policy.Read.All`, and with security defaults off also a
 P1/P2 license for Conditional Access). What is lost is the end-to-end run of Entra through `check`.
-Promote warns on every release while it is off; remove the variable once the tenant has a P1/P2
-license.
+Promote warns on every release while it is off.
 
 Each test, for SOC 2 and then ISO 27001:
 
@@ -90,8 +89,9 @@ account, project and subscription IDs, e-mails).
 ## Variables and secrets
 
 All of these live in the `live-e2e` GitHub environment, except the switches (`LIVE_E2E`,
-`LIVE_E2E_NIGHTLY`, `LIVE_E2E_AZURE`, `LIVE_E2E_SAAS`, `LIVE_E2E_ENTRA`), which are repository variables. Every account identifier is a secret, not a variable: GitHub prints a step's inputs in
-the public log and masks only secrets (`TestLiveE2E_IdentifiersAreSecrets` pins this). Optional
+`LIVE_E2E_NIGHTLY`, `LIVE_E2E_AZURE`, `LIVE_E2E_SAAS`, `LIVE_E2E_ENTRA`, `LIVE_E2E_GCP_SCC`) and
+`LIVE_E2E_AWS_REGION`, which are repository variables. Every account identifier is a secret, not a
+variable: GitHub prints a step's inputs in the public log and masks only secrets (`TestLiveE2E_IdentifiersAreSecrets` pins this). Optional
 ones add env-gated sources.
 
 When `live-e2e.yml` runs as a called workflow (release candidates, the nightly), its jobs see
@@ -116,7 +116,7 @@ are empty strings and the cloud logins fail with missing inputs. Each job that c
 | `LIVE_E2E_GCP_SERVICE_ACCOUNT` | secret | E-mail of the service account the job impersonates |
 | `LIVE_E2E_GCP_PROJECT_ID` | secret | Fixture project ID |
 | `LIVE_E2E_GCP_VAULT_BUCKET` | secret | GCS bucket for the vault |
-| `LIVE_E2E_GCP_SCC` | repository variable, optional | `on` once Security Command Center is active on the fixture project; adds `gcp.scc` for that project |
+| `LIVE_E2E_GCP_SCC` | repository variable, optional | `on` adds `gcp.scc` for the fixture project. Leave it unset until `gcp.scc` reads Google's newer scanners: without Security Health Analytics the source errors and the run fails ([next-gcp-scc.md](next-gcp-scc.md)) |
 | `LIVE_E2E_AZURE_CLIENT_ID` | secret | App registration with the federated credential |
 | `LIVE_E2E_AZURE_TENANT_ID` | secret | Its tenant |
 | `LIVE_E2E_AZURE_SUBSCRIPTION_ID` | secret | Fixture subscription |
@@ -148,8 +148,8 @@ secrets only, and delete any repository-level copy: a repository secret reaches 
   the `cross-repo-testing` skill (`.claude/skills/cross-repo-testing/SKILL.md`), "Test accounts
   and credentials" and "Adding a service integration".
 
-The repository variables (`LIVE_E2E` and the off switches) are switches, not credentials. A
-maintainer sets them by hand.
+The repository variables are switches, not credentials, and a maintainer sets them by hand. The
+exception is `LIVE_E2E_AWS_REGION`, which `sync` writes.
 
 ## Sources and what the fixture accounts need
 
@@ -170,12 +170,12 @@ findings query directly
 
 Active Directory is out of scope: its live test needs a local Samba container. The Active
 Directory per-source live test still logs raw errors and record IDs and runs only on a developer
-machine. The Cloud Identity one logs only counts and key names, but no Workspace is wired into CI. Never add their variables
-to the `live-e2e` environment: the `saas` job runs every `Test*Live*` under `internal/`.
+machine. The Cloud Identity one logs only counts and key names, but nothing runs it: no test
+Workspace exists. Never add their variables to the `live-e2e` environment: the `saas` job runs every `Test*Live*` under `internal/`.
 
 Never create expensive resources (clusters, databases, VMs) in the fixture accounts to make a
-policy pass. Their non-empty mapping is covered by cassettes, which the quarterly cassette refresh
-re-records against short-lived resources it creates and deletes itself
+policy pass. Their non-empty mapping is covered by cassettes. For AWS and Azure the cassette refresh
+re-records those against short-lived resources it creates and deletes itself
 ([cassette-refresh.md](cassette-refresh.md)). A resource you do keep is named with the
 `sigcomply-e2e-` prefix.
 
@@ -190,9 +190,10 @@ A source of AWS, GCP or Azure:
 
 1. If it runs with zero errors in a mostly empty account, add it to the provider's allowlist
    (`liveAWSSources`, `liveGCPSources`, `liveAzureSources`) in `cmd/sigcomply/live_e2e_test.go`.
-   If it needs something the account may lack (a paid service, an organization, a tenant), add
-   it in that test's `extras` behind its own variable instead. An extra's variable is not in
-   `required`, so the source drops out silently when the variable is unset.
+   If it needs something the account may lack (a paid service, a trial), add it in that test's
+   `extras` behind its own variable instead. An extra's variable is not in `required`, so the
+   source drops out silently when the variable is unset. Never add a source that reads a Google
+   organization or Workspace: no test one exists.
 2. Leave out a source no policy reads. The harness fails a source that both frameworks report as
    `unbound-source`; this is why `aws.lambda` is not in the AWS allowlist (comment above
    `liveAWSSources`).
@@ -313,8 +314,10 @@ reproduce locally with `LIVE_E2E_OUTPUT_DIR` set.
 1. Release run: if the cause was outside the release (vendor outage, expired credential), fix it
    and use "Re-run failed jobs" on the release run. If the release is wrong, fix forward; it stays
    a prerelease. Never promote by hand without a passing live run for that tag.
-2. Nightly run (only when `LIVE_E2E_NIGHTLY` is `on`): open the red run. A vendor change gets the remediation in
-   [11-testing-strategy.md](../architecture/11-testing-strategy.md) §7.
+2. Nightly run (only when `LIVE_E2E_NIGHTLY` is `on`): the red run is the only alert; §6 of
+   [11-testing-strategy.md](../architecture/11-testing-strategy.md) says who gets the email. A vendor
+   change gets the remediation in §7 there. Replace an expired credential in the test-account store,
+   then `sync`.
 3. To switch the tier off while a vendor is down, set `LIVE_E2E` to anything but `on`. That
    skips both the release gate and the nightly run; promote then warns that the release was not
    live-tested. To switch off only Azure or SaaS, set `LIVE_E2E_AZURE` or `LIVE_E2E_SAAS` to

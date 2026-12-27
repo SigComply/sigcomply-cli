@@ -10,9 +10,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// acr_conformance_test.go: azure.container_registry L1+L2 (WU-2.12). Hand-authored:
-// a Premium registry — private (no anon pull, public network disabled), CMEK,
-// quarantine policy on.
+// acr_conformance_test.go: azure.container_registry L1+L2 (WU-2.12).
+// The cassette was recorded with the record driver.
 func TestAzureACRConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

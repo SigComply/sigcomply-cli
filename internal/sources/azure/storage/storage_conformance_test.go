@@ -11,9 +11,7 @@ import (
 )
 
 // storage_conformance_test.go: azure.object_storage_bucket L1+L2 (WU-2.12). The
-// subscription is empty, so the cassette is hand-authored (httptest-record via
-// the azuretest seam). One account: CMEK, public blob access blocked, blob
-// versioning on.
+// cassette was recorded with the record driver.
 func TestAzureStorageConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

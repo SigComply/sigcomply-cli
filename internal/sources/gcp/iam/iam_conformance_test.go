@@ -13,8 +13,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// iam_conformance_test.go: gcp.iam_binding L1+L2 (WU-2.7). Hand-authored policy
-// (no live GCP cred): owner + viewer bindings → one record per (role, member).
+// iam_conformance_test.go: gcp.iam_binding L1+L2 (WU-2.7).
+// The cassette was recorded with the record driver.
 func TestGCPIAMConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

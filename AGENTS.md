@@ -76,6 +76,11 @@ source or vendor, a test account, a CI secret or a test tier: `cross-repo-testin
     they find. Run the CLI and tests inside the `env -i` wrapper in
     `docs/claude/development-workflow.md` "Cloud credentials when running tests".
 
+## Next up
+
+`docs/claude/next-gcp-scc.md`: make `gcp.scc` read Google's newer Security Command Center scanners.
+It is the only open work item. Start there when asked what is next.
+
 ## Commands
 
 | Purpose | Command | Notes |
@@ -110,7 +115,7 @@ Agent-internal (read when):
 - `docs/architecture/11-testing-strategy.md`: choosing a test layer.
 - `docs/claude/live-e2e.md`: the live E2E tier (release gate, and an opt-in nightly drift run,
   against real accounts), its variables and fixture accounts, and triage.
-- `docs/claude/cassette-refresh.md`: the quarterly cassette refresh and its sweeper
+- `docs/claude/cassette-refresh.md`: the manually dispatched cassette refresh and its sweeper
   (short-lived cloud resources, scrubbing, teardown, merging the branch).
 - `SECURITY.md`: signing, the vault, the threat model (owner).
 - `CONTRIBUTING.md`, `.github/pull_request_template.md`: human contribution rules.

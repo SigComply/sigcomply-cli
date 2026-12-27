@@ -13,8 +13,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// kms_conformance_test.go: gcp.kms_key L1+L2 (WU-2.11). Hand-authored: one
-// customer-managed HSM key with rotation enabled (location→keyRing→cryptoKey walk).
+// kms_conformance_test.go: gcp.kms_key L1+L2 (WU-2.11).
+// The cassette was recorded with the record driver.
 func TestGCPKMSConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

@@ -10,8 +10,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// backup_conformance_test.go: azure.backup_plan L1+L2 (WU-2.12). Hand-authored:
-// a Recovery Services vault with a daily IaaS-VM policy retaining 30 days.
+// backup_conformance_test.go: azure.backup_plan L1+L2 (WU-2.12).
+// The cassette was recorded with the record driver.
 func TestAzureBackupConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

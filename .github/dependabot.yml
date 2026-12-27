@@ -38,8 +38,7 @@ updates:
     ignore:
       # L2 cassettes replay real responses through the SDK deserializer, so a
       # cassette is only meaningful at the api-version it was recorded at. These
-      # three SDKs move their default api-version on minor releases; per the
-      # testing strategy (docs/architecture/11-testing-strategy.md, section 7),
+      # three SDKs move their default api-version on minor releases;
       # such a bump must ride along with a deliberate live re-record of the
       # cassette, never an edit of its URL. They are held until then:
       #   armcontainerservice/v9 at v9.6.0 (managedClusters 2026-07-01;

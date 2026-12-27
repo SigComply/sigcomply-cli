@@ -16,8 +16,8 @@ Every test is one of two kinds:
   upstream change.
 
 Rule: a green per-change suite must be backed by a scheduled drift detector that is allowed to
-fail loudly. Behaviour drift (L4a) is checked per release candidate; its nightly run is opt-in, so
-between releases only L3 and the E2E repos' daily runs watch the vendors.
+fail loudly. Behaviour drift (L4a) is checked per release candidate; its nightly run is opt-in.
+While that is off, only L3 and the E2E repos' daily runs watch the vendors between releases.
 
 ## 2. Test layers
 
@@ -134,14 +134,14 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
    field completeness, determinism, metadata, go-vcr wiring, live gating). See
    [`internal/sources/sourcetest/README.md`](../../internal/sources/sourcetest/README.md).
 8. **Resource names.** A resource kept in a fixture account uses the `sigcomply-e2e-` prefix.
-9. **Drift jobs never run on pull requests or block a push.** They open or update a GitHub
-   issue. The live E2E tier is also a release gate: there it keeps a failing release a
+9. **Drift jobs never run on pull requests or block a push.** They alert only by a
+   red run (§6). The live E2E tier is also a release gate: there it keeps a failing release a
    prerelease.
 10. **Non-HTTP sources.** `active_directory` (LDAP) cannot use cassettes or L3. Its L2 layer is an
     in-process protocol responder behind a package-private dial seam
     (`internal/sources/activedirectory/fakedc_test.go`): it decodes real client requests and
-    replays canned responses, with `sourcetest.RunConformance` over it. Drift is caught by its
-    live test against a disposable Samba AD DC container. See
+    replays canned responses, with `sourcetest.RunConformance` over it. Nothing scheduled
+    checks drift: a developer can run its live test against a disposable Samba AD DC container. See
     [04-source-plugins.md](04-source-plugins.md).
 
 ### Recorded and hand-authored cassettes
@@ -151,13 +151,12 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
   ([live-e2e.md](../claude/live-e2e.md)), with any posture a recording needs created by hand
   and removed afterwards. To see which packages have a recorder: `grep -rl 'go:build record'
   internal/sources`.
-- The cassettes of the expensive services (AWS `ec2`, `rds`, `eks`; GCP `compute`, `sql`, `gke`;
-  Azure `compute`, `aks`, `sql`, `cosmos`) are re-recorded about once a quarter by the manually
-  dispatched cassette refresh, which creates short-lived tagged resources, records, scrubs with
-  `scripts/cassettescrub` behind a fail-closed redaction gate, pushes one
+- The cassettes of the expensive services (AWS `ec2`, `rds`, `eks`; Azure `compute`, `aks`,
+  `sql`, `cosmos`) are re-recorded when needed by the manually dispatched cassette refresh, which
+  creates short-lived tagged resources, records, scrubs with `scripts/cassettescrub` behind a fail-closed redaction gate, pushes one
   `cassette-refresh/<run id>-<cloud>` branch per cloud and always tears down; a sweeper deletes anything left
-  ([cassette-refresh.md](../claude/cassette-refresh.md)). Last recorded: AWS 2026-12-23,
-  Azure 2026-12-24. No refresh has recorded the GCP ones yet.
+  ([cassette-refresh.md](../claude/cassette-refresh.md)). It does not cover GCP: `compute`, `sql` and
+  `gke` are recorded by hand with their `record` drivers.
 - `scripts/cassettescrub scrub` also replaces what the recorder's hook misses: GCP project IDs
   and numbers, Azure subscription, tenant and other GUIDs (with letters-only placeholders), public
   IPv4 addresses (`203.0.113.x`), RDS and EKS endpoint hashes, the run's name suffix, and encoded
@@ -173,8 +172,7 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
   validated against the vendor spec.
 - `gcp.cloud_identity` has a hand-authored cassette with invented IDs, built from published Policy
   API responses, because no test Workspace exists. It shows that the client decodes those shapes, not
-  that Google still sends them; `cloudidentity_live_test.go` checks that against a real Workspace and
-  logs only counts and key names.
+  that Google still sends them. `cloudidentity_live_test.go` could check that, but nothing runs it.
 
 ## 5. Tooling
 
@@ -199,6 +197,10 @@ holds the report. That is the only alert: no workflow opens a GitHub issue
 The run stays red every week until the snapshot is refreshed. A tooling failure means no spec was
 compared that week: the fetch names the URL that failed (`contracts-fetch: GET <url> failed`),
 usually a vendor moving a spec file.
+
+GitHub emails a failed scheduled run only to the account that last changed the workflow's cron line
+or re-enabled the workflow, if that account's Actions email is on. The same holds for the nightly
+live run.
 
 1. Reproduce: `make contracts-diff`. It prints `BREAKING …` lines and an additions count; a clean
    tree exits 0.
@@ -233,7 +235,7 @@ the `cross-repo-testing` skill. The SaaS accounts:
 | Okta | `OKTA_TEST_TOKEN`, `OKTA_TEST_ORG_URL` | same names | Okta Integrator Free Plan org; SSWS API token whose owner can read policies and roles (the test expects at least one `password_policy`, so zero means missing permission) |
 | Entra | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | same names | Free Azure tenant; app registration with admin-consented application permissions `User.Read.All`, `AuditLog.Read.All`, `Domain.Read.All`, `Policy.Read.All`. Without P1/P2, `TestEntraLive` (users) skips on any error from the registration-report read, so it cannot tell a missing licence from a missing `AuditLog.Read.All` consent; by then the test has proven only that the credential mints a Graph token and reads its own tenant. `TestEntraLiveRoster` has no skip. The password-policy and MFA-policy tests skip on `Authorization_RequestDenied`; the MFA-policy test expects security defaults on, and with them off needs P1/P2 for Conditional Access. The full run in `TestLiveE2E_SaaS` drops `azure.entra` when `LIVE_E2E_ENTRA` is `off` |
 | Active Directory | `SIGCOMPLY_AD_TEST_URL`, `SIGCOMPLY_AD_TEST_BIND_DN`, `SIGCOMPLY_AD_TEST_PASSWORD`, optional `SIGCOMPLY_AD_TEST_*` | none (not in `live-e2e.yml`) | Local `diegogslomp/samba-ad-dc` container; see the header of `activedirectory_live_test.go` |
-| GCP Cloud Identity | `GCP_TEST_TARGET_SERVICE_ACCOUNT`, `GCP_TEST_IMPERSONATE_SUBJECT` | none (not in `live-e2e.yml`) | A Workspace or Cloud Identity tenant; see `cloudidentity_live_test.go` |
+| GCP Cloud Identity | `GCP_TEST_TARGET_SERVICE_ACCOUNT`, `GCP_TEST_IMPERSONATE_SUBJECT` | none (not in `live-e2e.yml`) | None: no test tenant exists. Never use a company Workspace. See `cloudidentity_live_test.go` |
 
 Remediating a live failure: reproduce with `make test-live`, fix the mapper or schema, re-record
 the affected cassette, and re-baseline the L3 snapshot if the upstream shape moved. L3 catches
@@ -251,11 +253,11 @@ cross-repo view of the tiers is in the `cross-repo-testing` skill.
 | T2 post-deploy smoke | after the dashboard or the Evidence SPA deploys | the deployed site answers. The SPA smoke also opens every form link the latest CLI prints in a failed `check`. A SigComply Cloud production deploy also dispatches the GitHub E2E gate on `latest`. Owned by those repos | $0 |
 | T3 release gates | every CLI release candidate; each gate runs when its repository variable is `on` | `LIVE_E2E`: the live E2E tier (`live-e2e.yml`) runs the prerelease against the AWS, GCP, Azure and SaaS fixture accounts and reads the vault back from real storage. Azure or SaaS can be switched off (`LIVE_E2E_AZURE`, `LIVE_E2E_SAAS` set to `off`), and Entra alone within SaaS (`LIVE_E2E_ENTRA`); promote then warns that the release was not live-tested there. `RELEASE_GATE`: `release-gate.yml` in the GitHub E2E repo runs the prerelease through the workflow `init-ci` generates, with an S3 vault and four AWS sources in the AWS test account the live tier shares, reads a manual PDF from the same bucket, checks the form links `check` prints, verifies the vault with the CLI and the SPA's verifier, submits counts to SigComply Cloud and reads them and the run's provenance back. The release becomes latest only if every gate that is on passes | cents per run, about $1 a month (release candidates only); SaaS accounts are free tiers |
 | T4 scheduled | daily, weekly, nightly by opt-in | the release gate on `latest` daily (skipped when the same release already passed on the same harness commit in the last 24 hours), the GitLab E2E pipeline daily, L3 weekly; the live E2E tier on `latest` nightly only when `LIVE_E2E_NIGHTLY` is `on` (off by default, since each run costs money in the cloud accounts) | well under $1 a month (the daily GitHub gate's AWS calls); the opt-in live nightly adds cents per run |
-| Cassette refresh | by hand, about once a quarter, with the owner's approval | `cassette-refresh.yml` creates short-lived tagged resources in the AWS, GCP and Azure test accounts (each can be switched off), re-records the L2 cassettes of the expensive services, pushes them to a branch per cloud for review and always tears down; `cassette-sweeper.yml` deletes anything left ([cassette-refresh.md](../claude/cassette-refresh.md)) | about $1 to $2 a run |
+| Cassette refresh | by hand with the owner's approval, when a vendor's response shape changes or a mapper reads a field the cassette lacks | `cassette-refresh.yml` creates short-lived tagged resources in the AWS and Azure test accounts (each can be switched off), re-records the L2 cassettes of the expensive services, pushes them to a branch per cloud for review and always tears down; `cassette-sweeper.yml` deletes anything left ([cassette-refresh.md](../claude/cassette-refresh.md)) | about $1 to $2 a run |
 
 The daily release-gate run on `latest` lives in the GitHub E2E repo, which is private. A failure shows
 as a red run in that repo, not as an issue here.
 
 No tier T1 to T4 provisions clusters, databases or VMs. Their list APIs are still called live and
-return empty; their non-empty mapping stays covered by L2 cassettes, which the quarterly cassette
-refresh re-records ([cassette-refresh.md](../claude/cassette-refresh.md)).
+return empty; their non-empty mapping stays covered by L2 cassettes, which the cassette refresh
+re-records for AWS and Azure ([cassette-refresh.md](../claude/cassette-refresh.md)).

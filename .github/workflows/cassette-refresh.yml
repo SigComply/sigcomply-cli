@@ -2,7 +2,7 @@ name: Cassette refresh
 
 # Re-records the cassettes of the expensive cloud services (EC2, RDS, EKS;
 # Compute Engine, Cloud SQL, GKE; Azure VMs, AKS, SQL and PostgreSQL,
-# Cosmos DB) against short-lived resources, about once a quarter, by hand.
+# Cosmos DB) against short-lived resources, by hand, when one is out of date.
 #
 #   clouds    lists the clouds that are switched on
 #   refresh   one job per cloud, so one cloud's failure does not cost the
@@ -18,7 +18,8 @@ name: Cassette refresh
 #             was cancelled, and deletes everything of this run with the
 #             sweeper's credentials, then checks nothing is left
 #
-# cassette-sweeper.yml sweeps this run once more when it ends, and hourly.
+# cassette-sweeper.yml sweeps this run once more when it ends, and on a
+# schedule that GitHub often delays by hours.
 # refresh uses the protected `cassette-refresh` environment (owner approval,
 # main only); teardown uses `cassette-sweeper` (main only, no approval), so
 # it never waits for a reviewer. Account identifiers are environment
@@ -26,7 +27,7 @@ name: Cassette refresh
 # masks only secrets. Test output goes to a file, never the log, until the
 # redaction gate has passed, and nothing is uploaded: it names cloud
 # resources. Repository variables CASSETTE_REFRESH_AWS, _GCP and _AZURE set
-# to 'off' leave that cloud out. Setup and use:
+# to 'off' leave that cloud out; GCP stays 'off'. Setup and use:
 # docs/claude/cassette-refresh.md.
 
 on:

@@ -13,8 +13,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// logging_conformance_test.go: gcp.log_group L1+L2 (WU-2.11). Hand-authored:
-// one locked _Default log bucket with 400-day retention + CMEK.
+// logging_conformance_test.go: gcp.log_group L1+L2 (WU-2.11).
+// The cassette was recorded with the record driver.
 func TestGCPLoggingConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

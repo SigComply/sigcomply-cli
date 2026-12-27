@@ -10,9 +10,8 @@ import (
 	"github.com/sigcomply/sigcomply-cli/internal/sources/sourcetest"
 )
 
-// aks_conformance_test.go: azure.kubernetes_cluster L1+L2 (WU-2.12). Hand-authored:
-// a private cluster with KMS secrets encryption, stable auto-upgrade, and
-// kube-audit diagnostic logging.
+// aks_conformance_test.go: azure.kubernetes_cluster L1+L2 (WU-2.12). The
+// cassette is recorded by the cassette refresh from one cluster.
 func TestAzureAKSConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {
