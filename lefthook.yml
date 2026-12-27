@@ -15,36 +15,30 @@ pre-commit:
   parallel: true
   commands:
     fmt:
-      name: Go format check
       glob: "*.go"
       run: |
         bad=$(gofmt -l {staged_files})
         test -z "$bad" || { echo "Unformatted files -- run 'make fmt'"; echo "$bad"; exit 1; }
 
     vet:
-      name: Go vet
       glob: "*.go"
       run: go vet ./...
 
     lint:
-      name: golangci-lint
       glob: "*.go"
       run: make lint
 
     test:
-      name: Unit + policy tests
       glob: "*.go"
       run: make test
 
     mod-tidy:
-      name: go mod tidy check
       glob: "{go.mod,go.sum}"
       run: |
         go mod tidy
         git diff --exit-code go.mod go.sum || { echo "go.mod/go.sum changed -- stage and commit the tidy result"; exit 1; }
 
     secrets:
-      name: Gitleaks (staged changes)
       run: gitleaks protect --staged --config .gitleaks.toml --redact
 
 # ── Pre-push ─────────────────────────────────────────────────────────────────
@@ -53,16 +47,13 @@ pre-push:
   parallel: true
   commands:
     lint:
-      name: golangci-lint
       # Via make so it uses the mise-pinned binary (see Makefile GOLINT).
       # A bare `golangci-lint` here picked up whatever was on $PATH, which
       # for a Go 1.26 module means a hard config error on every push.
       run: make lint
 
     test:
-      name: Unit tests
       run: go test -short -race ./...
 
     secrets:
-      name: Gitleaks (full scan)
       run: gitleaks detect --config .gitleaks.toml --source . --redact
