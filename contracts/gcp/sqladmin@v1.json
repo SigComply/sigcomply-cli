@@ -1,49 +1,47 @@
 {
   "discoveryVersion": "v1",
   "name": "sqladmin",
-  "version": "v1",
-  "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "AclEntry": {
       "id": "AclEntry",
-      "type": "object",
       "properties": {
-        "name": {
-          "type": "string"
-        },
-        "value": {
-          "type": "string"
-        },
         "expirationTime": {
           "format": "google-datetime",
           "type": "string"
         },
         "kind": {
           "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "AdvancedMachineFeatures": {
       "id": "AdvancedMachineFeatures",
       "properties": {
         "threadsPerCore": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
         }
       },
       "type": "object"
     },
     "ApiWarning": {
       "id": "ApiWarning",
-      "type": "object",
       "properties": {
-        "region": {
-          "type": "string"
-        },
-        "message": {
-          "type": "string"
-        },
         "code": {
+          "enum": [
+            "SQL_API_WARNING_CODE_UNSPECIFIED",
+            "REGION_UNREACHABLE",
+            "MAX_RESULTS_EXCEEDS_LIMIT",
+            "COMPROMISED_CREDENTIALS",
+            "INTERNAL_STATE_FAILURE"
+          ],
           "enumDescriptions": [
             "An unknown or unset warning type from Cloud SQL API.",
             "Warning when one or more regions are not reachable. The returned result set may be incomplete.",
@@ -51,25 +49,22 @@
             "Warning when user tries to create/update a user with credentials that have previously been compromised by a public data breach.",
             "Warning when the operation succeeds but some non-critical workflow state failed."
           ],
-          "type": "string",
-          "enum": [
-            "SQL_API_WARNING_CODE_UNSPECIFIED",
-            "REGION_UNREACHABLE",
-            "MAX_RESULTS_EXCEEDS_LIMIT",
-            "COMPROMISED_CREDENTIALS",
-            "INTERNAL_STATE_FAILURE"
-          ]
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "AutoReencryptConfig": {
-      "type": "object",
       "id": "AutoReencryptConfig",
       "properties": {
         "resources": {
-          "type": "array",
           "items": {
-            "type": "string",
             "enum": [
               "RESOURCE_UNSPECIFIED",
               "INSTANCE"
@@ -77,67 +72,82 @@
             "enumDescriptions": [
               "Must not be used. Requests that include this value are rejected.",
               "The instance's disks and replication-log storage."
-            ]
-          }
+            ],
+            "type": "string"
+          },
+          "type": "array"
         }
-      }
+      },
+      "type": "object"
     },
     "AvailableDatabaseVersion": {
-      "type": "object",
       "id": "AvailableDatabaseVersion",
       "properties": {
-        "name": {
-          "type": "string"
-        },
         "displayName": {
           "type": "string"
         },
         "majorVersion": {
           "type": "string"
+        },
+        "name": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "BackupConfiguration": {
       "id": "BackupConfiguration",
       "properties": {
-        "transactionLogRetentionDays": {
-          "format": "int32",
-          "type": "integer"
-        },
-        "replicationLogArchivingEnabled": {
-          "deprecated": true,
-          "type": "boolean"
-        },
-        "binaryLogEnabled": {
-          "type": "boolean"
+        "backupRetentionSettings": {
+          "$ref": "BackupRetentionSettings"
         },
         "backupTier": {
-          "readOnly": true,
-          "enumDescriptions": [
-            "Unspecified.",
-            "Instance is managed by Cloud SQL.",
-            "Deprecated: ADVANCED is deprecated. Please use ENHANCED instead.",
-            "Instance is managed by Google Cloud Backup and DR Service."
+          "enum": [
+            "BACKUP_TIER_UNSPECIFIED",
+            "STANDARD",
+            "ADVANCED",
+            "ENHANCED"
           ],
-          "type": "string",
           "enumDeprecated": [
             false,
             false,
             true,
             false
           ],
-          "enum": [
-            "BACKUP_TIER_UNSPECIFIED",
-            "STANDARD",
-            "ADVANCED",
-            "ENHANCED"
-          ]
+          "enumDescriptions": [
+            "Unspecified.",
+            "Instance is managed by Cloud SQL.",
+            "Deprecated: ADVANCED is deprecated. Please use ENHANCED instead.",
+            "Instance is managed by Google Cloud Backup and DR Service."
+          ],
+          "readOnly": true,
+          "type": "string"
         },
-        "startTime": {
+        "binaryLogEnabled": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "location": {
           "type": "string"
         },
         "pointInTimeRecoveryEnabled": {
           "type": "boolean"
+        },
+        "replicationLogArchivingEnabled": {
+          "deprecated": true,
+          "type": "boolean"
+        },
+        "startTime": {
+          "type": "string"
+        },
+        "transactionLogRetentionDays": {
+          "format": "int32",
+          "type": "integer"
         },
         "transactionalLogStorageState": {
           "enum": [
@@ -147,7 +157,6 @@
             "SWITCHED_TO_CLOUD_STORAGE",
             "CLOUD_STORAGE"
           ],
-          "readOnly": true,
           "enumDescriptions": [
             "Unspecified.",
             "The transaction logs used for PITR for the instance are stored on a data disk.",
@@ -155,18 +164,7 @@
             "The transaction logs used for PITR for the instance are now stored in Cloud Storage. Previously, they were stored on a data disk. Only applicable to MySQL.",
             "The transaction logs used for PITR for the instance are stored in Cloud Storage. Only applicable to MySQL and PostgreSQL."
           ],
-          "type": "string"
-        },
-        "kind": {
-          "type": "string"
-        },
-        "backupRetentionSettings": {
-          "$ref": "BackupRetentionSettings"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "location": {
+          "readOnly": true,
           "type": "string"
         }
       },
@@ -180,33 +178,31 @@
           "type": "integer"
         },
         "retentionUnit": {
-          "type": "string",
+          "enum": [
+            "RETENTION_UNIT_UNSPECIFIED",
+            "COUNT"
+          ],
           "enumDescriptions": [
             "Backup retention unit is unspecified, will be treated as COUNT.",
             "Retention will be by count, eg. \"retain the most recent 7 backups\"."
           ],
-          "enum": [
-            "RETENTION_UNIT_UNSPECIFIED",
-            "COUNT"
-          ]
+          "type": "string"
         }
       },
       "type": "object"
     },
     "BlueGreenDeploymentInfo": {
       "id": "BlueGreenDeploymentInfo",
-      "type": "object",
       "properties": {
         "deploymentId": {
-          "type": "string",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
         },
         "source": {
-          "readOnly": true,
-          "$ref": "SourceRole"
+          "$ref": "SourceRole",
+          "readOnly": true
         },
         "state": {
-          "readOnly": true,
           "enum": [
             "STATE_UNSPECIFIED",
             "PRE_SWITCHOVER",
@@ -217,22 +213,21 @@
             "The deployment is pre-switchover.",
             "The deployment is post-switchover."
           ],
+          "readOnly": true,
           "type": "string"
         },
         "target": {
           "$ref": "TargetRole",
           "readOnly": true
         }
-      }
+      },
+      "type": "object"
     },
     "ConnectionPoolConfig": {
-      "type": "object",
       "id": "ConnectionPoolConfig",
       "properties": {
-        "poolerCount": {
-          "type": "integer",
-          "readOnly": true,
-          "format": "int32"
+        "connectionPoolingEnabled": {
+          "type": "boolean"
         },
         "flags": {
           "items": {
@@ -240,14 +235,16 @@
           },
           "type": "array"
         },
-        "connectionPoolingEnabled": {
-          "type": "boolean"
+        "poolerCount": {
+          "format": "int32",
+          "readOnly": true,
+          "type": "integer"
         }
-      }
+      },
+      "type": "object"
     },
     "ConnectionPoolFlags": {
       "id": "ConnectionPoolFlags",
-      "type": "object",
       "properties": {
         "name": {
           "type": "string"
@@ -255,7 +252,8 @@
         "value": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "DataCacheConfig": {
       "id": "DataCacheConfig",
@@ -267,165 +265,28 @@
       "type": "object"
     },
     "DatabaseFlags": {
-      "type": "object",
       "id": "DatabaseFlags",
       "properties": {
-        "value": {
-          "type": "string"
-        },
         "name": {
           "type": "string"
+        },
+        "value": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "DatabaseInstance": {
       "id": "DatabaseInstance",
       "properties": {
-        "upgradableDatabaseVersions": {
-          "readOnly": true,
+        "availableMaintenanceVersions": {
           "items": {
-            "$ref": "AvailableDatabaseVersion"
+            "type": "string"
           },
+          "readOnly": true,
           "type": "array"
         },
-        "replicaConfiguration": {
-          "$ref": "ReplicaConfiguration"
-        },
-        "maxDiskSize": {
-          "deprecated": true,
-          "format": "int64",
-          "type": "string"
-        },
-        "createTime": {
-          "format": "google-datetime",
-          "readOnly": true,
-          "type": "string"
-        },
-        "databaseCenterIntegrationEnabled": {
-          "type": "boolean"
-        },
-        "writeEndpoint": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "region": {
-          "type": "string"
-        },
-        "databaseCenterIntegration": {
-          "type": "string",
-          "enum": [
-            "DATABASE_CENTER_INTEGRATION_UNSPECIFIED",
-            "ENABLED",
-            "DISABLED"
-          ],
-          "enumDescriptions": [
-            "Default value. The integration state is unspecified. When unspecified, Database Center integration is enabled by default.",
-            "Database Center integration is enabled.",
-            "Database Center integration is disabled."
-          ]
-        },
-        "settings": {
-          "$ref": "Settings"
-        },
-        "includeReplicasForMajorVersionUpgrade": {
-          "type": "boolean"
-        },
-        "suspensionReason": {
-          "type": "array",
-          "items": {
-            "enumDescriptions": [
-              "This is an unknown suspension reason.",
-              "The instance is suspended due to billing issues (for example:, account issue)",
-              "The instance is suspended due to illegal content (for example:, child pornography, copyrighted material, etc.).",
-              "The instance is causing operational issues (for example:, causing the database to crash).",
-              "The KMS key used by the instance is either revoked or denied access to",
-              "The project is suspended due to abuse detected by Ares."
-            ],
-            "enum": [
-              "SQL_SUSPENSION_REASON_UNSPECIFIED",
-              "BILLING_ISSUE",
-              "LEGAL_ISSUE",
-              "OPERATIONAL_ISSUE",
-              "KMS_KEY_ISSUE",
-              "PROJECT_ABUSE"
-            ],
-            "type": "string"
-          }
-        },
-        "workloadReplayConfig": {
-          "$ref": "WorkloadReplayConfig",
-          "readOnly": true
-        },
-        "geminiConfig": {
-          "$ref": "GeminiInstanceConfig"
-        },
-        "satisfiesPzi": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "state": {
-          "enum": [
-            "SQL_INSTANCE_STATE_UNSPECIFIED",
-            "RUNNABLE",
-            "SUSPENDED",
-            "PENDING_DELETE",
-            "PENDING_CREATE",
-            "MAINTENANCE",
-            "FAILED",
-            "ONLINE_MAINTENANCE",
-            "REPAIRING"
-          ],
-          "enumDescriptions": [
-            "The state of the instance is unknown.",
-            "The instance is running, or has been stopped by owner.",
-            "The instance is not available, for example due to problems with billing.",
-            "The instance is being deleted.",
-            "The instance is being created.",
-            "The instance is down for maintenance.",
-            "The creation of the instance failed or a fatal error occurred during maintenance.",
-            "Deprecated",
-            "(Applicable to read pool nodes only.) The read pool node needs to be repaired. The database might be unavailable."
-          ],
-          "type": "string",
-          "enumDeprecated": [
-            false,
-            false,
-            false,
-            false,
-            false,
-            false,
-            false,
-            true,
-            false
-          ]
-        },
-        "satisfiesPzs": {
-          "type": "boolean"
-        },
-        "primaryDnsName": {
-          "type": "string",
-          "deprecated": true,
-          "readOnly": true
-        },
-        "outOfDiskReport": {
-          "$ref": "SqlOutOfDiskReport"
-        },
-        "rootPassword": {
-          "type": "string"
-        },
-        "diskEncryptionStatus": {
-          "$ref": "DiskEncryptionStatus"
-        },
-        "switchTransactionLogsToCloudStorageEnabled": {
-          "type": "boolean"
-        },
         "backendType": {
-          "enumDescriptions": [
-            "This is an unknown backend type for instance.",
-            "V1 speckle instance.",
-            "V2 speckle instance.",
-            "On premises instance."
-          ],
           "enum": [
             "SQL_BACKEND_TYPE_UNSPECIFIED",
             "FIRST_GEN",
@@ -438,120 +299,106 @@
             false,
             false
           ],
-          "type": "string"
-        },
-        "skipPrecheck": {
-          "type": "boolean"
-        },
-        "gceZone": {
-          "type": "string"
-        },
-        "ipv6Address": {
-          "deprecated": true,
-          "type": "string"
-        },
-        "nodes": {
-          "readOnly": true,
-          "type": "array",
-          "items": {
-            "$ref": "PoolNodeConfig"
-          }
-        },
-        "serviceAccountEmailAddress": {
-          "type": "string"
-        },
-        "diskEncryptionConfiguration": {
-          "$ref": "DiskEncryptionConfiguration"
-        },
-        "onPremisesConfiguration": {
-          "$ref": "OnPremisesConfiguration"
-        },
-        "dnsNames": {
-          "type": "array",
-          "readOnly": true,
-          "items": {
-            "$ref": "DnsNameMapping"
-          }
-        },
-        "sqlNetworkArchitecture": {
-          "enum": [
-            "SQL_NETWORK_ARCHITECTURE_UNSPECIFIED",
-            "NEW_NETWORK_ARCHITECTURE",
-            "OLD_NETWORK_ARCHITECTURE"
-          ],
-          "type": "string",
           "enumDescriptions": [
-            "",
-            "The instance uses the new network architecture.",
-            "The instance uses the old network architecture."
-          ]
-        },
-        "currentDiskSize": {
-          "deprecated": true,
-          "type": "string",
-          "format": "int64"
-        },
-        "dnsName": {
-          "type": "string",
-          "readOnly": true
-        },
-        "maintenanceVersion": {
-          "type": "string"
-        },
-        "instanceType": {
-          "enum": [
-            "SQL_INSTANCE_TYPE_UNSPECIFIED",
-            "CLOUD_SQL_INSTANCE",
-            "ON_PREMISES_INSTANCE",
-            "READ_REPLICA_INSTANCE",
-            "READ_POOL_INSTANCE",
-            "GREEN_INSTANCE"
+            "This is an unknown backend type for instance.",
+            "V1 speckle instance.",
+            "V2 speckle instance.",
+            "On premises instance."
           ],
-          "type": "string",
-          "enumDescriptions": [
-            "This is an unknown Cloud SQL instance type.",
-            "A regular Cloud SQL instance that is not replicating from a primary instance.",
-            "An instance running on the customer's premises that is not managed by Cloud SQL.",
-            "A Cloud SQL instance acting as a read-replica.",
-            "A Cloud SQL read pool.",
-            "A Cloud SQL instance acting as a Blue-Green deployment target primary. (MySQL only)"
-          ]
-        },
-        "tags": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "deploymentInfo": {
-          "readOnly": true,
-          "$ref": "BlueGreenDeploymentInfo"
-        },
-        "replicationCluster": {
-          "$ref": "ReplicationCluster"
-        },
-        "replicaNames": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "ipAddresses": {
-          "items": {
-            "$ref": "IpMapping"
-          },
-          "type": "array"
-        },
-        "etag": {
-          "type": "string"
-        },
-        "masterInstanceName": {
           "type": "string"
         },
         "connectionName": {
           "type": "string"
         },
+        "createTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
+        },
+        "currentDiskSize": {
+          "deprecated": true,
+          "format": "int64",
+          "type": "string"
+        },
+        "databaseCenterIntegration": {
+          "enum": [
+            "DATABASE_CENTER_INTEGRATION_UNSPECIFIED",
+            "ENABLED",
+            "DISABLED"
+          ],
+          "enumDescriptions": [
+            "Default value. The integration state is unspecified. When unspecified, Database Center integration is enabled by default.",
+            "Database Center integration is enabled.",
+            "Database Center integration is disabled."
+          ],
+          "type": "string"
+        },
+        "databaseCenterIntegrationEnabled": {
+          "type": "boolean"
+        },
+        "databaseInstalledVersion": {
+          "readOnly": true,
+          "type": "string"
+        },
         "databaseVersion": {
+          "enum": [
+            "SQL_DATABASE_VERSION_UNSPECIFIED",
+            "MYSQL_5_1",
+            "MYSQL_5_5",
+            "MYSQL_5_6",
+            "MYSQL_5_7",
+            "MYSQL_8_0",
+            "MYSQL_8_0_18",
+            "MYSQL_8_0_26",
+            "MYSQL_8_0_27",
+            "MYSQL_8_0_28",
+            "MYSQL_8_0_29",
+            "MYSQL_8_0_30",
+            "MYSQL_8_0_31",
+            "MYSQL_8_0_32",
+            "MYSQL_8_0_33",
+            "MYSQL_8_0_34",
+            "MYSQL_8_0_35",
+            "MYSQL_8_0_36",
+            "MYSQL_8_0_37",
+            "MYSQL_8_0_39",
+            "MYSQL_8_0_40",
+            "MYSQL_8_0_41",
+            "MYSQL_8_0_42",
+            "MYSQL_8_0_43",
+            "MYSQL_8_0_44",
+            "MYSQL_8_0_45",
+            "MYSQL_8_0_46",
+            "MYSQL_8_4",
+            "MYSQL_9_7",
+            "SQLSERVER_2017_STANDARD",
+            "SQLSERVER_2017_ENTERPRISE",
+            "SQLSERVER_2017_EXPRESS",
+            "SQLSERVER_2017_WEB",
+            "POSTGRES_9_6",
+            "POSTGRES_10",
+            "POSTGRES_11",
+            "POSTGRES_12",
+            "POSTGRES_13",
+            "POSTGRES_14",
+            "POSTGRES_15",
+            "POSTGRES_16",
+            "POSTGRES_17",
+            "POSTGRES_18",
+            "POSTGRES_19",
+            "POSTGRES_20",
+            "SQLSERVER_2019_STANDARD",
+            "SQLSERVER_2019_ENTERPRISE",
+            "SQLSERVER_2019_EXPRESS",
+            "SQLSERVER_2019_WEB",
+            "SQLSERVER_2022_STANDARD",
+            "SQLSERVER_2022_ENTERPRISE",
+            "SQLSERVER_2022_EXPRESS",
+            "SQLSERVER_2022_WEB",
+            "SQLSERVER_2025_STANDARD",
+            "SQLSERVER_2025_ENTERPRISE",
+            "SQLSERVER_2025_EXPRESS"
+          ],
           "enumDeprecated": [
             false,
             true,
@@ -610,7 +457,6 @@
             false,
             false
           ],
-          "type": "string",
           "enumDescriptions": [
             "This is an unknown database version.",
             "The database version is MySQL 5.1.",
@@ -669,125 +515,277 @@
             "The database version is SQL Server 2025 Enterprise.",
             "The database version is SQL Server 2025 Express."
           ],
-          "enum": [
-            "SQL_DATABASE_VERSION_UNSPECIFIED",
-            "MYSQL_5_1",
-            "MYSQL_5_5",
-            "MYSQL_5_6",
-            "MYSQL_5_7",
-            "MYSQL_8_0",
-            "MYSQL_8_0_18",
-            "MYSQL_8_0_26",
-            "MYSQL_8_0_27",
-            "MYSQL_8_0_28",
-            "MYSQL_8_0_29",
-            "MYSQL_8_0_30",
-            "MYSQL_8_0_31",
-            "MYSQL_8_0_32",
-            "MYSQL_8_0_33",
-            "MYSQL_8_0_34",
-            "MYSQL_8_0_35",
-            "MYSQL_8_0_36",
-            "MYSQL_8_0_37",
-            "MYSQL_8_0_39",
-            "MYSQL_8_0_40",
-            "MYSQL_8_0_41",
-            "MYSQL_8_0_42",
-            "MYSQL_8_0_43",
-            "MYSQL_8_0_44",
-            "MYSQL_8_0_45",
-            "MYSQL_8_0_46",
-            "MYSQL_8_4",
-            "MYSQL_9_7",
-            "SQLSERVER_2017_STANDARD",
-            "SQLSERVER_2017_ENTERPRISE",
-            "SQLSERVER_2017_EXPRESS",
-            "SQLSERVER_2017_WEB",
-            "POSTGRES_9_6",
-            "POSTGRES_10",
-            "POSTGRES_11",
-            "POSTGRES_12",
-            "POSTGRES_13",
-            "POSTGRES_14",
-            "POSTGRES_15",
-            "POSTGRES_16",
-            "POSTGRES_17",
-            "POSTGRES_18",
-            "POSTGRES_19",
-            "POSTGRES_20",
-            "SQLSERVER_2019_STANDARD",
-            "SQLSERVER_2019_ENTERPRISE",
-            "SQLSERVER_2019_EXPRESS",
-            "SQLSERVER_2019_WEB",
-            "SQLSERVER_2022_STANDARD",
-            "SQLSERVER_2022_ENTERPRISE",
-            "SQLSERVER_2022_EXPRESS",
-            "SQLSERVER_2022_WEB",
-            "SQLSERVER_2025_STANDARD",
-            "SQLSERVER_2025_ENTERPRISE",
-            "SQLSERVER_2025_EXPRESS"
-          ]
-        },
-        "name": {
           "type": "string"
         },
-        "databaseInstalledVersion": {
-          "type": "string",
+        "deploymentInfo": {
+          "$ref": "BlueGreenDeploymentInfo",
           "readOnly": true
         },
-        "pscServiceAttachmentLink": {
+        "diskEncryptionConfiguration": {
+          "$ref": "DiskEncryptionConfiguration"
+        },
+        "diskEncryptionStatus": {
+          "$ref": "DiskEncryptionStatus"
+        },
+        "dnsName": {
           "readOnly": true,
           "type": "string"
         },
-        "scheduledMaintenance": {
-          "$ref": "SqlScheduledMaintenance"
+        "dnsNames": {
+          "items": {
+            "$ref": "DnsNameMapping"
+          },
+          "readOnly": true,
+          "type": "array"
         },
-        "project": {
+        "etag": {
+          "type": "string"
+        },
+        "failoverReplica": {
+          "properties": {
+            "available": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "gceZone": {
+          "type": "string"
+        },
+        "geminiConfig": {
+          "$ref": "GeminiInstanceConfig"
+        },
+        "includeReplicasForMajorVersionUpgrade": {
+          "type": "boolean"
+        },
+        "instanceType": {
+          "enum": [
+            "SQL_INSTANCE_TYPE_UNSPECIFIED",
+            "CLOUD_SQL_INSTANCE",
+            "ON_PREMISES_INSTANCE",
+            "READ_REPLICA_INSTANCE",
+            "READ_POOL_INSTANCE",
+            "GREEN_INSTANCE"
+          ],
+          "enumDescriptions": [
+            "This is an unknown Cloud SQL instance type.",
+            "A regular Cloud SQL instance that is not replicating from a primary instance.",
+            "An instance running on the customer's premises that is not managed by Cloud SQL.",
+            "A Cloud SQL instance acting as a read-replica.",
+            "A Cloud SQL read pool.",
+            "A Cloud SQL instance acting as a Blue-Green deployment target primary. (MySQL only)"
+          ],
+          "type": "string"
+        },
+        "ipAddresses": {
+          "items": {
+            "$ref": "IpMapping"
+          },
+          "type": "array"
+        },
+        "ipv6Address": {
+          "deprecated": true,
           "type": "string"
         },
         "kind": {
           "type": "string"
         },
+        "maintenanceVersion": {
+          "type": "string"
+        },
+        "masterInstanceName": {
+          "type": "string"
+        },
+        "maxDiskSize": {
+          "deprecated": true,
+          "format": "int64",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "nodeCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "PoolNodeConfig"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "onPremisesConfiguration": {
+          "$ref": "OnPremisesConfiguration"
+        },
+        "outOfDiskReport": {
+          "$ref": "SqlOutOfDiskReport"
+        },
+        "primaryDnsName": {
+          "deprecated": true,
+          "readOnly": true,
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "pscServiceAttachmentLink": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "replicaConfiguration": {
+          "$ref": "ReplicaConfiguration"
+        },
+        "replicaNames": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "replicationCluster": {
+          "$ref": "ReplicationCluster"
+        },
+        "rootPassword": {
+          "type": "string"
+        },
+        "satisfiesPzi": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "satisfiesPzs": {
+          "type": "boolean"
+        },
+        "scheduledMaintenance": {
+          "$ref": "SqlScheduledMaintenance"
+        },
+        "secondaryGceZone": {
+          "type": "string"
+        },
+        "selfLink": {
+          "type": "string"
+        },
         "serverCaCert": {
           "$ref": "SslCert"
+        },
+        "serviceAccountEmailAddress": {
+          "type": "string"
+        },
+        "settings": {
+          "$ref": "Settings"
+        },
+        "skipPrecheck": {
+          "type": "boolean"
+        },
+        "sqlNetworkArchitecture": {
+          "enum": [
+            "SQL_NETWORK_ARCHITECTURE_UNSPECIFIED",
+            "NEW_NETWORK_ARCHITECTURE",
+            "OLD_NETWORK_ARCHITECTURE"
+          ],
+          "enumDescriptions": [
+            "",
+            "The instance uses the new network architecture.",
+            "The instance uses the old network architecture."
+          ],
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "SQL_INSTANCE_STATE_UNSPECIFIED",
+            "RUNNABLE",
+            "SUSPENDED",
+            "PENDING_DELETE",
+            "PENDING_CREATE",
+            "MAINTENANCE",
+            "FAILED",
+            "ONLINE_MAINTENANCE",
+            "REPAIRING"
+          ],
+          "enumDeprecated": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false
+          ],
+          "enumDescriptions": [
+            "The state of the instance is unknown.",
+            "The instance is running, or has been stopped by owner.",
+            "The instance is not available, for example due to problems with billing.",
+            "The instance is being deleted.",
+            "The instance is being created.",
+            "The instance is down for maintenance.",
+            "The creation of the instance failed or a fatal error occurred during maintenance.",
+            "Deprecated",
+            "(Applicable to read pool nodes only.) The read pool node needs to be repaired. The database might be unavailable."
+          ],
+          "type": "string"
+        },
+        "suspensionReason": {
+          "items": {
+            "enum": [
+              "SQL_SUSPENSION_REASON_UNSPECIFIED",
+              "BILLING_ISSUE",
+              "LEGAL_ISSUE",
+              "OPERATIONAL_ISSUE",
+              "KMS_KEY_ISSUE",
+              "PROJECT_ABUSE"
+            ],
+            "enumDescriptions": [
+              "This is an unknown suspension reason.",
+              "The instance is suspended due to billing issues (for example:, account issue)",
+              "The instance is suspended due to illegal content (for example:, child pornography, copyrighted material, etc.).",
+              "The instance is causing operational issues (for example:, causing the database to crash).",
+              "The KMS key used by the instance is either revoked or denied access to",
+              "The project is suspended due to abuse detected by Ares."
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "switchTransactionLogsToCloudStorageEnabled": {
+          "type": "boolean"
+        },
+        "tags": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "upgradableDatabaseVersions": {
+          "items": {
+            "$ref": "AvailableDatabaseVersion"
+          },
+          "readOnly": true,
+          "type": "array"
         },
         "workloadCaptureConfig": {
           "$ref": "WorkloadCaptureConfig",
           "readOnly": true
         },
-        "selfLink": {
-          "type": "string"
-        },
-        "secondaryGceZone": {
-          "type": "string"
-        },
-        "availableMaintenanceVersions": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
+        "workloadReplayConfig": {
+          "$ref": "WorkloadReplayConfig",
           "readOnly": true
         },
-        "failoverReplica": {
-          "properties": {
-            "name": {
-              "type": "string"
-            },
-            "available": {
-              "type": "boolean"
-            }
-          },
-          "type": "object"
-        },
-        "nodeCount": {
-          "type": "integer",
-          "format": "int32"
+        "writeEndpoint": {
+          "readOnly": true,
+          "type": "string"
         }
       },
       "type": "object"
     },
     "DenyMaintenancePeriod": {
-      "type": "object",
+      "id": "DenyMaintenancePeriod",
       "properties": {
         "endDate": {
           "type": "string"
@@ -799,76 +797,51 @@
           "type": "string"
         }
       },
-      "id": "DenyMaintenancePeriod"
+      "type": "object"
     },
     "DiskEncryptionConfiguration": {
-      "type": "object",
       "id": "DiskEncryptionConfiguration",
       "properties": {
-        "kind": {
-          "type": "string"
+        "autoReencryptConfig": {
+          "$ref": "AutoReencryptConfig"
+        },
+        "cmekSourceLogEncryptionEnforced": {
+          "type": "boolean"
         },
         "confidentialMode": {
           "type": "boolean"
         },
-        "autoReencryptConfig": {
-          "$ref": "AutoReencryptConfig"
+        "kind": {
+          "type": "string"
         },
         "kmsKeyName": {
           "type": "string"
-        },
-        "cmekSourceLogEncryptionEnforced": {
-          "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "DiskEncryptionStatus": {
       "id": "DiskEncryptionStatus",
-      "type": "object",
       "properties": {
-        "kmsKeyVersionName": {
-          "type": "string"
-        },
         "kind": {
           "type": "string"
+        },
+        "kmsKeyVersionName": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "DnsNameMapping": {
+      "id": "DnsNameMapping",
       "properties": {
-        "name": {
-          "type": "string",
-          "readOnly": true
-        },
-        "recordManager": {
-          "enumDescriptions": [
-            "Record manager not set. This value should not be used.",
-            "The record may be managed by the customer. It is not automatically managed by Cloud SQL automation.",
-            "The record is managed by Cloud SQL, which will create, update, and delete the DNS records for the zone automatically when the Cloud SQL database instance is created or updated."
-          ],
-          "type": "string",
-          "readOnly": true,
-          "enum": [
-            "RECORD_MANAGER_UNSPECIFIED",
-            "CUSTOMER",
-            "CLOUD_SQL_AUTOMATION"
-          ]
-        },
-        "dnsScope": {
-          "readOnly": true,
-          "enumDescriptions": [
-            "DNS scope not set. This value should not be used.",
-            "Indicates an instance-level DNS name.",
-            "Indicates a cluster-level DNS name."
-          ],
-          "enum": [
-            "DNS_SCOPE_UNSPECIFIED",
-            "INSTANCE",
-            "CLUSTER"
-          ],
-          "type": "string"
-        },
         "connectionType": {
+          "enum": [
+            "CONNECTION_TYPE_UNSPECIFIED",
+            "PUBLIC",
+            "PRIVATE_SERVICES_ACCESS",
+            "PRIVATE_SERVICE_CONNECT"
+          ],
           "enumDescriptions": [
             "Unknown connection type.",
             "Public IP.",
@@ -876,60 +849,85 @@
             "Private Service Connect."
           ],
           "readOnly": true,
-          "type": "string",
+          "type": "string"
+        },
+        "dnsScope": {
           "enum": [
-            "CONNECTION_TYPE_UNSPECIFIED",
-            "PUBLIC",
-            "PRIVATE_SERVICES_ACCESS",
-            "PRIVATE_SERVICE_CONNECT"
-          ]
+            "DNS_SCOPE_UNSPECIFIED",
+            "INSTANCE",
+            "CLUSTER"
+          ],
+          "enumDescriptions": [
+            "DNS scope not set. This value should not be used.",
+            "Indicates an instance-level DNS name.",
+            "Indicates a cluster-level DNS name."
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "name": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "recordManager": {
+          "enum": [
+            "RECORD_MANAGER_UNSPECIFIED",
+            "CUSTOMER",
+            "CLOUD_SQL_AUTOMATION"
+          ],
+          "enumDescriptions": [
+            "Record manager not set. This value should not be used.",
+            "The record may be managed by the customer. It is not automatically managed by Cloud SQL automation.",
+            "The record is managed by Cloud SQL, which will create, update, and delete the DNS records for the zone automatically when the Cloud SQL database instance is created or updated."
+          ],
+          "readOnly": true,
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "DnsNameMapping"
+      "type": "object"
     },
     "FinalBackupConfig": {
-      "type": "object",
       "id": "FinalBackupConfig",
       "properties": {
-        "retentionDays": {
-          "type": "integer",
-          "format": "int32"
-        },
         "enabled": {
           "type": "boolean"
-        }
-      }
-    },
-    "GeminiInstanceConfig": {
-      "properties": {
-        "googleVacuumMgmtEnabled": {
-          "type": "boolean",
-          "readOnly": true
         },
-        "entitled": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "oomSessionCancelEnabled": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "flagRecommenderEnabled": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "indexAdvisorEnabled": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "activeQueryEnabled": {
-          "type": "boolean",
-          "readOnly": true
+        "retentionDays": {
+          "format": "int32",
+          "type": "integer"
         }
       },
-      "type": "object",
-      "id": "GeminiInstanceConfig"
+      "type": "object"
+    },
+    "GeminiInstanceConfig": {
+      "id": "GeminiInstanceConfig",
+      "properties": {
+        "activeQueryEnabled": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "entitled": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "flagRecommenderEnabled": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "googleVacuumMgmtEnabled": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "indexAdvisorEnabled": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "oomSessionCancelEnabled": {
+          "readOnly": true,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
     },
     "InitialUser": {
       "id": "InitialUser",
@@ -937,7 +935,24 @@
         "name": {
           "type": "string"
         },
+        "roles": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "type": {
+          "enum": [
+            "BUILT_IN",
+            "CLOUD_IAM_USER",
+            "CLOUD_IAM_SERVICE_ACCOUNT",
+            "CLOUD_IAM_GROUP",
+            "CLOUD_IAM_GROUP_USER",
+            "CLOUD_IAM_GROUP_SERVICE_ACCOUNT",
+            "CLOUD_IAM_WORKFORCE_IDENTITY",
+            "ENTRAID_USER",
+            "ACTIVE_DIRECTORY_USER"
+          ],
           "enumDescriptions": [
             "The database's built-in user type. Not supported for initial user creation.",
             "Cloud IAM user. MySQL will truncate the @ and domain when it stores the user.",
@@ -949,30 +964,13 @@
             "Microsoft Entra ID user. Not supported for initial user creation.",
             "Active Directory user. Not supported for initial user creation."
           ],
-          "type": "string",
-          "enum": [
-            "BUILT_IN",
-            "CLOUD_IAM_USER",
-            "CLOUD_IAM_SERVICE_ACCOUNT",
-            "CLOUD_IAM_GROUP",
-            "CLOUD_IAM_GROUP_USER",
-            "CLOUD_IAM_GROUP_SERVICE_ACCOUNT",
-            "CLOUD_IAM_WORKFORCE_IDENTITY",
-            "ENTRAID_USER",
-            "ACTIVE_DIRECTORY_USER"
-          ]
-        },
-        "roles": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+          "type": "string"
         }
       },
       "type": "object"
     },
     "InitialUsersConfig": {
-      "type": "object",
+      "id": "InitialUsersConfig",
       "properties": {
         "initialUsers": {
           "items": {
@@ -981,9 +979,10 @@
           "type": "array"
         }
       },
-      "id": "InitialUsersConfig"
+      "type": "object"
     },
     "InsightsConfig": {
+      "id": "InsightsConfig",
       "properties": {
         "enhancedQueryInsightsEnabled": {
           "type": "boolean"
@@ -991,26 +990,25 @@
         "queryInsightsEnabled": {
           "type": "boolean"
         },
-        "recordClientAddress": {
-          "type": "boolean"
+        "queryPlansPerMinute": {
+          "format": "int32",
+          "type": "integer"
         },
         "queryStringLength": {
           "format": "int32",
           "type": "integer"
         },
-        "queryPlansPerMinute": {
-          "format": "int32",
-          "type": "integer"
-        },
         "recordApplicationTags": {
+          "type": "boolean"
+        },
+        "recordClientAddress": {
           "type": "boolean"
         }
       },
-      "id": "InsightsConfig",
       "type": "object"
     },
     "InstanceReference": {
-      "type": "object",
+      "id": "InstanceReference",
       "properties": {
         "name": {
           "type": "string"
@@ -1022,63 +1020,58 @@
           "type": "string"
         }
       },
-      "id": "InstanceReference"
+      "type": "object"
     },
     "InstancesListResponse": {
-      "type": "object",
+      "id": "InstancesListResponse",
       "properties": {
+        "items": {
+          "items": {
+            "$ref": "DatabaseInstance"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
         "warnings": {
           "items": {
             "$ref": "ApiWarning"
           },
           "type": "array"
-        },
-        "nextPageToken": {
-          "type": "string"
-        },
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "DatabaseInstance"
-          }
-        },
-        "kind": {
-          "type": "string"
         }
       },
-      "id": "InstancesListResponse"
+      "type": "object"
     },
     "IpConfiguration": {
+      "id": "IpConfiguration",
       "properties": {
+        "allocatedIpRange": {
+          "type": "string"
+        },
         "authorizedNetworks": {
-          "type": "array",
           "items": {
             "$ref": "AclEntry"
-          }
+          },
+          "type": "array"
         },
-        "sslMode": {
-          "enumDescriptions": [
-            "The SSL mode is unknown.",
-            "Allow non-SSL/non-TLS and SSL/TLS connections. For SSL connections to MySQL and PostgreSQL, the client certificate isn't verified. When this value is used, the legacy `require_ssl` flag must be false or cleared to avoid a conflict between the values of the two flags.",
-            "Only allow connections encrypted with SSL/TLS. For SSL connections to MySQL and PostgreSQL, the client certificate isn't verified. When this value is used, the legacy `require_ssl` flag must be false or cleared to avoid a conflict between the values of the two flags.",
-            "Only allow connections encrypted with SSL/TLS and with valid client certificates. When this value is used, the legacy `require_ssl` flag must be true or cleared to avoid the conflict between values of two flags. PostgreSQL clients or users that connect using IAM database authentication must use either the [Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/postgres/connect-auth-proxy) or [Cloud SQL Connectors](https://cloud.google.com/sql/docs/postgres/connect-connectors) to enforce client identity verification. Only applicable to MySQL and PostgreSQL. Not applicable to SQL Server."
-          ],
-          "enum": [
-            "SSL_MODE_UNSPECIFIED",
-            "ALLOW_UNENCRYPTED_AND_ENCRYPTED",
-            "ENCRYPTED_ONLY",
-            "TRUSTED_CLIENT_CERTIFICATE_REQUIRED"
-          ],
-          "type": "string"
+        "customSubjectAlternativeNames": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "enablePrivatePathForGoogleCloudServices": {
           "type": "boolean"
         },
-        "allocatedIpRange": {
-          "type": "string"
-        },
         "ipv4Enabled": {
           "type": "boolean"
+        },
+        "privateNetwork": {
+          "type": "string"
         },
         "pscConfig": {
           "$ref": "PscConfig"
@@ -1086,21 +1079,18 @@
         "requireSsl": {
           "type": "boolean"
         },
-        "privateNetwork": {
-          "type": "string"
-        },
         "serverCaMode": {
-          "enumDescriptions": [
-            "CA mode is unspecified. It is effectively the same as `GOOGLE_MANAGED_INTERNAL_CA`.",
-            "Google-managed self-signed internal CA.",
-            "Google-managed regional CA part of root CA hierarchy hosted on Google Cloud's Certificate Authority Service (CAS).",
-            "Customer-managed CA hosted on Google Cloud's Certificate Authority Service (CAS)."
-          ],
           "enum": [
             "CA_MODE_UNSPECIFIED",
             "GOOGLE_MANAGED_INTERNAL_CA",
             "GOOGLE_MANAGED_CAS_CA",
             "CUSTOMER_MANAGED_CAS_CA"
+          ],
+          "enumDescriptions": [
+            "CA mode is unspecified. It is effectively the same as `GOOGLE_MANAGED_INTERNAL_CA`.",
+            "Google-managed self-signed internal CA.",
+            "Google-managed regional CA part of root CA hierarchy hosted on Google Cloud's Certificate Authority Service (CAS).",
+            "Customer-managed CA hosted on Google Cloud's Certificate Authority Service (CAS)."
           ],
           "type": "string"
         },
@@ -1108,7 +1098,6 @@
           "type": "string"
         },
         "serverCertificateRotationMode": {
-          "type": "string",
           "enum": [
             "SERVER_CERTIFICATE_ROTATION_MODE_UNSPECIFIED",
             "NO_AUTOMATIC_ROTATION",
@@ -1118,22 +1107,35 @@
             "Unspecified: no automatic server certificate rotation.",
             "No automatic server certificate rotation. The user must [manage server certificate rotation](/sql/docs/mysql/manage-ssl-instance#rotate-server-certificate-cas) on their side.",
             "Automatic server certificate rotation during Cloud SQL scheduled maintenance or self-service maintenance updates. Requires `server_ca_mode` to be `GOOGLE_MANAGED_CAS_CA` or `CUSTOMER_MANAGED_CAS_CA`."
-          ]
+          ],
+          "type": "string"
         },
-        "customSubjectAlternativeNames": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
+        "sslMode": {
+          "enum": [
+            "SSL_MODE_UNSPECIFIED",
+            "ALLOW_UNENCRYPTED_AND_ENCRYPTED",
+            "ENCRYPTED_ONLY",
+            "TRUSTED_CLIENT_CERTIFICATE_REQUIRED"
+          ],
+          "enumDescriptions": [
+            "The SSL mode is unknown.",
+            "Allow non-SSL/non-TLS and SSL/TLS connections. For SSL connections to MySQL and PostgreSQL, the client certificate isn't verified. When this value is used, the legacy `require_ssl` flag must be false or cleared to avoid a conflict between the values of the two flags.",
+            "Only allow connections encrypted with SSL/TLS. For SSL connections to MySQL and PostgreSQL, the client certificate isn't verified. When this value is used, the legacy `require_ssl` flag must be false or cleared to avoid a conflict between the values of the two flags.",
+            "Only allow connections encrypted with SSL/TLS and with valid client certificates. When this value is used, the legacy `require_ssl` flag must be true or cleared to avoid the conflict between values of two flags. PostgreSQL clients or users that connect using IAM database authentication must use either the [Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/postgres/connect-auth-proxy) or [Cloud SQL Connectors](https://cloud.google.com/sql/docs/postgres/connect-connectors) to enforce client identity verification. Only applicable to MySQL and PostgreSQL. Not applicable to SQL Server."
+          ],
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "IpConfiguration"
+      "type": "object"
     },
     "IpMapping": {
-      "type": "object",
+      "id": "IpMapping",
       "properties": {
         "ipAddress": {
+          "type": "string"
+        },
+        "timeToRetire": {
+          "format": "google-datetime",
           "type": "string"
         },
         "type": {
@@ -1144,44 +1146,48 @@
             "PRIVATE",
             "MIGRATED_1ST_GEN"
           ],
-          "type": "string",
           "enumDescriptions": [
             "This is an unknown IP address type.",
             "IP address the customer is supposed to connect to. Usually this is the load balancer's IP address",
             "Source IP address of the connection a read replica establishes to its external primary instance. This IP address can be allowlisted by the customer in case it has a firewall that filters incoming connection to its on premises primary instance.",
             "Private IP used when using private IPs and network peering.",
             "V1 IP of a migrated instance. We want the user to decommission this IP as soon as the migration is complete. Note: V1 instances with V1 ip addresses will be counted as PRIMARY."
-          ]
-        },
-        "timeToRetire": {
-          "type": "string",
-          "format": "google-datetime"
+          ],
+          "type": "string"
         }
       },
-      "id": "IpMapping"
+      "type": "object"
     },
     "LocationPreference": {
+      "id": "LocationPreference",
       "properties": {
-        "kind": {
+        "followGaeApplication": {
+          "deprecated": true,
           "type": "string"
         },
-        "followGaeApplication": {
-          "type": "string",
-          "deprecated": true
-        },
-        "zone": {
+        "kind": {
           "type": "string"
         },
         "secondaryZone": {
           "type": "string"
+        },
+        "zone": {
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "LocationPreference"
+      "type": "object"
     },
     "MaintenanceWindow": {
-      "type": "object",
+      "id": "MaintenanceWindow",
       "properties": {
+        "day": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "hour": {
+          "format": "int32",
+          "type": "integer"
+        },
         "kind": {
           "type": "string"
         },
@@ -1199,20 +1205,22 @@
             "For instance with a scheduled maintenance window, this maintenance timing indicates that the maintenance update is scheduled 35 to 42 days after the notification is sent out."
           ],
           "type": "string"
-        },
-        "day": {
-          "format": "int32",
-          "type": "integer"
-        },
-        "hour": {
-          "type": "integer",
-          "format": "int32"
         }
       },
-      "id": "MaintenanceWindow"
+      "type": "object"
     },
     "MySqlReplicaConfiguration": {
+      "id": "MySqlReplicaConfiguration",
       "properties": {
+        "caCertificate": {
+          "type": "string"
+        },
+        "clientCertificate": {
+          "type": "string"
+        },
+        "clientKey": {
+          "type": "string"
+        },
         "connectRetryInterval": {
           "format": "int32",
           "type": "integer"
@@ -1220,86 +1228,54 @@
         "dumpFilePath": {
           "type": "string"
         },
-        "caCertificate": {
-          "type": "string"
-        },
         "kind": {
           "type": "string"
         },
-        "clientKey": {
-          "type": "string"
-        },
-        "username": {
+        "masterHeartbeatPeriod": {
+          "format": "int64",
           "type": "string"
         },
         "password": {
           "type": "string"
         },
-        "masterHeartbeatPeriod": {
-          "type": "string",
-          "format": "int64"
-        },
         "sslCipher": {
           "type": "string"
         },
-        "clientCertificate": {
+        "username": {
           "type": "string"
         },
         "verifyServerCertificate": {
           "type": "boolean"
         }
       },
-      "id": "MySqlReplicaConfiguration",
       "type": "object"
     },
     "OnPremisesConfiguration": {
       "id": "OnPremisesConfiguration",
-      "type": "object",
       "properties": {
-        "kind": {
-          "type": "string"
-        },
-        "dumpFilePath": {
-          "type": "string"
-        },
-        "sourceInstance": {
-          "$ref": "InstanceReference"
-        },
-        "clientKey": {
-          "type": "string"
-        },
-        "username": {
-          "type": "string"
-        },
-        "password": {
+        "caCertificate": {
           "type": "string"
         },
         "clientCertificate": {
           "type": "string"
         },
-        "hostPort": {
+        "clientKey": {
           "type": "string"
         },
         "dmsManaged": {
           "readOnly": true,
           "type": "boolean"
         },
-        "sslOption": {
-          "enumDescriptions": [
-            "Unknown SSL option i.e. SSL option not specified by user.",
-            "SSL is not used for replica connection to the on-premises source.",
-            "SSL is required for replica connection to the on-premises source.",
-            "Verify CA is required for replica connection to the on-premises source."
-          ],
-          "type": "string",
-          "enum": [
-            "SSL_OPTION_UNSPECIFIED",
-            "DISABLE",
-            "REQUIRE",
-            "VERIFY_CA"
-          ]
+        "dumpFilePath": {
+          "type": "string"
         },
-        "caCertificate": {
+        "hostPort": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "password": {
           "type": "string"
         },
         "selectedObjects": {
@@ -1307,25 +1283,35 @@
             "$ref": "SelectedObjects"
           },
           "type": "array"
+        },
+        "sourceInstance": {
+          "$ref": "InstanceReference"
+        },
+        "sslOption": {
+          "enum": [
+            "SSL_OPTION_UNSPECIFIED",
+            "DISABLE",
+            "REQUIRE",
+            "VERIFY_CA"
+          ],
+          "enumDescriptions": [
+            "Unknown SSL option i.e. SSL option not specified by user.",
+            "SSL is not used for replica connection to the on-premises source.",
+            "SSL is required for replica connection to the on-premises source.",
+            "Verify CA is required for replica connection to the on-premises source."
+          ],
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "PasswordValidationPolicy": {
       "id": "PasswordValidationPolicy",
       "properties": {
-        "disallowCompromisedCredentials": {
-          "deprecated": true,
-          "type": "boolean"
-        },
-        "minLength": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "enablePasswordPolicy": {
-          "type": "boolean"
-        },
         "complexity": {
-          "type": "string",
           "enum": [
             "COMPLEXITY_UNSPECIFIED",
             "COMPLEXITY_DEFAULT"
@@ -1333,51 +1319,75 @@
           "enumDescriptions": [
             "Complexity check is not specified.",
             "A combination of lowercase, uppercase, numeric, and non-alphanumeric characters."
-          ]
+          ],
+          "type": "string"
         },
-        "reuseInterval": {
-          "format": "int32",
-          "type": "integer"
+        "disallowCompromisedCredentials": {
+          "deprecated": true,
+          "type": "boolean"
         },
         "disallowUsernameSubstring": {
           "type": "boolean"
         },
+        "enablePasswordPolicy": {
+          "type": "boolean"
+        },
+        "minLength": {
+          "format": "int32",
+          "type": "integer"
+        },
         "passwordChangeInterval": {
-          "type": "string",
-          "format": "google-duration"
+          "format": "google-duration",
+          "type": "string"
+        },
+        "reuseInterval": {
+          "format": "int32",
+          "type": "integer"
         }
       },
       "type": "object"
     },
     "PerformanceCaptureConfig": {
+      "id": "PerformanceCaptureConfig",
       "properties": {
-        "transactionDurationThreshold": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "transactionKillThresholdSeconds": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "semaphoreWaitThresholdCount": {
+        "cpuUtilizationThresholdPercent": {
           "format": "int32",
           "type": "integer"
         },
-        "cpuUtilizationThresholdPercent": {
-          "type": "integer",
-          "format": "int32"
+        "enabled": {
+          "type": "boolean"
         },
         "historyListLengthThresholdCount": {
           "format": "int32",
           "type": "integer"
         },
-        "transactionLockWaitThresholdCount": {
-          "type": "integer",
-          "format": "int32"
+        "memoryUsageThresholdPercent": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "probeThreshold": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "probingIntervalSeconds": {
+          "format": "int32",
+          "type": "integer"
         },
         "runningThreadsThreshold": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
+        },
+        "secondsBehindSourceThreshold": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "semaphoreWaitThresholdCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "transactionDurationThreshold": {
+          "format": "int32",
+          "type": "integer"
         },
         "transactionKillExcludedUserHosts": {
           "items": {
@@ -1385,13 +1395,9 @@
           },
           "type": "array"
         },
-        "probingIntervalSeconds": {
+        "transactionKillThresholdSeconds": {
           "format": "int32",
           "type": "integer"
-        },
-        "memoryUsageThresholdPercent": {
-          "type": "integer",
-          "format": "int32"
         },
         "transactionKillType": {
           "enum": [
@@ -1399,27 +1405,19 @@
             "READ_ONLY_TRANSACTIONS",
             "ALL_TRANSACTIONS"
           ],
-          "type": "string",
           "enumDescriptions": [
             "Unspecified.",
             "Only read-only transactions are eligible for termination.",
             "All transactions are eligible for termination, including those with write operations (such as INSERT, UPDATE, DELETE, or DDL)."
-          ]
+          ],
+          "type": "string"
         },
-        "secondsBehindSourceThreshold": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "probeThreshold": {
+        "transactionLockWaitThresholdCount": {
           "format": "int32",
           "type": "integer"
-        },
-        "enabled": {
-          "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "PerformanceCaptureConfig"
+      "type": "object"
     },
     "PoolNodeConfig": {
       "id": "PoolNodeConfig",
@@ -1432,32 +1430,36 @@
           "items": {
             "$ref": "DnsNameMapping"
           },
-          "type": "array",
-          "readOnly": true
+          "readOnly": true,
+          "type": "array"
         },
-        "pscServiceAttachmentLink": {
-          "type": "string",
-          "readOnly": true
+        "gceZone": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "ipAddresses": {
+          "items": {
+            "$ref": "IpMapping"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "name": {
+          "readOnly": true,
+          "type": "string"
         },
         "pscAutoConnections": {
-          "readOnly": true,
           "items": {
             "$ref": "PscAutoConnectionConfig"
           },
+          "readOnly": true,
           "type": "array"
         },
+        "pscServiceAttachmentLink": {
+          "readOnly": true,
+          "type": "string"
+        },
         "state": {
-          "enumDescriptions": [
-            "The state of the instance is unknown.",
-            "The instance is running, or has been stopped by owner.",
-            "The instance is not available, for example due to problems with billing.",
-            "The instance is being deleted.",
-            "The instance is being created.",
-            "The instance is down for maintenance.",
-            "The creation of the instance failed or a fatal error occurred during maintenance.",
-            "Deprecated",
-            "(Applicable to read pool nodes only.) The read pool node needs to be repaired. The database might be unavailable."
-          ],
           "enum": [
             "SQL_INSTANCE_STATE_UNSPECIFIED",
             "RUNNABLE",
@@ -1469,8 +1471,6 @@
             "ONLINE_MAINTENANCE",
             "REPAIRING"
           ],
-          "type": "string",
-          "readOnly": true,
           "enumDeprecated": [
             false,
             false,
@@ -1481,65 +1481,73 @@
             false,
             true,
             false
-          ]
-        },
-        "ipAddresses": {
-          "type": "array",
+          ],
+          "enumDescriptions": [
+            "The state of the instance is unknown.",
+            "The instance is running, or has been stopped by owner.",
+            "The instance is not available, for example due to problems with billing.",
+            "The instance is being deleted.",
+            "The instance is being created.",
+            "The instance is down for maintenance.",
+            "The creation of the instance failed or a fatal error occurred during maintenance.",
+            "Deprecated",
+            "(Applicable to read pool nodes only.) The read pool node needs to be repaired. The database might be unavailable."
+          ],
           "readOnly": true,
-          "items": {
-            "$ref": "IpMapping"
-          }
-        },
-        "gceZone": {
-          "type": "string",
-          "readOnly": true
-        },
-        "name": {
-          "type": "string",
-          "readOnly": true
+          "type": "string"
         }
       },
       "type": "object"
     },
     "PscAutoConnectionConfig": {
+      "id": "PscAutoConnectionConfig",
       "properties": {
+        "consumerNetwork": {
+          "type": "string"
+        },
         "consumerNetworkStatus": {
           "type": "string"
         },
-        "ipAddress": {
-          "type": "string"
-        },
-        "serviceConnectionPolicyCreationResult": {
-          "type": "string",
-          "readOnly": true
-        },
-        "serviceConnectionPolicy": {
-          "readOnly": true,
+        "consumerProject": {
           "type": "string"
         },
         "instanceAutoDnsStatus": {
-          "readOnly": true,
           "enum": [
             "AUTO_DNS_STATUS_UNSPECIFIED",
             "AUTO_DNS_OK",
             "AUTO_DNS_FAILED",
             "AUTO_DNS_UNKNOWN"
           ],
-          "type": "string",
           "enumDescriptions": [
             "Unspecified status. This means status is missing from dependency service.",
             "DNS provisioning is OK.",
             "DNS provisioning failed.",
             "DNS provisioning status is not recognized by Cloud SQL."
-          ]
+          ],
+          "readOnly": true,
+          "type": "string"
         },
-        "consumerProject": {
+        "ipAddress": {
+          "type": "string"
+        },
+        "serviceConnectionPolicy": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "serviceConnectionPolicyCreationResult": {
+          "readOnly": true,
           "type": "string"
         },
         "status": {
           "type": "string"
         },
         "writeEndpointAutoDnsStatus": {
+          "enum": [
+            "AUTO_DNS_STATUS_UNSPECIFIED",
+            "AUTO_DNS_OK",
+            "AUTO_DNS_FAILED",
+            "AUTO_DNS_UNKNOWN"
+          ],
           "enumDescriptions": [
             "Unspecified status. This means status is missing from dependency service.",
             "DNS provisioning is OK.",
@@ -1547,28 +1555,24 @@
             "DNS provisioning status is not recognized by Cloud SQL."
           ],
           "readOnly": true,
-          "type": "string",
-          "enum": [
-            "AUTO_DNS_STATUS_UNSPECIFIED",
-            "AUTO_DNS_OK",
-            "AUTO_DNS_FAILED",
-            "AUTO_DNS_UNKNOWN"
-          ]
-        },
-        "consumerNetwork": {
           "type": "string"
         }
       },
-      "id": "PscAutoConnectionConfig",
       "type": "object"
     },
     "PscConfig": {
-      "type": "object",
+      "id": "PscConfig",
       "properties": {
-        "pscAutoConnectionPolicyEnabled": {
-          "type": "boolean"
+        "allowedConsumerProjects": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
-        "pscAutoDnsEnabled": {
+        "networkAttachmentUri": {
+          "type": "string"
+        },
+        "pscAutoConnectionPolicyEnabled": {
           "type": "boolean"
         },
         "pscAutoConnections": {
@@ -1577,44 +1581,23 @@
           },
           "type": "array"
         },
-        "networkAttachmentUri": {
-          "type": "string"
+        "pscAutoDnsEnabled": {
+          "type": "boolean"
         },
         "pscEnabled": {
           "type": "boolean"
-        },
-        "allowedConsumerProjects": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
         },
         "pscWriteEndpointDnsEnabled": {
           "type": "boolean"
         }
       },
-      "id": "PscConfig"
+      "type": "object"
     },
     "ReadPoolAutoScaleConfig": {
       "id": "ReadPoolAutoScaleConfig",
       "properties": {
-        "scaleInCooldownSeconds": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "targetMetrics": {
-          "items": {
-            "$ref": "TargetMetric"
-          },
-          "type": "array"
-        },
-        "scaleOutCooldownSeconds": {
-          "format": "int32",
-          "type": "integer"
-        },
-        "minNodeCount": {
-          "type": "integer",
-          "format": "int32"
+        "disableScaleIn": {
+          "type": "boolean"
         },
         "enabled": {
           "type": "boolean"
@@ -1623,166 +1606,76 @@
           "format": "int32",
           "type": "integer"
         },
-        "disableScaleIn": {
-          "type": "boolean"
+        "minNodeCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "scaleInCooldownSeconds": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "scaleOutCooldownSeconds": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "targetMetrics": {
+          "items": {
+            "$ref": "TargetMetric"
+          },
+          "type": "array"
         }
       },
       "type": "object"
     },
     "ReplicaConfiguration": {
-      "type": "object",
+      "id": "ReplicaConfiguration",
       "properties": {
-        "mysqlReplicaConfiguration": {
-          "$ref": "MySqlReplicaConfiguration"
-        },
-        "kind": {
-          "type": "string"
-        },
         "cascadableReplica": {
           "type": "boolean"
         },
         "failoverTarget": {
           "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "mysqlReplicaConfiguration": {
+          "$ref": "MySqlReplicaConfiguration"
         }
       },
-      "id": "ReplicaConfiguration"
+      "type": "object"
     },
     "ReplicationCluster": {
-      "type": "object",
       "id": "ReplicationCluster",
       "properties": {
         "drReplica": {
           "readOnly": true,
           "type": "boolean"
         },
-        "psaWriteEndpoint": {
-          "type": "string",
-          "readOnly": true
-        },
         "failoverDrReplicaName": {
           "type": "string"
+        },
+        "psaWriteEndpoint": {
+          "readOnly": true,
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "SelectedObjects": {
+      "id": "SelectedObjects",
       "properties": {
         "database": {
           "type": "string"
         }
       },
-      "id": "SelectedObjects",
       "type": "object"
     },
     "Settings": {
-      "type": "object",
+      "id": "Settings",
       "properties": {
-        "pricingPlan": {
-          "enum": [
-            "SQL_PRICING_PLAN_UNSPECIFIED",
-            "PACKAGE",
-            "PER_USE"
-          ],
-          "type": "string",
-          "enumDescriptions": [
-            "This is an unknown pricing plan for this instance.",
-            "The instance is billed at a monthly flat rate.",
-            "The instance is billed per usage."
-          ]
-        },
-        "backupConfiguration": {
-          "$ref": "BackupConfiguration"
-        },
-        "autoUpgradeEnabled": {
+        "acceleratedReplicaMode": {
           "type": "boolean"
-        },
-        "ipConfiguration": {
-          "$ref": "IpConfiguration"
-        },
-        "crashSafeReplicationEnabled": {
-          "deprecated": true,
-          "type": "boolean"
-        },
-        "finalBackupConfig": {
-          "$ref": "FinalBackupConfig"
-        },
-        "entraidConfig": {
-          "$ref": "SqlServerEntraIdConfig"
-        },
-        "msdtcRpcAuthMode": {
-          "type": "string",
-          "enum": [
-            "MSDTC_RPC_AUTH_MODE_UNSPECIFIED",
-            "ALLOW_ONLY_SECURE_RPC_CALLS",
-            "FALLBACK_TO_UNSECURE_RPC_IF_NECESSARY",
-            "TURN_OFF_RPC_SECURITY"
-          ],
-          "enumDescriptions": [
-            "Unspecified RPC authentication mode.",
-            "Allows only mutually authenticated RPC calls. The caller and the receiver each verify the other's identity, typically with Active Directory machine accounts and Kerberos service principal names (SPNs). This is equivalent to the Mutual Authentication Required setting for MSDTC on Windows.",
-            "Authenticates the caller to the receiver, but the receiver doesn't authenticate itself back to the caller. This is equivalent to the Incoming Caller Authentication Required setting for MSDTC on Windows.",
-            "Turns off RPC authentication. MSDTC accepts RPC calls without verifying the identity of the caller, so any client that can reach the instance can send MSDTC RPC calls to it. Use this mode only on a trusted network, and use VPC firewall rules to limit which clients can reach TCP ports 135 and 51999 on the instance. This is equivalent to the No Authentication Required setting for MSDTC on Windows."
-          ]
-        },
-        "passwordValidationPolicy": {
-          "$ref": "PasswordValidationPolicy"
-        },
-        "connectTunnelAccess": {
-          "type": "string",
-          "enum": [
-            "CONNECT_TUNNEL_ACCESS_UNSPECIFIED",
-            "DISABLED",
-            "ENABLED"
-          ],
-          "enumDescriptions": [
-            "Unspecified, effectively the same as `DISABLED`.",
-            "Disallow connecting to the instance using the managed connect tunnel.",
-            "Allow connecting to the instance using the managed connect tunnel. This allows authorized users to connect to the instance through the managed connect tunnel without configuring network peering or authorized networks."
-          ]
-        },
-        "dataApiAccess": {
-          "enumDescriptions": [
-            "Unspecified, effectively the same as `DISALLOW_DATA_API`.",
-            "Disallow using ExecuteSql API to connect to the instance.",
-            "Allow using ExecuteSql API to connect to the instance. For private IP instances, this allows authorized users to access the instance from the public internet using ExecuteSql API."
-          ],
-          "enum": [
-            "DATA_API_ACCESS_UNSPECIFIED",
-            "DISALLOW_DATA_API",
-            "ALLOW_DATA_API"
-          ],
-          "type": "string"
-        },
-        "edition": {
-          "type": "string",
-          "enumDescriptions": [
-            "The instance did not specify the edition.",
-            "The instance is an enterprise edition.",
-            "The instance is an Enterprise Plus edition.",
-            "This instance is a Cloud SQL developer edition instance."
-          ],
-          "enum": [
-            "EDITION_UNSPECIFIED",
-            "ENTERPRISE",
-            "ENTERPRISE_PLUS",
-            "DEVELOPER"
-          ]
-        },
-        "replicationLagMaxSeconds": {
-          "format": "int32",
-          "type": "integer"
-        },
-        "connectorEnforcement": {
-          "enum": [
-            "CONNECTOR_ENFORCEMENT_UNSPECIFIED",
-            "NOT_REQUIRED",
-            "REQUIRED"
-          ],
-          "type": "string",
-          "enumDescriptions": [
-            "The requirement for Cloud SQL connectors is unknown.",
-            "Do not require Cloud SQL connectors.",
-            "Require all connections to use Cloud SQL connectors, including the Cloud SQL Auth Proxy and Cloud SQL Java, Python, and Go connectors. Note: This disables all existing authorized networks."
-          ]
         },
         "activationPolicy": {
           "enum": [
@@ -1797,45 +1690,111 @@
             false,
             true
           ],
-          "type": "string",
           "enumDescriptions": [
             "Unknown activation plan.",
             "The instance is always up and running.",
             "The instance never starts.",
             "The instance starts upon receiving requests."
-          ]
-        },
-        "dataCacheConfig": {
-          "$ref": "DataCacheConfig"
-        },
-        "storageAutoResizeLimit": {
-          "type": "string",
-          "format": "int64"
-        },
-        "readPoolAutoScaleConfig": {
-          "$ref": "ReadPoolAutoScaleConfig"
-        },
-        "settingsVersion": {
-          "type": "string",
-          "format": "int64"
+          ],
+          "type": "string"
         },
         "activeDirectoryConfig": {
           "$ref": "SqlActiveDirectoryConfig"
         },
-        "initialUsersConfig": {
-          "$ref": "InitialUsersConfig"
+        "advancedMachineFeatures": {
+          "$ref": "AdvancedMachineFeatures"
         },
-        "deletionProtectionEnabled": {
+        "authorizedGaeApplications": {
+          "deprecated": true,
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "autoUpgradeEnabled": {
           "type": "boolean"
         },
-        "kind": {
+        "availabilityType": {
+          "enum": [
+            "SQL_AVAILABILITY_TYPE_UNSPECIFIED",
+            "ZONAL",
+            "REGIONAL"
+          ],
+          "enumDescriptions": [
+            "This is an unknown Availability type.",
+            "Zonal available instance.",
+            "Regional available instance."
+          ],
           "type": "string"
         },
-        "locationPreference": {
-          "$ref": "LocationPreference"
+        "backupConfiguration": {
+          "$ref": "BackupConfiguration"
+        },
+        "collation": {
+          "type": "string"
+        },
+        "connectTunnelAccess": {
+          "enum": [
+            "CONNECT_TUNNEL_ACCESS_UNSPECIFIED",
+            "DISABLED",
+            "ENABLED"
+          ],
+          "enumDescriptions": [
+            "Unspecified, effectively the same as `DISABLED`.",
+            "Disallow connecting to the instance using the managed connect tunnel.",
+            "Allow connecting to the instance using the managed connect tunnel. This allows authorized users to connect to the instance through the managed connect tunnel without configuring network peering or authorized networks."
+          ],
+          "type": "string"
+        },
+        "connectionPoolConfig": {
+          "$ref": "ConnectionPoolConfig"
+        },
+        "connectorEnforcement": {
+          "enum": [
+            "CONNECTOR_ENFORCEMENT_UNSPECIFIED",
+            "NOT_REQUIRED",
+            "REQUIRED"
+          ],
+          "enumDescriptions": [
+            "The requirement for Cloud SQL connectors is unknown.",
+            "Do not require Cloud SQL connectors.",
+            "Require all connections to use Cloud SQL connectors, including the Cloud SQL Auth Proxy and Cloud SQL Java, Python, and Go connectors. Note: This disables all existing authorized networks."
+          ],
+          "type": "string"
+        },
+        "crashSafeReplicationEnabled": {
+          "deprecated": true,
+          "type": "boolean"
+        },
+        "dataApiAccess": {
+          "enum": [
+            "DATA_API_ACCESS_UNSPECIFIED",
+            "DISALLOW_DATA_API",
+            "ALLOW_DATA_API"
+          ],
+          "enumDescriptions": [
+            "Unspecified, effectively the same as `DISALLOW_DATA_API`.",
+            "Disallow using ExecuteSql API to connect to the instance.",
+            "Allow using ExecuteSql API to connect to the instance. For private IP instances, this allows authorized users to access the instance from the public internet using ExecuteSql API."
+          ],
+          "type": "string"
+        },
+        "dataCacheConfig": {
+          "$ref": "DataCacheConfig"
+        },
+        "dataDiskProvisionedIops": {
+          "format": "int64",
+          "type": "string"
+        },
+        "dataDiskProvisionedThroughput": {
+          "format": "int64",
+          "type": "string"
+        },
+        "dataDiskSizeGb": {
+          "format": "int64",
+          "type": "string"
         },
         "dataDiskType": {
-          "type": "string",
           "enum": [
             "SQL_DATA_DISK_TYPE_UNSPECIFIED",
             "PD_SSD",
@@ -1856,13 +1815,20 @@
             "An HDD data disk.",
             "This field is deprecated and will be removed from a future version of the API.",
             "A Hyperdisk Balanced data disk."
-          ]
-        },
-        "collation": {
+          ],
           "type": "string"
         },
-        "advancedMachineFeatures": {
-          "$ref": "AdvancedMachineFeatures"
+        "databaseFlags": {
+          "items": {
+            "$ref": "DatabaseFlags"
+          },
+          "type": "array"
+        },
+        "databaseReplicationEnabled": {
+          "type": "boolean"
+        },
+        "deletionProtectionEnabled": {
+          "type": "boolean"
         },
         "denyMaintenancePeriods": {
           "items": {
@@ -1870,129 +1836,158 @@
           },
           "type": "array"
         },
-        "timeZone": {
-          "type": "string"
-        },
-        "dataDiskProvisionedThroughput": {
-          "format": "int64",
-          "type": "string"
-        },
-        "availabilityType": {
+        "edition": {
           "enum": [
-            "SQL_AVAILABILITY_TYPE_UNSPECIFIED",
-            "ZONAL",
-            "REGIONAL"
+            "EDITION_UNSPECIFIED",
+            "ENTERPRISE",
+            "ENTERPRISE_PLUS",
+            "DEVELOPER"
           ],
           "enumDescriptions": [
-            "This is an unknown Availability type.",
-            "Zonal available instance.",
-            "Regional available instance."
+            "The instance did not specify the edition.",
+            "The instance is an enterprise edition.",
+            "The instance is an Enterprise Plus edition.",
+            "This instance is a Cloud SQL developer edition instance."
           ],
           "type": "string"
-        },
-        "performanceCaptureConfig": {
-          "$ref": "PerformanceCaptureConfig"
         },
         "enableDataplexIntegration": {
           "type": "boolean"
         },
-        "retainBackupsOnDelete": {
+        "enableGoogleMlIntegration": {
           "type": "boolean"
         },
-        "userLabels": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+        "entraidConfig": {
+          "$ref": "SqlServerEntraIdConfig"
+        },
+        "finalBackupConfig": {
+          "$ref": "FinalBackupConfig"
+        },
+        "initialUsersConfig": {
+          "$ref": "InitialUsersConfig"
+        },
+        "insightsConfig": {
+          "$ref": "InsightsConfig"
+        },
+        "ipConfiguration": {
+          "$ref": "IpConfiguration"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "locationPreference": {
+          "$ref": "LocationPreference"
+        },
+        "maintenanceWindow": {
+          "$ref": "MaintenanceWindow"
         },
         "msdtcEnabled": {
           "type": "boolean"
         },
-        "authorizedGaeApplications": {
-          "type": "array",
+        "msdtcRpcAuthMode": {
+          "enum": [
+            "MSDTC_RPC_AUTH_MODE_UNSPECIFIED",
+            "ALLOW_ONLY_SECURE_RPC_CALLS",
+            "FALLBACK_TO_UNSECURE_RPC_IF_NECESSARY",
+            "TURN_OFF_RPC_SECURITY"
+          ],
+          "enumDescriptions": [
+            "Unspecified RPC authentication mode.",
+            "Allows only mutually authenticated RPC calls. The caller and the receiver each verify the other's identity, typically with Active Directory machine accounts and Kerberos service principal names (SPNs). This is equivalent to the Mutual Authentication Required setting for MSDTC on Windows.",
+            "Authenticates the caller to the receiver, but the receiver doesn't authenticate itself back to the caller. This is equivalent to the Incoming Caller Authentication Required setting for MSDTC on Windows.",
+            "Turns off RPC authentication. MSDTC accepts RPC calls without verifying the identity of the caller, so any client that can reach the instance can send MSDTC RPC calls to it. Use this mode only on a trusted network, and use VPC firewall rules to limit which clients can reach TCP ports 135 and 51999 on the instance. This is equivalent to the No Authentication Required setting for MSDTC on Windows."
+          ],
+          "type": "string"
+        },
+        "passwordValidationPolicy": {
+          "$ref": "PasswordValidationPolicy"
+        },
+        "performanceCaptureConfig": {
+          "$ref": "PerformanceCaptureConfig"
+        },
+        "pricingPlan": {
+          "enum": [
+            "SQL_PRICING_PLAN_UNSPECIFIED",
+            "PACKAGE",
+            "PER_USE"
+          ],
+          "enumDescriptions": [
+            "This is an unknown pricing plan for this instance.",
+            "The instance is billed at a monthly flat rate.",
+            "The instance is billed per usage."
+          ],
+          "type": "string"
+        },
+        "readPoolAutoScaleConfig": {
+          "$ref": "ReadPoolAutoScaleConfig"
+        },
+        "replicationLagMaxSeconds": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "replicationType": {
           "deprecated": true,
-          "items": {
-            "type": "string"
-          }
+          "enum": [
+            "SQL_REPLICATION_TYPE_UNSPECIFIED",
+            "SYNCHRONOUS",
+            "ASYNCHRONOUS"
+          ],
+          "enumDescriptions": [
+            "This is an unknown replication type for a Cloud SQL instance.",
+            "The synchronous replication mode for First Generation instances. It is the default value.",
+            "The asynchronous replication mode for First Generation instances. It provides a slight performance gain, but if an outage occurs while this option is set to asynchronous, you can lose up to a few seconds of updates to your data."
+          ],
+          "type": "string"
         },
-        "connectionPoolConfig": {
-          "$ref": "ConnectionPoolConfig"
-        },
-        "databaseReplicationEnabled": {
+        "retainBackupsOnDelete": {
           "type": "boolean"
         },
-        "dataDiskSizeGb": {
+        "settingsVersion": {
           "format": "int64",
           "type": "string"
         },
-        "dataDiskProvisionedIops": {
+        "sqlServerAuditConfig": {
+          "$ref": "SqlServerAuditConfig"
+        },
+        "sqlServerPasswordValidationPolicy": {
+          "$ref": "SqlServerPasswordValidationPolicy"
+        },
+        "storageAutoResize": {
+          "type": "boolean"
+        },
+        "storageAutoResizeLimit": {
           "format": "int64",
           "type": "string"
         },
         "tier": {
           "type": "string"
         },
-        "databaseFlags": {
-          "type": "array",
-          "items": {
-            "$ref": "DatabaseFlags"
-          }
-        },
-        "sqlServerAuditConfig": {
-          "$ref": "SqlServerAuditConfig"
-        },
-        "storageAutoResize": {
-          "type": "boolean"
-        },
-        "insightsConfig": {
-          "$ref": "InsightsConfig"
-        },
-        "maintenanceWindow": {
-          "$ref": "MaintenanceWindow"
-        },
-        "enableGoogleMlIntegration": {
-          "type": "boolean"
-        },
-        "acceleratedReplicaMode": {
-          "type": "boolean"
-        },
-        "sqlServerPasswordValidationPolicy": {
-          "$ref": "SqlServerPasswordValidationPolicy"
-        },
-        "replicationType": {
-          "type": "string",
-          "deprecated": true,
-          "enumDescriptions": [
-            "This is an unknown replication type for a Cloud SQL instance.",
-            "The synchronous replication mode for First Generation instances. It is the default value.",
-            "The asynchronous replication mode for First Generation instances. It provides a slight performance gain, but if an outage occurs while this option is set to asynchronous, you can lose up to a few seconds of updates to your data."
-          ],
-          "enum": [
-            "SQL_REPLICATION_TYPE_UNSPECIFIED",
-            "SYNCHRONOUS",
-            "ASYNCHRONOUS"
-          ]
-        }
-      },
-      "id": "Settings"
-    },
-    "SourceRole": {
-      "type": "object",
-      "properties": {
-        "targetId": {
-          "readOnly": true,
-          "$ref": "InstanceReference"
-        }
-      },
-      "id": "SourceRole"
-    },
-    "SqlActiveDirectoryConfig": {
-      "type": "object",
-      "properties": {
-        "adminCredentialSecretName": {
+        "timeZone": {
           "type": "string"
         },
-        "kind": {
+        "userLabels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "SourceRole": {
+      "id": "SourceRole",
+      "properties": {
+        "targetId": {
+          "$ref": "InstanceReference",
+          "readOnly": true
+        }
+      },
+      "type": "object"
+    },
+    "SqlActiveDirectoryConfig": {
+      "id": "SqlActiveDirectoryConfig",
+      "properties": {
+        "adminCredentialSecretName": {
           "type": "string"
         },
         "dnsServers": {
@@ -2001,17 +1996,13 @@
           },
           "type": "array"
         },
-        "organizationalUnit": {
+        "domain": {
+          "type": "string"
+        },
+        "kind": {
           "type": "string"
         },
         "mode": {
-          "enumDescriptions": [
-            "Unspecified mode. Will default to MANAGED_ACTIVE_DIRECTORY if the mode is not specified to maintain backward compatibility.",
-            "Managed Active Directory mode.",
-            "Deprecated: Use CUSTOMER_MANAGED_ACTIVE_DIRECTORY instead.",
-            "Customer-managed Active Directory mode."
-          ],
-          "type": "string",
           "enum": [
             "ACTIVE_DIRECTORY_MODE_UNSPECIFIED",
             "MANAGED_ACTIVE_DIRECTORY",
@@ -2023,13 +2014,20 @@
             false,
             true,
             false
-          ]
+          ],
+          "enumDescriptions": [
+            "Unspecified mode. Will default to MANAGED_ACTIVE_DIRECTORY if the mode is not specified to maintain backward compatibility.",
+            "Managed Active Directory mode.",
+            "Deprecated: Use CUSTOMER_MANAGED_ACTIVE_DIRECTORY instead.",
+            "Customer-managed Active Directory mode."
+          ],
+          "type": "string"
         },
-        "domain": {
+        "organizationalUnit": {
           "type": "string"
         }
       },
-      "id": "SqlActiveDirectoryConfig"
+      "type": "object"
     },
     "SqlOutOfDiskReport": {
       "id": "SqlOutOfDiskReport",
@@ -2039,7 +2037,6 @@
           "type": "integer"
         },
         "sqlOutOfDiskState": {
-          "type": "string",
           "enum": [
             "SQL_OUT_OF_DISK_STATE_UNSPECIFIED",
             "NORMAL",
@@ -2049,13 +2046,14 @@
             "Unspecified state",
             "The instance has plenty space on data disk",
             "Data disk is almost used up. It is shutdown to prevent data corruption."
-          ]
+          ],
+          "type": "string"
         }
       },
       "type": "object"
     },
     "SqlScheduledMaintenance": {
-      "type": "object",
+      "id": "SqlScheduledMaintenance",
       "properties": {
         "canDefer": {
           "deprecated": true,
@@ -2064,16 +2062,16 @@
         "canReschedule": {
           "type": "boolean"
         },
-        "startTime": {
+        "scheduleDeadlineTime": {
           "format": "google-datetime",
           "type": "string"
         },
-        "scheduleDeadlineTime": {
-          "type": "string",
-          "format": "google-datetime"
+        "startTime": {
+          "format": "google-datetime",
+          "type": "string"
         }
       },
-      "id": "SqlScheduledMaintenance"
+      "type": "object"
     },
     "SqlServerAuditConfig": {
       "id": "SqlServerAuditConfig",
@@ -2085,12 +2083,12 @@
           "type": "string"
         },
         "retentionInterval": {
-          "type": "string",
-          "format": "google-duration"
+          "format": "google-duration",
+          "type": "string"
         },
         "uploadInterval": {
-          "type": "string",
-          "format": "google-duration"
+          "format": "google-duration",
+          "type": "string"
         }
       },
       "type": "object"
@@ -2098,67 +2096,62 @@
     "SqlServerEntraIdConfig": {
       "id": "SqlServerEntraIdConfig",
       "properties": {
-        "tenantId": {
-          "type": "string"
-        },
         "applicationId": {
           "type": "string"
         },
         "kind": {
-          "type": "string",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
         }
       },
       "type": "object"
     },
     "SqlServerPasswordValidationPolicy": {
+      "id": "SqlServerPasswordValidationPolicy",
       "properties": {
         "enablePasswordPolicy": {
           "type": "boolean"
         },
-        "passwordMaximumAge": {
-          "type": "string",
-          "format": "google-duration"
-        },
-        "passwordMinimumLength": {
-          "type": "integer",
-          "format": "int32"
-        },
         "passwordHistoryLength": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
+        },
+        "passwordMaximumAge": {
+          "format": "google-duration",
+          "type": "string"
         },
         "passwordMinimumAge": {
-          "type": "string",
-          "format": "google-duration"
+          "format": "google-duration",
+          "type": "string"
+        },
+        "passwordMinimumLength": {
+          "format": "int32",
+          "type": "integer"
         }
       },
-      "type": "object",
-      "id": "SqlServerPasswordValidationPolicy"
+      "type": "object"
     },
     "SslCert": {
+      "id": "SslCert",
       "properties": {
         "cert": {
           "type": "string"
         },
-        "expirationTime": {
-          "format": "google-datetime",
+        "certSerialNumber": {
           "type": "string"
         },
-        "selfLink": {
+        "commonName": {
           "type": "string"
         },
         "createTime": {
           "format": "google-datetime",
           "type": "string"
         },
-        "certSerialNumber": {
-          "type": "string"
-        },
-        "sha1Fingerprint": {
-          "type": "string"
-        },
-        "commonName": {
+        "expirationTime": {
+          "format": "google-datetime",
           "type": "string"
         },
         "instance": {
@@ -2166,77 +2159,92 @@
         },
         "kind": {
           "type": "string"
-        }
-      },
-      "type": "object",
-      "id": "SslCert"
-    },
-    "TargetMetric": {
-      "properties": {
-        "targetValue": {
-          "format": "float",
-          "type": "number"
         },
-        "metric": {
+        "selfLink": {
+          "type": "string"
+        },
+        "sha1Fingerprint": {
           "type": "string"
         }
       },
-      "type": "object",
-      "id": "TargetMetric"
+      "type": "object"
+    },
+    "TargetMetric": {
+      "id": "TargetMetric",
+      "properties": {
+        "metric": {
+          "type": "string"
+        },
+        "targetValue": {
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
     },
     "TargetRole": {
       "id": "TargetRole",
-      "type": "object",
       "properties": {
         "sourceId": {
-          "readOnly": true,
-          "$ref": "InstanceReference"
+          "$ref": "InstanceReference",
+          "readOnly": true
         }
-      }
+      },
+      "type": "object"
     },
     "WorkloadCaptureConfig": {
       "id": "WorkloadCaptureConfig",
       "properties": {
-        "startTime": {
-          "type": "string",
-          "format": "google-datetime",
-          "readOnly": true
-        },
-        "workloadId": {
-          "type": "string",
-          "readOnly": true
-        },
-        "replayInstance": {
+        "backupId": {
           "readOnly": true,
           "type": "string"
         },
-        "maxCaptureDuration": {
-          "type": "string",
-          "readOnly": true,
-          "format": "google-duration"
-        },
-        "endTime": {
-          "format": "google-datetime",
-          "type": "string",
-          "readOnly": true
-        },
         "captureMode": {
-          "type": "string",
-          "readOnly": true,
+          "enum": [
+            "CAPTURE_MODE_UNSPECIFIED",
+            "CAPTURE_ONLY",
+            "CAPTURE_AND_LIVE_REPLAY"
+          ],
           "enumDescriptions": [
             "Default value. This value is unused.",
             "Captures the workload on the primary instance without live replay.",
             "Captures the workload and simultaneously replays it on a live replay instance."
           ],
-          "enum": [
-            "CAPTURE_MODE_UNSPECIFIED",
-            "CAPTURE_ONLY",
-            "CAPTURE_AND_LIVE_REPLAY"
-          ]
+          "readOnly": true,
+          "type": "string"
+        },
+        "endTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
+        },
+        "maxCaptureDuration": {
+          "format": "google-duration",
+          "readOnly": true,
+          "type": "string"
+        },
+        "replayInstance": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "retentionDays": {
+          "format": "int32",
+          "readOnly": true,
+          "type": "integer"
+        },
+        "startTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
         },
         "state": {
-          "readOnly": true,
-          "type": "string",
+          "enum": [
+            "STATE_UNSPECIFIED",
+            "RUNNING",
+            "COMPLETED",
+            "FAILED",
+            "TERMINATED"
+          ],
           "enumDescriptions": [
             "Default value. This value is unused.",
             "Workload capture is currently running.",
@@ -2244,31 +2252,35 @@
             "Workload capture failed.",
             "Workload capture was terminated automatically. Cloud SQL sets this state when it automatically stops the capture because of a conflicting operation or because the capture reached its maximum duration."
           ],
-          "enum": [
-            "STATE_UNSPECIFIED",
-            "RUNNING",
-            "COMPLETED",
-            "FAILED",
-            "TERMINATED"
-          ]
-        },
-        "retentionDays": {
-          "format": "int32",
           "readOnly": true,
-          "type": "integer"
+          "type": "string"
         },
-        "backupId": {
-          "type": "string",
-          "readOnly": true
+        "workloadId": {
+          "readOnly": true,
+          "type": "string"
         }
       },
       "type": "object"
     },
     "WorkloadReplayConfig": {
-      "type": "object",
       "id": "WorkloadReplayConfig",
       "properties": {
-        "workloadId": {
+        "endTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
+        },
+        "replayMode": {
+          "enum": [
+            "REPLAY_MODE_UNSPECIFIED",
+            "LIVE",
+            "OFFLINE"
+          ],
+          "enumDescriptions": [
+            "Default value. This value is unused.",
+            "Live workload replay mode.",
+            "Offline (delayed) workload replay mode."
+          ],
           "readOnly": true,
           "type": "string"
         },
@@ -2277,28 +2289,9 @@
           "type": "string"
         },
         "startTime": {
-          "type": "string",
           "format": "google-datetime",
-          "readOnly": true
-        },
-        "endTime": {
-          "type": "string",
-          "format": "google-datetime",
-          "readOnly": true
-        },
-        "replayMode": {
-          "type": "string",
           "readOnly": true,
-          "enumDescriptions": [
-            "Default value. This value is unused.",
-            "Live workload replay mode.",
-            "Offline (delayed) workload replay mode."
-          ],
-          "enum": [
-            "REPLAY_MODE_UNSPECIFIED",
-            "LIVE",
-            "OFFLINE"
-          ]
+          "type": "string"
         },
         "state": {
           "enum": [
@@ -2317,8 +2310,15 @@
           ],
           "readOnly": true,
           "type": "string"
+        },
+        "workloadId": {
+          "readOnly": true,
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     }
-  }
+  },
+  "version": "v1",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp"
 }

@@ -1,12 +1,23 @@
 {
   "discoveryVersion": "v1",
   "name": "cloudidentity",
-  "version": "v1",
-  "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "Policy": {
-      "type": "object",
+      "id": "Policy",
       "properties": {
+        "customer": {
+          "type": "string"
+        },
+        "name": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "policyQuery": {
+          "$ref": "PolicyQuery"
+        },
+        "setting": {
+          "$ref": "Setting"
+        },
         "type": {
           "enum": [
             "POLICY_TYPE_UNSPECIFIED",
@@ -18,59 +29,48 @@
             "Policy type denoting the system-configured policies.",
             "Policy type denoting the admin-configurable policies."
           ],
-          "type": "string",
-          "readOnly": true
-        },
-        "setting": {
-          "$ref": "Setting"
-        },
-        "name": {
-          "type": "string",
-          "readOnly": true
-        },
-        "customer": {
+          "readOnly": true,
           "type": "string"
-        },
-        "policyQuery": {
-          "$ref": "PolicyQuery"
         }
       },
-      "id": "Policy"
+      "type": "object"
     },
     "PolicyQuery": {
-      "type": "object",
       "id": "PolicyQuery",
       "properties": {
         "group": {
           "type": "string"
         },
-        "sortOrder": {
-          "readOnly": true,
-          "format": "double",
-          "type": "number"
+        "orgUnit": {
+          "type": "string"
         },
         "query": {
           "type": "string"
         },
-        "orgUnit": {
-          "type": "string"
-        }
-      }
-    },
-    "Setting": {
-      "properties": {
-        "value": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "any"
-          }
-        },
-        "type": {
-          "type": "string"
+        "sortOrder": {
+          "format": "double",
+          "readOnly": true,
+          "type": "number"
         }
       },
+      "type": "object"
+    },
+    "Setting": {
       "id": "Setting",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "value": {
+          "additionalProperties": {
+            "type": "any"
+          },
+          "type": "object"
+        }
+      },
       "type": "object"
     }
-  }
+  },
+  "version": "v1",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp"
 }

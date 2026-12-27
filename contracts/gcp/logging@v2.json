@@ -1,11 +1,13 @@
 {
   "discoveryVersion": "v1",
   "name": "logging",
-  "version": "v2",
-  "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "CmekSettings": {
+      "id": "CmekSettings",
       "properties": {
+        "kmsKeyName": {
+          "type": "string"
+        },
         "kmsKeyVersionName": {
           "readOnly": true,
           "type": "string"
@@ -14,57 +16,69 @@
           "readOnly": true,
           "type": "string"
         },
-        "kmsKeyName": {
-          "type": "string"
-        },
         "serviceAccountId": {
           "readOnly": true,
           "type": "string"
         }
       },
-      "id": "CmekSettings",
       "type": "object"
     },
     "IndexConfig": {
-      "type": "object",
+      "id": "IndexConfig",
       "properties": {
         "createTime": {
           "format": "google-datetime",
-          "type": "string",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
+        },
+        "fieldPath": {
+          "type": "string"
         },
         "type": {
+          "enum": [
+            "INDEX_TYPE_UNSPECIFIED",
+            "INDEX_TYPE_STRING",
+            "INDEX_TYPE_INTEGER"
+          ],
           "enumDescriptions": [
             "The index's type is unspecified.",
             "The index is a string-type index.",
             "The index is a integer-type index."
           ],
-          "type": "string",
-          "enum": [
-            "INDEX_TYPE_UNSPECIFIED",
-            "INDEX_TYPE_STRING",
-            "INDEX_TYPE_INTEGER"
-          ]
-        },
-        "fieldPath": {
           "type": "string"
         }
       },
-      "id": "IndexConfig"
+      "type": "object"
     },
     "LogBucket": {
       "id": "LogBucket",
       "properties": {
-        "indexConfigs": {
-          "type": "array",
-          "items": {
-            "$ref": "IndexConfig"
-          }
+        "analyticsEnabled": {
+          "type": "boolean"
         },
         "cmekSettings": {
           "$ref": "CmekSettings"
         },
+        "createTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
+        },
+        "indexConfigs": {
+          "items": {
+            "$ref": "IndexConfig"
+          },
+          "type": "array"
+        },
         "lifecycleState": {
+          "enum": [
+            "LIFECYCLE_STATE_UNSPECIFIED",
+            "ACTIVE",
+            "DELETE_REQUESTED",
+            "UPDATING",
+            "CREATING",
+            "FAILED"
+          ],
           "enumDescriptions": [
             "Unspecified state. This is only used/useful for distinguishing unset values.",
             "The normal and active state.",
@@ -74,48 +88,34 @@
             "The resource is in an INTERNAL error state."
           ],
           "readOnly": true,
-          "enum": [
-            "LIFECYCLE_STATE_UNSPECIFIED",
-            "ACTIVE",
-            "DELETE_REQUESTED",
-            "UPDATING",
-            "CREATING",
-            "FAILED"
-          ],
           "type": "string"
         },
         "locked": {
           "type": "boolean"
         },
-        "updateTime": {
-          "readOnly": true,
-          "type": "string",
-          "format": "google-datetime"
-        },
-        "analyticsEnabled": {
-          "type": "boolean"
-        },
         "name": {
-          "type": "string",
-          "readOnly": true
-        },
-        "createTime": {
-          "format": "google-datetime",
-          "type": "string",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
         },
         "restrictedFields": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         },
         "retentionDays": {
           "format": "int32",
           "type": "integer"
+        },
+        "updateTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
         }
       },
       "type": "object"
     }
-  }
+  },
+  "version": "v2",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp"
 }

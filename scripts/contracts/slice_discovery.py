@@ -57,7 +57,7 @@ def main():
         "x-slice": "response-schema closure consumed by internal/sources/gcp",
         "schemas": out_schemas,
     }
-    json.dump(out, open(out_path, "w"), indent=2, sort_keys=False)
+    json.dump(out, open(out_path, "w"), indent=2, sort_keys=True)
     print(f"  {out_path}: {len(needed)} schemas")
 
 

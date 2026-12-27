@@ -1,43 +1,40 @@
 {
   "discoveryVersion": "v1",
   "name": "container",
-  "version": "v1",
-  "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "AcceleratorConfig": {
+      "id": "AcceleratorConfig",
       "properties": {
-        "gpuPartitionSize": {
+        "acceleratorCount": {
+          "format": "int64",
+          "type": "string"
+        },
+        "acceleratorType": {
           "type": "string"
         },
         "gpuDriverInstallationConfig": {
           "$ref": "GPUDriverInstallationConfig"
         },
-        "acceleratorCount": {
-          "format": "int64",
+        "gpuPartitionSize": {
           "type": "string"
         },
         "gpuSharingConfig": {
           "$ref": "GPUSharingConfig"
-        },
-        "acceleratorType": {
-          "type": "string"
         }
       },
-      "type": "object",
-      "id": "AcceleratorConfig"
+      "type": "object"
     },
     "AccurateTimeConfig": {
+      "id": "AccurateTimeConfig",
       "properties": {
         "enablePtpKvmTimeSync": {
           "type": "boolean"
         }
       },
-      "id": "AccurateTimeConfig",
       "type": "object"
     },
     "AdditionalIPRangesConfig": {
       "id": "AdditionalIPRangesConfig",
-      "type": "object",
       "properties": {
         "podIpv4RangeNames": {
           "items": {
@@ -45,25 +42,27 @@
           },
           "type": "array"
         },
-        "subnetwork": {
-          "type": "string"
-        },
         "status": {
+          "enum": [
+            "STATUS_UNSPECIFIED",
+            "ACTIVE",
+            "DRAINING"
+          ],
           "enumDescriptions": [
             "Not set, same as ACTIVE.",
             "ACTIVE status indicates that the subnet is available for new node pool creation.",
             "DRAINING status indicates that the subnet is not used for new node pool creation."
           ],
-          "type": "string",
-          "enum": [
-            "STATUS_UNSPECIFIED",
-            "ACTIVE",
-            "DRAINING"
-          ]
+          "type": "string"
+        },
+        "subnetwork": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "AdditionalNodeNetworkConfig": {
+      "id": "AdditionalNodeNetworkConfig",
       "properties": {
         "network": {
           "type": "string"
@@ -72,64 +71,80 @@
           "type": "string"
         }
       },
-      "id": "AdditionalNodeNetworkConfig",
       "type": "object"
     },
     "AdditionalPodNetworkConfig": {
+      "id": "AdditionalPodNetworkConfig",
       "properties": {
-        "networkAttachment": {
-          "type": "string"
-        },
         "maxPodsPerNode": {
           "$ref": "MaxPodsConstraint"
         },
-        "subnetwork": {
+        "networkAttachment": {
           "type": "string"
         },
         "secondaryPodRange": {
           "type": "string"
+        },
+        "subnetwork": {
+          "type": "string"
         }
       },
-      "id": "AdditionalPodNetworkConfig",
       "type": "object"
     },
     "AdditionalPodRangesConfig": {
-      "type": "object",
+      "id": "AdditionalPodRangesConfig",
       "properties": {
+        "podRangeInfo": {
+          "items": {
+            "$ref": "RangeInfo"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
         "podRangeNames": {
           "items": {
             "type": "string"
           },
           "type": "array"
-        },
-        "podRangeInfo": {
-          "type": "array",
-          "readOnly": true,
-          "items": {
-            "$ref": "RangeInfo"
-          }
         }
       },
-      "id": "AdditionalPodRangesConfig"
+      "type": "object"
     },
     "AddonsConfig": {
       "id": "AddonsConfig",
-      "type": "object",
       "properties": {
+        "agentSandboxConfig": {
+          "$ref": "AgentSandboxConfig"
+        },
+        "cloudRunConfig": {
+          "$ref": "CloudRunConfig"
+        },
+        "configConnectorConfig": {
+          "$ref": "ConfigConnectorConfig"
+        },
         "dnsCacheConfig": {
           "$ref": "DnsCacheConfig"
         },
-        "highScaleCheckpointingConfig": {
-          "$ref": "HighScaleCheckpointingConfig"
+        "gcePersistentDiskCsiDriverConfig": {
+          "$ref": "GcePersistentDiskCsiDriverConfig"
         },
-        "networkPolicyConfig": {
-          "$ref": "NetworkPolicyConfig"
+        "gcpFilestoreCsiDriverConfig": {
+          "$ref": "GcpFilestoreCsiDriverConfig"
+        },
+        "gcsFuseCsiDriverConfig": {
+          "$ref": "GcsFuseCsiDriverConfig"
         },
         "gkeBackupAgentConfig": {
           "$ref": "GkeBackupAgentConfig"
         },
-        "slurmOperatorConfig": {
-          "$ref": "SlurmOperatorConfig"
+        "highScaleCheckpointingConfig": {
+          "$ref": "HighScaleCheckpointingConfig"
+        },
+        "horizontalPodAutoscaling": {
+          "$ref": "HorizontalPodAutoscaling"
+        },
+        "httpLoadBalancing": {
+          "$ref": "HttpLoadBalancing"
         },
         "kubernetesDashboard": {
           "$ref": "KubernetesDashboard",
@@ -138,42 +153,18 @@
         "lustreCsiDriverConfig": {
           "$ref": "LustreCsiDriverConfig"
         },
-        "gcpFilestoreCsiDriverConfig": {
-          "$ref": "GcpFilestoreCsiDriverConfig"
-        },
-        "cloudRunConfig": {
-          "$ref": "CloudRunConfig"
-        },
-        "wizSensorConfig": {
-          "$ref": "WizSensorConfig"
-        },
-        "horizontalPodAutoscaling": {
-          "$ref": "HorizontalPodAutoscaling"
-        },
-        "gcePersistentDiskCsiDriverConfig": {
-          "$ref": "GcePersistentDiskCsiDriverConfig"
+        "networkPolicyConfig": {
+          "$ref": "NetworkPolicyConfig"
         },
         "nodeReadinessConfig": {
           "$ref": "NodeReadinessConfig"
         },
-        "podSnapshotConfig": {
-          "$ref": "PodSnapshotConfig"
-        },
-        "configConnectorConfig": {
-          "$ref": "ConfigConnectorConfig"
-        },
-        "gcsFuseCsiDriverConfig": {
-          "$ref": "GcsFuseCsiDriverConfig"
-        },
-        "httpLoadBalancing": {
-          "$ref": "HttpLoadBalancing"
-        },
-        "agentSandboxConfig": {
-          "$ref": "AgentSandboxConfig"
-        },
         "parallelstoreCsiDriverConfig": {
           "$ref": "ParallelstoreCsiDriverConfig",
           "deprecated": true
+        },
+        "podSnapshotConfig": {
+          "$ref": "PodSnapshotConfig"
         },
         "rayOperatorConfig": {
           "$ref": "RayOperatorConfig"
@@ -181,74 +172,81 @@
         "sliceControllerConfig": {
           "$ref": "SliceControllerConfig"
         },
+        "slurmOperatorConfig": {
+          "$ref": "SlurmOperatorConfig"
+        },
         "statefulHaConfig": {
           "$ref": "StatefulHAConfig"
+        },
+        "wizSensorConfig": {
+          "$ref": "WizSensorConfig"
         }
-      }
+      },
+      "type": "object"
     },
     "AdvancedDatapathObservabilityConfig": {
+      "id": "AdvancedDatapathObservabilityConfig",
       "properties": {
         "enableMetrics": {
           "type": "boolean"
         },
+        "enableRelay": {
+          "type": "boolean"
+        },
         "relayMode": {
+          "enum": [
+            "RELAY_MODE_UNSPECIFIED",
+            "DISABLED",
+            "INTERNAL_VPC_LB",
+            "EXTERNAL_LB"
+          ],
           "enumDescriptions": [
             "Default value. This shouldn't be used.",
             "disabled",
             "exposed via internal load balancer",
             "exposed via external load balancer"
           ],
-          "type": "string",
-          "enum": [
-            "RELAY_MODE_UNSPECIFIED",
-            "DISABLED",
-            "INTERNAL_VPC_LB",
-            "EXTERNAL_LB"
-          ]
-        },
-        "enableRelay": {
-          "type": "boolean"
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "AdvancedDatapathObservabilityConfig"
+      "type": "object"
     },
     "AdvancedMachineFeatures": {
-      "type": "object",
+      "id": "AdvancedMachineFeatures",
       "properties": {
         "enableNestedVirtualization": {
           "type": "boolean"
         },
-        "threadsPerCore": {
-          "format": "int64",
-          "type": "string"
-        },
         "performanceMonitoringUnit": {
+          "enum": [
+            "PERFORMANCE_MONITORING_UNIT_UNSPECIFIED",
+            "ARCHITECTURAL",
+            "STANDARD",
+            "ENHANCED"
+          ],
           "enumDescriptions": [
             "PMU not enabled.",
             "Architecturally defined non-LLC events.",
             "Most documented core/L2 events.",
             "Most documented core/L2 and LLC events."
           ],
-          "type": "string",
-          "enum": [
-            "PERFORMANCE_MONITORING_UNIT_UNSPECIFIED",
-            "ARCHITECTURAL",
-            "STANDARD",
-            "ENHANCED"
-          ]
+          "type": "string"
+        },
+        "threadsPerCore": {
+          "format": "int64",
+          "type": "string"
         }
       },
-      "id": "AdvancedMachineFeatures"
+      "type": "object"
     },
     "AgentSandboxConfig": {
-      "type": "object",
+      "id": "AgentSandboxConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "id": "AgentSandboxConfig"
+      "type": "object"
     },
     "AmbientNetworkingConfig": {
       "id": "AmbientNetworkingConfig",
@@ -260,11 +258,9 @@
       "type": "object"
     },
     "AnonymousAuthenticationConfig": {
-      "type": "object",
       "id": "AnonymousAuthenticationConfig",
       "properties": {
         "mode": {
-          "type": "string",
           "enum": [
             "MODE_UNSPECIFIED",
             "ENABLED",
@@ -274,37 +270,37 @@
             "Default value not specified.",
             "Anonymous authentication is allowed for all endpoints.",
             "Anonymous authentication is allowed for only health check endpoints."
-          ]
+          ],
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "AuthenticatorGroupsConfig": {
       "id": "AuthenticatorGroupsConfig",
       "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
         "securityGroup": {
           "type": "string"
-        },
+        }
+      },
+      "type": "object"
+    },
+    "AutoIpamConfig": {
+      "id": "AutoIpamConfig",
+      "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
       "type": "object"
     },
-    "AutoIpamConfig": {
-      "type": "object",
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        }
-      },
-      "id": "AutoIpamConfig"
-    },
     "AutoMonitoringConfig": {
-      "type": "object",
       "id": "AutoMonitoringConfig",
       "properties": {
         "scope": {
-          "type": "string",
           "enum": [
             "SCOPE_UNSPECIFIED",
             "ALL",
@@ -314,22 +310,24 @@
             "Not set.",
             "Auto-Monitoring is enabled for all supported applications.",
             "Disable Auto-Monitoring."
-          ]
+          ],
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "AutoUpgradeOptions": {
+      "id": "AutoUpgradeOptions",
       "properties": {
         "autoUpgradeStartTime": {
           "readOnly": true,
           "type": "string"
         }
       },
-      "type": "object",
-      "id": "AutoUpgradeOptions"
+      "type": "object"
     },
     "Autopilot": {
-      "type": "object",
+      "id": "Autopilot",
       "properties": {
         "clusterPolicyConfig": {
           "$ref": "ClusterPolicyConfig"
@@ -344,24 +342,21 @@
           "$ref": "WorkloadPolicyConfig"
         }
       },
-      "id": "Autopilot"
+      "type": "object"
     },
     "AutopilotConfig": {
+      "id": "AutopilotConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "id": "AutopilotConfig",
       "type": "object"
     },
     "AutoprovisioningNodePoolDefaults": {
       "id": "AutoprovisioningNodePoolDefaults",
       "properties": {
-        "upgradeSettings": {
-          "$ref": "UpgradeSettings"
-        },
-        "imageType": {
+        "bootDiskKmsKey": {
           "type": "string"
         },
         "diskSizeGb": {
@@ -371,97 +366,102 @@
         "diskType": {
           "type": "string"
         },
+        "imageType": {
+          "type": "string"
+        },
+        "insecureKubeletReadonlyPortEnabled": {
+          "type": "boolean"
+        },
+        "management": {
+          "$ref": "NodeManagement"
+        },
+        "minCpuPlatform": {
+          "deprecated": true,
+          "type": "string"
+        },
         "oauthScopes": {
           "items": {
             "type": "string"
           },
           "type": "array"
         },
-        "bootDiskKmsKey": {
+        "serviceAccount": {
           "type": "string"
-        },
-        "insecureKubeletReadonlyPortEnabled": {
-          "type": "boolean"
         },
         "shieldedInstanceConfig": {
           "$ref": "ShieldedInstanceConfig"
         },
-        "serviceAccount": {
-          "type": "string"
-        },
-        "minCpuPlatform": {
-          "deprecated": true,
-          "type": "string"
-        },
-        "management": {
-          "$ref": "NodeManagement"
+        "upgradeSettings": {
+          "$ref": "UpgradeSettings"
         }
       },
       "type": "object"
     },
     "AutoprovisioningRestrictionConfig": {
+      "id": "AutoprovisioningRestrictionConfig",
       "properties": {
         "authorizedServiceAccounts": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         },
         "serviceAccountPermissionCheck": {
+          "enum": [
+            "PERMISSION_CHECK_MODE_UNSPECIFIED",
+            "DISABLED",
+            "ENABLED"
+          ],
           "enumDescriptions": [
             "Default value. Permission check mode is unspecified.",
             "Service account permission check is disabled.",
             "Service account permission check is enabled."
           ],
-          "type": "string",
-          "enum": [
-            "PERMISSION_CHECK_MODE_UNSPECIFIED",
-            "DISABLED",
-            "ENABLED"
-          ]
+          "type": "string"
         }
       },
-      "id": "AutoprovisioningRestrictionConfig",
       "type": "object"
     },
     "AutoscaledRolloutPolicy": {
+      "id": "AutoscaledRolloutPolicy",
       "properties": {
         "waitForDrainDuration": {
-          "type": "string",
-          "format": "google-duration"
+          "format": "google-duration",
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "AutoscaledRolloutPolicy"
+      "type": "object"
     },
     "BestEffortProvisioning": {
       "id": "BestEffortProvisioning",
       "properties": {
-        "minProvisionNodes": {
-          "type": "integer",
-          "format": "int32"
-        },
         "enabled": {
           "type": "boolean"
+        },
+        "minProvisionNodes": {
+          "format": "int32",
+          "type": "integer"
         }
       },
       "type": "object"
     },
     "BigQueryDestination": {
       "id": "BigQueryDestination",
-      "type": "object",
       "properties": {
         "datasetId": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "BinaryAuthorization": {
-      "type": "object",
       "id": "BinaryAuthorization",
       "properties": {
+        "enabled": {
+          "deprecated": true,
+          "type": "boolean"
+        },
         "evaluationMode": {
-          "type": "string",
           "enum": [
             "EVALUATION_MODE_UNSPECIFIED",
             "DISABLED",
@@ -471,15 +471,14 @@
             "Default value",
             "Disable BinaryAuthorization",
             "Enforce Kubernetes admission requests with BinaryAuthorization using the project's singleton policy. This is equivalent to setting the enabled boolean to true."
-          ]
-        },
-        "enabled": {
-          "type": "boolean",
-          "deprecated": true
+          ],
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "BlueGreenInfo": {
+      "id": "BlueGreenInfo",
       "properties": {
         "blueInstanceGroupUrls": {
           "items": {
@@ -487,14 +486,19 @@
           },
           "type": "array"
         },
+        "bluePoolDeletionStartTime": {
+          "type": "string"
+        },
         "greenInstanceGroupUrls": {
           "items": {
             "type": "string"
           },
           "type": "array"
         },
+        "greenPoolVersion": {
+          "type": "string"
+        },
         "phase": {
-          "type": "string",
           "enum": [
             "PHASE_UNSPECIFIED",
             "UPDATE_STARTED",
@@ -514,46 +518,40 @@
             "Start soaking time after draining entire blue pool.",
             "Start deleting blue nodes.",
             "Rollback has been initiated."
-          ]
-        },
-        "bluePoolDeletionStartTime": {
-          "type": "string"
-        },
-        "greenPoolVersion": {
+          ],
           "type": "string"
         }
       },
-      "id": "BlueGreenInfo",
       "type": "object"
     },
     "BlueGreenSettings": {
-      "type": "object",
+      "id": "BlueGreenSettings",
       "properties": {
         "autoscaledRolloutPolicy": {
           "$ref": "AutoscaledRolloutPolicy"
         },
+        "nodePoolSoakDuration": {
+          "format": "google-duration",
+          "type": "string"
+        },
         "standardRolloutPolicy": {
           "$ref": "StandardRolloutPolicy"
-        },
-        "nodePoolSoakDuration": {
-          "type": "string",
-          "format": "google-duration"
         }
       },
-      "id": "BlueGreenSettings"
+      "type": "object"
     },
     "BootDisk": {
       "id": "BootDisk",
       "properties": {
+        "diskType": {
+          "type": "string"
+        },
         "provisionedIops": {
           "format": "int64",
           "type": "string"
         },
         "provisionedThroughput": {
           "format": "int64",
-          "type": "string"
-        },
-        "diskType": {
           "type": "string"
         },
         "sizeGb": {
@@ -565,44 +563,43 @@
     },
     "BootDiskProfile": {
       "id": "BootDiskProfile",
-      "type": "object",
       "properties": {
         "swapSizeGib": {
-          "type": "string",
-          "format": "int64"
+          "format": "int64",
+          "type": "string"
         },
         "swapSizePercent": {
           "format": "int32",
           "type": "integer"
         }
-      }
+      },
+      "type": "object"
     },
     "CertificateAuthorityDomainConfig": {
-      "type": "object",
+      "id": "CertificateAuthorityDomainConfig",
       "properties": {
         "fqdns": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         },
         "gcpSecretManagerCertificateConfig": {
           "$ref": "GCPSecretManagerCertificateConfig"
         }
       },
-      "id": "CertificateAuthorityDomainConfig"
+      "type": "object"
     },
     "CertificateConfig": {
-      "type": "object",
       "id": "CertificateConfig",
       "properties": {
         "gcpSecretManagerSecretUri": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "CertificateConfigPair": {
-      "type": "object",
       "id": "CertificateConfigPair",
       "properties": {
         "cert": {
@@ -611,7 +608,8 @@
         "key": {
           "$ref": "CertificateConfig"
         }
-      }
+      },
+      "type": "object"
     },
     "CidrBlock": {
       "id": "CidrBlock",
@@ -626,74 +624,319 @@
       "type": "object"
     },
     "ClientCertificateConfig": {
+      "id": "ClientCertificateConfig",
       "properties": {
         "issueClientCertificate": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "ClientCertificateConfig"
+      "type": "object"
     },
     "CloudRunConfig": {
-      "type": "object",
       "id": "CloudRunConfig",
       "properties": {
         "disabled": {
           "type": "boolean"
         },
         "loadBalancerType": {
+          "enum": [
+            "LOAD_BALANCER_TYPE_UNSPECIFIED",
+            "LOAD_BALANCER_TYPE_EXTERNAL",
+            "LOAD_BALANCER_TYPE_INTERNAL"
+          ],
           "enumDescriptions": [
             "Load balancer type for Cloud Run is unspecified.",
             "Install external load balancer for Cloud Run.",
             "Install internal load balancer for Cloud Run."
           ],
-          "type": "string",
-          "enum": [
-            "LOAD_BALANCER_TYPE_UNSPECIFIED",
-            "LOAD_BALANCER_TYPE_EXTERNAL",
-            "LOAD_BALANCER_TYPE_INTERNAL"
-          ]
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "Cluster": {
+      "id": "Cluster",
       "properties": {
-        "satisfiesPzi": {
-          "type": "boolean",
-          "readOnly": true
+        "addonsConfig": {
+          "$ref": "AddonsConfig"
         },
-        "securityPostureConfig": {
-          "$ref": "SecurityPostureConfig"
+        "alphaClusterFeatureGates": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
-        "networkPolicy": {
-          "$ref": "NetworkPolicy"
+        "anonymousAuthenticationConfig": {
+          "$ref": "AnonymousAuthenticationConfig"
         },
-        "network": {
+        "authenticatorGroupsConfig": {
+          "$ref": "AuthenticatorGroupsConfig"
+        },
+        "autopilot": {
+          "$ref": "Autopilot"
+        },
+        "autoscaling": {
+          "$ref": "ClusterAutoscaling"
+        },
+        "binaryAuthorization": {
+          "$ref": "BinaryAuthorization"
+        },
+        "clusterIpv4Cidr": {
           "type": "string"
-        },
-        "createTime": {
-          "type": "string",
-          "readOnly": true
-        },
-        "initialNodeCount": {
-          "format": "int32",
-          "deprecated": true,
-          "type": "integer"
         },
         "compliancePostureConfig": {
           "$ref": "CompliancePostureConfig",
           "deprecated": true
         },
+        "conditions": {
+          "items": {
+            "$ref": "StatusCondition"
+          },
+          "type": "array"
+        },
+        "confidentialNodes": {
+          "$ref": "ConfidentialNodes"
+        },
+        "controlPlaneEgress": {
+          "$ref": "ControlPlaneEgress"
+        },
+        "controlPlaneEndpointsConfig": {
+          "$ref": "ControlPlaneEndpointsConfig"
+        },
+        "costManagementConfig": {
+          "$ref": "CostManagementConfig"
+        },
+        "createTime": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "currentEmulatedVersion": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "currentMasterVersion": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "currentNodeCount": {
+          "deprecated": true,
+          "format": "int32",
+          "readOnly": true,
+          "type": "integer"
+        },
+        "currentNodeVersion": {
+          "deprecated": true,
+          "readOnly": true,
+          "type": "string"
+        },
+        "databaseEncryption": {
+          "$ref": "DatabaseEncryption"
+        },
+        "defaultMaxPodsConstraint": {
+          "$ref": "MaxPodsConstraint"
+        },
+        "enableK8sBetaApis": {
+          "$ref": "K8sBetaAPIConfig"
+        },
+        "enableKubernetesAlpha": {
+          "type": "boolean"
+        },
+        "enableTpu": {
+          "deprecated": true,
+          "type": "boolean"
+        },
+        "endpoint": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "enterpriseConfig": {
+          "$ref": "EnterpriseConfig",
+          "deprecated": true
+        },
+        "etag": {
+          "type": "string"
+        },
+        "expireTime": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "fleet": {
+          "$ref": "Fleet"
+        },
+        "gkeAutoUpgradeConfig": {
+          "$ref": "GkeAutoUpgradeConfig"
+        },
+        "id": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "identityServiceConfig": {
+          "$ref": "IdentityServiceConfig"
+        },
+        "initialClusterVersion": {
+          "type": "string"
+        },
+        "initialNodeCount": {
+          "deprecated": true,
+          "format": "int32",
+          "type": "integer"
+        },
+        "instanceGroupUrls": {
+          "deprecated": true,
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "ipAllocationPolicy": {
+          "$ref": "IPAllocationPolicy"
+        },
+        "labelFingerprint": {
+          "type": "string"
+        },
+        "legacyAbac": {
+          "$ref": "LegacyAbac"
+        },
+        "location": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "locations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "loggingConfig": {
+          "$ref": "LoggingConfig"
+        },
+        "loggingService": {
+          "type": "string"
+        },
+        "maintenancePolicy": {
+          "$ref": "MaintenancePolicy"
+        },
+        "managedMachineLearningDiagnosticsConfig": {
+          "$ref": "ManagedMachineLearningDiagnosticsConfig"
+        },
+        "managedOpentelemetryConfig": {
+          "$ref": "ManagedOpenTelemetryConfig"
+        },
+        "masterAuth": {
+          "$ref": "MasterAuth"
+        },
+        "masterAuthorizedNetworksConfig": {
+          "$ref": "MasterAuthorizedNetworksConfig",
+          "deprecated": true
+        },
+        "meshCertificates": {
+          "$ref": "MeshCertificates"
+        },
+        "monitoringConfig": {
+          "$ref": "MonitoringConfig"
+        },
+        "monitoringService": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "network": {
+          "type": "string"
+        },
+        "networkConfig": {
+          "$ref": "NetworkConfig"
+        },
+        "networkPolicy": {
+          "$ref": "NetworkPolicy"
+        },
+        "nodeConfig": {
+          "$ref": "NodeConfig",
+          "deprecated": true
+        },
+        "nodeCreationConfig": {
+          "$ref": "NodeCreationConfig"
+        },
+        "nodeIpv4CidrSize": {
+          "format": "int32",
+          "readOnly": true,
+          "type": "integer"
+        },
+        "nodePoolAutoConfig": {
+          "$ref": "NodePoolAutoConfig"
+        },
+        "nodePoolDefaults": {
+          "$ref": "NodePoolDefaults"
+        },
+        "nodePools": {
+          "items": {
+            "$ref": "NodePool"
+          },
+          "type": "array"
+        },
+        "notificationConfig": {
+          "$ref": "NotificationConfig"
+        },
+        "parentProductConfig": {
+          "$ref": "ParentProductConfig"
+        },
+        "podAutoscaling": {
+          "$ref": "PodAutoscaling"
+        },
+        "privateClusterConfig": {
+          "$ref": "PrivateClusterConfig"
+        },
+        "rbacBindingConfig": {
+          "$ref": "RBACBindingConfig"
+        },
+        "releaseChannel": {
+          "$ref": "ReleaseChannel"
+        },
+        "resourceLabels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "resourceUsageExportConfig": {
+          "$ref": "ResourceUsageExportConfig"
+        },
+        "rollbackSafeUpgrade": {
+          "$ref": "RollbackSafeUpgrade"
+        },
+        "satisfiesPzi": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "satisfiesPzs": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "scheduleUpgradeConfig": {
+          "$ref": "ScheduleUpgradeConfig"
+        },
+        "secretManagerConfig": {
+          "$ref": "SecretManagerConfig"
+        },
+        "secretSyncConfig": {
+          "$ref": "SecretSyncConfig"
+        },
+        "securityPostureConfig": {
+          "$ref": "SecurityPostureConfig"
+        },
+        "selfLink": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "servicesIpv4Cidr": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "shieldedNodes": {
+          "$ref": "ShieldedNodes"
+        },
         "status": {
-          "enumDescriptions": [
-            "Not set.",
-            "The PROVISIONING state indicates the cluster is being created.",
-            "The RUNNING state indicates the cluster has been created and is fully usable.",
-            "The RECONCILING state indicates that some work is actively being done on the cluster, such as upgrading the master or node software. Details can be found in the `statusMessage` field.",
-            "The STOPPING state indicates the cluster is being deleted.",
-            "The ERROR state indicates the cluster is unusable. It will be automatically deleted. Details can be found in the `statusMessage` field.",
-            "The DEGRADED state indicates the cluster requires user action to restore full functionality. Details can be found in the `statusMessage` field."
-          ],
           "enum": [
             "STATUS_UNSPECIFIED",
             "PROVISIONING",
@@ -703,303 +946,52 @@
             "ERROR",
             "DEGRADED"
           ],
+          "enumDescriptions": [
+            "Not set.",
+            "The PROVISIONING state indicates the cluster is being created.",
+            "The RUNNING state indicates the cluster has been created and is fully usable.",
+            "The RECONCILING state indicates that some work is actively being done on the cluster, such as upgrading the master or node software. Details can be found in the `statusMessage` field.",
+            "The STOPPING state indicates the cluster is being deleted.",
+            "The ERROR state indicates the cluster is unusable. It will be automatically deleted. Details can be found in the `statusMessage` field.",
+            "The DEGRADED state indicates the cluster requires user action to restore full functionality. Details can be found in the `statusMessage` field."
+          ],
           "readOnly": true,
           "type": "string"
         },
-        "databaseEncryption": {
-          "$ref": "DatabaseEncryption"
-        },
-        "shieldedNodes": {
-          "$ref": "ShieldedNodes"
-        },
-        "instanceGroupUrls": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array",
-          "readOnly": true,
-          "deprecated": true
-        },
-        "location": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "nodeIpv4CidrSize": {
-          "format": "int32",
-          "type": "integer",
-          "readOnly": true
-        },
-        "satisfiesPzs": {
-          "readOnly": true,
-          "type": "boolean"
-        },
-        "autopilot": {
-          "$ref": "Autopilot"
-        },
-        "ipAllocationPolicy": {
-          "$ref": "IPAllocationPolicy"
-        },
-        "controlPlaneEgress": {
-          "$ref": "ControlPlaneEgress"
-        },
-        "name": {
-          "type": "string"
-        },
-        "releaseChannel": {
-          "$ref": "ReleaseChannel"
-        },
-        "meshCertificates": {
-          "$ref": "MeshCertificates"
-        },
-        "defaultMaxPodsConstraint": {
-          "$ref": "MaxPodsConstraint"
-        },
-        "privateClusterConfig": {
-          "$ref": "PrivateClusterConfig"
-        },
-        "nodeCreationConfig": {
-          "$ref": "NodeCreationConfig"
-        },
-        "currentNodeVersion": {
+        "statusMessage": {
           "deprecated": true,
           "readOnly": true,
-          "type": "string"
-        },
-        "conditions": {
-          "type": "array",
-          "items": {
-            "$ref": "StatusCondition"
-          }
-        },
-        "parentProductConfig": {
-          "$ref": "ParentProductConfig"
-        },
-        "rbacBindingConfig": {
-          "$ref": "RBACBindingConfig"
-        },
-        "gkeAutoUpgradeConfig": {
-          "$ref": "GkeAutoUpgradeConfig"
-        },
-        "nodePools": {
-          "type": "array",
-          "items": {
-            "$ref": "NodePool"
-          }
-        },
-        "managedMachineLearningDiagnosticsConfig": {
-          "$ref": "ManagedMachineLearningDiagnosticsConfig"
-        },
-        "etag": {
-          "type": "string"
-        },
-        "identityServiceConfig": {
-          "$ref": "IdentityServiceConfig"
-        },
-        "authenticatorGroupsConfig": {
-          "$ref": "AuthenticatorGroupsConfig"
-        },
-        "enableK8sBetaApis": {
-          "$ref": "K8sBetaAPIConfig"
-        },
-        "binaryAuthorization": {
-          "$ref": "BinaryAuthorization"
-        },
-        "notificationConfig": {
-          "$ref": "NotificationConfig"
-        },
-        "legacyAbac": {
-          "$ref": "LegacyAbac"
-        },
-        "expireTime": {
-          "type": "string",
-          "readOnly": true
-        },
-        "maintenancePolicy": {
-          "$ref": "MaintenancePolicy"
-        },
-        "loggingService": {
           "type": "string"
         },
         "subnetwork": {
           "type": "string"
         },
-        "loggingConfig": {
-          "$ref": "LoggingConfig"
-        },
-        "alphaClusterFeatureGates": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "id": {
-          "type": "string",
-          "readOnly": true
-        },
-        "controlPlaneEndpointsConfig": {
-          "$ref": "ControlPlaneEndpointsConfig"
-        },
-        "workloadIdentityConfig": {
-          "$ref": "WorkloadIdentityConfig"
-        },
-        "initialClusterVersion": {
-          "type": "string"
-        },
-        "secretSyncConfig": {
-          "$ref": "SecretSyncConfig"
-        },
-        "autoscaling": {
-          "$ref": "ClusterAutoscaling"
-        },
-        "clusterIpv4Cidr": {
-          "type": "string"
-        },
-        "networkConfig": {
-          "$ref": "NetworkConfig"
-        },
-        "currentEmulatedVersion": {
-          "type": "string",
-          "readOnly": true
-        },
-        "monitoringConfig": {
-          "$ref": "MonitoringConfig"
-        },
-        "podAutoscaling": {
-          "$ref": "PodAutoscaling"
-        },
         "tpuIpv4CidrBlock": {
-          "type": "string",
           "deprecated": true,
-          "readOnly": true
-        },
-        "locations": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "labelFingerprint": {
+          "readOnly": true,
           "type": "string"
-        },
-        "resourceLabels": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
-        },
-        "managedOpentelemetryConfig": {
-          "$ref": "ManagedOpenTelemetryConfig"
-        },
-        "masterAuthorizedNetworksConfig": {
-          "deprecated": true,
-          "$ref": "MasterAuthorizedNetworksConfig"
-        },
-        "enableKubernetesAlpha": {
-          "type": "boolean"
         },
         "userManagedKeysConfig": {
           "$ref": "UserManagedKeysConfig"
+        },
+        "verticalPodAutoscaling": {
+          "$ref": "VerticalPodAutoscaling"
+        },
+        "workloadIdentityConfig": {
+          "$ref": "WorkloadIdentityConfig"
         },
         "zone": {
           "deprecated": true,
           "readOnly": true,
           "type": "string"
-        },
-        "nodeConfig": {
-          "deprecated": true,
-          "$ref": "NodeConfig"
-        },
-        "anonymousAuthenticationConfig": {
-          "$ref": "AnonymousAuthenticationConfig"
-        },
-        "monitoringService": {
-          "type": "string"
-        },
-        "fleet": {
-          "$ref": "Fleet"
-        },
-        "rollbackSafeUpgrade": {
-          "$ref": "RollbackSafeUpgrade"
-        },
-        "secretManagerConfig": {
-          "$ref": "SecretManagerConfig"
-        },
-        "scheduleUpgradeConfig": {
-          "$ref": "ScheduleUpgradeConfig"
-        },
-        "statusMessage": {
-          "deprecated": true,
-          "type": "string",
-          "readOnly": true
-        },
-        "costManagementConfig": {
-          "$ref": "CostManagementConfig"
-        },
-        "confidentialNodes": {
-          "$ref": "ConfidentialNodes"
-        },
-        "enableTpu": {
-          "deprecated": true,
-          "type": "boolean"
-        },
-        "servicesIpv4Cidr": {
-          "type": "string",
-          "readOnly": true
-        },
-        "selfLink": {
-          "type": "string",
-          "readOnly": true
-        },
-        "enterpriseConfig": {
-          "$ref": "EnterpriseConfig",
-          "deprecated": true
-        },
-        "nodePoolDefaults": {
-          "$ref": "NodePoolDefaults"
-        },
-        "currentMasterVersion": {
-          "type": "string",
-          "readOnly": true
-        },
-        "verticalPodAutoscaling": {
-          "$ref": "VerticalPodAutoscaling"
-        },
-        "masterAuth": {
-          "$ref": "MasterAuth"
-        },
-        "endpoint": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "currentNodeCount": {
-          "format": "int32",
-          "readOnly": true,
-          "deprecated": true,
-          "type": "integer"
-        },
-        "nodePoolAutoConfig": {
-          "$ref": "NodePoolAutoConfig"
-        },
-        "resourceUsageExportConfig": {
-          "$ref": "ResourceUsageExportConfig"
-        },
-        "addonsConfig": {
-          "$ref": "AddonsConfig"
         }
       },
-      "id": "Cluster",
       "type": "object"
     },
     "ClusterAutoscaling": {
+      "id": "ClusterAutoscaling",
       "properties": {
-        "resourceLimits": {
-          "type": "array",
-          "items": {
-            "$ref": "ResourceLimit"
-          }
-        },
         "autopilotGeneralProfile": {
-          "type": "string",
           "enum": [
             "AUTOPILOT_GENERAL_PROFILE_UNSPECIFIED",
             "NO_PERFORMANCE",
@@ -1009,13 +1001,33 @@
             "Use default configuration.",
             "Avoid extra IP consumption.",
             "Use default configuration."
-          ]
+          ],
+          "type": "string"
         },
-        "scaleToZeroConfig": {
-          "$ref": "ScaleToZeroConfig"
+        "autoprovisioningLocations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "autoprovisioningNodePoolDefaults": {
           "$ref": "AutoprovisioningNodePoolDefaults"
+        },
+        "autoprovisioningRestrictionConfig": {
+          "$ref": "AutoprovisioningRestrictionConfig"
+        },
+        "autoscalingProfile": {
+          "enum": [
+            "PROFILE_UNSPECIFIED",
+            "OPTIMIZE_UTILIZATION",
+            "BALANCED"
+          ],
+          "enumDescriptions": [
+            "No change to autoscaling configuration.",
+            "Prioritize optimizing utilization of resources.",
+            "Use default (balanced) autoscaling configuration."
+          ],
+          "type": "string"
         },
         "defaultComputeClassConfig": {
           "$ref": "DefaultComputeClassConfig"
@@ -1023,36 +1035,22 @@
         "enableNodeAutoprovisioning": {
           "type": "boolean"
         },
-        "autoscalingProfile": {
-          "enumDescriptions": [
-            "No change to autoscaling configuration.",
-            "Prioritize optimizing utilization of resources.",
-            "Use default (balanced) autoscaling configuration."
-          ],
-          "type": "string",
-          "enum": [
-            "PROFILE_UNSPECIFIED",
-            "OPTIMIZE_UTILIZATION",
-            "BALANCED"
-          ]
-        },
-        "autoprovisioningRestrictionConfig": {
-          "$ref": "AutoprovisioningRestrictionConfig"
-        },
-        "autoprovisioningLocations": {
+        "resourceLimits": {
           "items": {
-            "type": "string"
+            "$ref": "ResourceLimit"
           },
           "type": "array"
+        },
+        "scaleToZeroConfig": {
+          "$ref": "ScaleToZeroConfig"
         }
       },
-      "id": "ClusterAutoscaling",
       "type": "object"
     },
     "ClusterNetworkPerformanceConfig": {
+      "id": "ClusterNetworkPerformanceConfig",
       "properties": {
         "totalEgressBandwidthTier": {
-          "type": "string",
           "enum": [
             "TIER_UNSPECIFIED",
             "TIER_1"
@@ -1060,20 +1058,16 @@
           "enumDescriptions": [
             "Default value",
             "Higher bandwidth, actual values based on VM size."
-          ]
+          ],
+          "type": "string"
         }
       },
-      "id": "ClusterNetworkPerformanceConfig",
       "type": "object"
     },
     "ClusterPolicyConfig": {
-      "type": "object",
       "id": "ClusterPolicyConfig",
       "properties": {
         "noStandardNodePools": {
-          "type": "boolean"
-        },
-        "noUnsafeWebhooks": {
           "type": "boolean"
         },
         "noSystemImpersonation": {
@@ -1081,16 +1075,24 @@
         },
         "noSystemMutation": {
           "type": "boolean"
+        },
+        "noUnsafeWebhooks": {
+          "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "CompliancePostureConfig": {
-      "id": "CompliancePostureConfig",
-      "type": "object",
       "deprecated": true,
+      "id": "CompliancePostureConfig",
       "properties": {
+        "complianceStandards": {
+          "items": {
+            "$ref": "ComplianceStandard"
+          },
+          "type": "array"
+        },
         "mode": {
-          "type": "string",
           "enum": [
             "MODE_UNSPECIFIED",
             "DISABLED",
@@ -1100,90 +1102,85 @@
             "Default value not specified.",
             "Disables Compliance Posture features on the cluster.",
             "Enables Compliance Posture features on the cluster."
-          ]
-        },
-        "complianceStandards": {
-          "type": "array",
-          "items": {
-            "$ref": "ComplianceStandard"
-          }
+          ],
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "ComplianceStandard": {
-      "type": "object",
+      "id": "ComplianceStandard",
       "properties": {
         "standard": {
           "type": "string"
         }
       },
-      "id": "ComplianceStandard"
+      "type": "object"
     },
     "ConfidentialNodes": {
       "id": "ConfidentialNodes",
       "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
         "confidentialInstanceType": {
+          "enum": [
+            "CONFIDENTIAL_INSTANCE_TYPE_UNSPECIFIED",
+            "SEV",
+            "SEV_SNP",
+            "TDX"
+          ],
           "enumDescriptions": [
             "No type specified. Do not use this value.",
             "AMD Secure Encrypted Virtualization.",
             "AMD Secure Encrypted Virtualization - Secure Nested Paging.",
             "Intel Trust Domain eXtension."
           ],
-          "type": "string",
-          "enum": [
-            "CONFIDENTIAL_INSTANCE_TYPE_UNSPECIFIED",
-            "SEV",
-            "SEV_SNP",
-            "TDX"
-          ]
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
         }
       },
       "type": "object"
     },
     "ConfigConnectorConfig": {
-      "type": "object",
       "id": "ConfigConnectorConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "ConsumptionMeteringConfig": {
-      "type": "object",
       "id": "ConsumptionMeteringConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "ContainerdConfig": {
-      "type": "object",
+      "id": "ContainerdConfig",
       "properties": {
+        "privateRegistryAccessConfig": {
+          "$ref": "PrivateRegistryAccessConfig"
+        },
         "registryHosts": {
-          "type": "array",
           "items": {
             "$ref": "RegistryHostConfig"
-          }
+          },
+          "type": "array"
         },
         "writableCgroups": {
           "$ref": "WritableCgroups"
-        },
-        "privateRegistryAccessConfig": {
-          "$ref": "PrivateRegistryAccessConfig"
         }
       },
-      "id": "ContainerdConfig"
+      "type": "object"
     },
     "ControlPlaneEgress": {
-      "type": "object",
+      "id": "ControlPlaneEgress",
       "properties": {
         "mode": {
-          "type": "string",
           "enum": [
             "MODE_UNSPECIFIED",
             "VIA_CONTROL_PLANE",
@@ -1193,48 +1190,49 @@
             "Default value not specified.",
             "Control plane has public IP and no restriction on egress.",
             "No public IP on control plane and only internal allowlisted egress."
-          ]
+          ],
+          "type": "string"
         }
       },
-      "id": "ControlPlaneEgress"
+      "type": "object"
     },
     "ControlPlaneEndpointsConfig": {
+      "id": "ControlPlaneEndpointsConfig",
       "properties": {
-        "ipEndpointsConfig": {
-          "$ref": "IPEndpointsConfig"
-        },
         "dnsEndpointConfig": {
           "$ref": "DNSEndpointConfig"
+        },
+        "ipEndpointsConfig": {
+          "$ref": "IPEndpointsConfig"
         }
       },
-      "type": "object",
-      "id": "ControlPlaneEndpointsConfig"
+      "type": "object"
     },
     "CostManagementConfig": {
+      "id": "CostManagementConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "CostManagementConfig"
+      "type": "object"
     },
     "CrashLoopBackOffConfig": {
+      "id": "CrashLoopBackOffConfig",
       "properties": {
         "maxContainerRestartPeriod": {
           "type": "string"
         }
       },
-      "type": "object",
-      "id": "CrashLoopBackOffConfig"
+      "type": "object"
     },
     "CustomImageConfig": {
       "id": "CustomImageConfig",
       "properties": {
-        "imageProject": {
+        "image": {
           "type": "string"
         },
-        "image": {
+        "imageProject": {
           "type": "string"
         }
       },
@@ -1250,30 +1248,12 @@
       "type": "object"
     },
     "DNSConfig": {
-      "type": "object",
       "id": "DNSConfig",
       "properties": {
-        "clusterDnsDomain": {
-          "type": "string"
-        },
-        "clusterDnsScope": {
-          "enumDescriptions": [
-            "Default value, will be inferred as cluster scope.",
-            "DNS records are accessible from within the cluster.",
-            "DNS records are accessible from within the VPC."
-          ],
-          "type": "string",
-          "enum": [
-            "DNS_SCOPE_UNSPECIFIED",
-            "CLUSTER_SCOPE",
-            "VPC_SCOPE"
-          ]
-        },
         "additiveVpcScopeDnsDomain": {
           "type": "string"
         },
         "clusterDns": {
-          "type": "string",
           "enum": [
             "PROVIDER_UNSPECIFIED",
             "PLATFORM_DEFAULT",
@@ -1285,9 +1265,27 @@
             "Use GKE default DNS provider(kube-dns) for DNS resolution.",
             "Use CloudDNS for DNS resolution.",
             "Use KubeDNS for DNS resolution."
-          ]
+          ],
+          "type": "string"
+        },
+        "clusterDnsDomain": {
+          "type": "string"
+        },
+        "clusterDnsScope": {
+          "enum": [
+            "DNS_SCOPE_UNSPECIFIED",
+            "CLUSTER_SCOPE",
+            "VPC_SCOPE"
+          ],
+          "enumDescriptions": [
+            "Default value, will be inferred as cluster scope.",
+            "DNS records are accessible from within the cluster.",
+            "DNS records are accessible from within the VPC."
+          ],
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "DNSEndpointConfig": {
       "id": "DNSEndpointConfig",
@@ -1298,17 +1296,18 @@
         "enableK8sCertsViaDns": {
           "type": "boolean"
         },
-        "endpoint": {
-          "type": "string",
-          "readOnly": true
-        },
         "enableK8sTokensViaDns": {
           "type": "boolean"
+        },
+        "endpoint": {
+          "readOnly": true,
+          "type": "string"
         }
       },
       "type": "object"
     },
     "DailyMaintenanceWindow": {
+      "id": "DailyMaintenanceWindow",
       "properties": {
         "duration": {
           "readOnly": true,
@@ -1318,32 +1317,24 @@
           "type": "string"
         }
       },
-      "type": "object",
-      "id": "DailyMaintenanceWindow"
+      "type": "object"
     },
     "DatabaseEncryption": {
-      "type": "object",
+      "id": "DatabaseEncryption",
       "properties": {
-        "decryptionKeys": {
-          "readOnly": true,
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "keyName": {
-          "type": "string"
-        },
-        "lastOperationErrors": {
-          "type": "array",
-          "items": {
-            "$ref": "OperationError"
-          },
-          "readOnly": true
-        },
         "currentState": {
-          "type": "string",
-          "readOnly": true,
+          "enum": [
+            "CURRENT_STATE_UNSPECIFIED",
+            "CURRENT_STATE_ENCRYPTED",
+            "CURRENT_STATE_DECRYPTED",
+            "CURRENT_STATE_ENCRYPTION_PENDING",
+            "CURRENT_STATE_ENCRYPTION_ERROR",
+            "CURRENT_STATE_DECRYPTION_PENDING",
+            "CURRENT_STATE_DECRYPTION_ERROR",
+            "CURRENT_STATE_ALL_OBJECTS_ENCRYPTION_ENABLED",
+            "CURRENT_STATE_ALL_OBJECTS_ENCRYPTION_PENDING",
+            "CURRENT_STATE_ALL_OBJECTS_ENCRYPTION_ERROR"
+          ],
           "enumDescriptions": [
             "Should never be set",
             "Secrets in etcd are encrypted.",
@@ -1356,21 +1347,27 @@
             "Enablement of the encryption of all objects in storage is pending.",
             "Enabling encryption of all objects in storage encountered an error."
           ],
-          "enum": [
-            "CURRENT_STATE_UNSPECIFIED",
-            "CURRENT_STATE_ENCRYPTED",
-            "CURRENT_STATE_DECRYPTED",
-            "CURRENT_STATE_ENCRYPTION_PENDING",
-            "CURRENT_STATE_ENCRYPTION_ERROR",
-            "CURRENT_STATE_DECRYPTION_PENDING",
-            "CURRENT_STATE_DECRYPTION_ERROR",
-            "CURRENT_STATE_ALL_OBJECTS_ENCRYPTION_ENABLED",
-            "CURRENT_STATE_ALL_OBJECTS_ENCRYPTION_PENDING",
-            "CURRENT_STATE_ALL_OBJECTS_ENCRYPTION_ERROR"
-          ]
+          "readOnly": true,
+          "type": "string"
+        },
+        "decryptionKeys": {
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "keyName": {
+          "type": "string"
+        },
+        "lastOperationErrors": {
+          "items": {
+            "$ref": "OperationError"
+          },
+          "readOnly": true,
+          "type": "array"
         },
         "state": {
-          "type": "string",
           "enum": [
             "UNKNOWN",
             "ENCRYPTED",
@@ -1382,57 +1379,58 @@
             "Secrets in etcd are encrypted.",
             "Secrets in etcd are stored in plain text (at etcd level) - this is unrelated to Compute Engine level full disk encryption.",
             "Encryption of all objects in the storage is enabled. There is no guarantee that all objects in the storage are encrypted, but eventually they will be."
-          ]
+          ],
+          "type": "string"
         }
       },
-      "id": "DatabaseEncryption"
+      "type": "object"
     },
     "DataplaneV2Config": {
+      "id": "DataplaneV2Config",
       "properties": {
         "scalabilityMode": {
+          "enum": [
+            "SCALABILITY_MODE_UNSPECIFIED",
+            "DISABLED",
+            "SCALE_OPTIMIZED"
+          ],
           "enumDescriptions": [
             "Default value.",
             "Disables the scale optimized mode for DPv2.",
             "Enables the scale optimized mode for DPv2."
           ],
-          "type": "string",
-          "enum": [
-            "SCALABILITY_MODE_UNSPECIFIED",
-            "DISABLED",
-            "SCALE_OPTIMIZED"
-          ]
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "DataplaneV2Config"
+      "type": "object"
     },
     "Date": {
-      "type": "object",
+      "id": "Date",
       "properties": {
         "day": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "year": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
         },
         "month": {
           "format": "int32",
           "type": "integer"
+        },
+        "year": {
+          "format": "int32",
+          "type": "integer"
         }
       },
-      "id": "Date"
+      "type": "object"
     },
     "DedicatedLocalSsdProfile": {
+      "id": "DedicatedLocalSsdProfile",
       "properties": {
         "diskCount": {
           "format": "int64",
           "type": "string"
         }
       },
-      "type": "object",
-      "id": "DedicatedLocalSsdProfile"
+      "type": "object"
     },
     "DefaultComputeClassConfig": {
       "id": "DefaultComputeClassConfig",
@@ -1447,17 +1445,16 @@
       "type": "object"
     },
     "DefaultSnatStatus": {
-      "type": "object",
+      "id": "DefaultSnatStatus",
       "properties": {
         "disabled": {
           "type": "boolean"
         }
       },
-      "id": "DefaultSnatStatus"
+      "type": "object"
     },
     "DiskIoScheduler": {
       "id": "DiskIoScheduler",
-      "type": "object",
       "properties": {
         "nodeAttachedDiskIoScheduler": {
           "type": "string"
@@ -1465,13 +1462,20 @@
         "nodeSystemIoScheduler": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "DisruptionBudget": {
+      "id": "DisruptionBudget",
       "properties": {
         "lastDisruptionTime": {
-          "readOnly": true,
           "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
+        },
+        "lastMinorVersionDisruptionTime": {
+          "format": "google-datetime",
+          "readOnly": true,
           "type": "string"
         },
         "minorVersionDisruptionInterval": {
@@ -1481,14 +1485,8 @@
         "patchVersionDisruptionInterval": {
           "format": "google-duration",
           "type": "string"
-        },
-        "lastMinorVersionDisruptionTime": {
-          "format": "google-datetime",
-          "readOnly": true,
-          "type": "string"
         }
       },
-      "id": "DisruptionBudget",
       "type": "object"
     },
     "DnsCacheConfig": {
@@ -1501,72 +1499,72 @@
       "type": "object"
     },
     "EncryptionConfig": {
-      "type": "object",
+      "id": "EncryptionConfig",
       "properties": {
         "disabled": {
           "type": "boolean"
         }
       },
-      "id": "EncryptionConfig"
+      "type": "object"
     },
     "EnterpriseConfig": {
-      "type": "object",
-      "id": "EnterpriseConfig",
       "deprecated": true,
+      "id": "EnterpriseConfig",
       "properties": {
-        "desiredTier": {
-          "type": "string",
+        "clusterTier": {
           "enum": [
             "CLUSTER_TIER_UNSPECIFIED",
             "STANDARD",
             "ENTERPRISE"
           ],
-          "enumDescriptions": [
-            "CLUSTER_TIER_UNSPECIFIED is when cluster_tier is not set.",
-            "STANDARD indicates a standard GKE cluster.",
-            "ENTERPRISE indicates a GKE Enterprise cluster."
-          ]
-        },
-        "clusterTier": {
           "enumDescriptions": [
             "CLUSTER_TIER_UNSPECIFIED is when cluster_tier is not set.",
             "STANDARD indicates a standard GKE cluster.",
             "ENTERPRISE indicates a GKE Enterprise cluster."
           ],
           "readOnly": true,
-          "type": "string",
+          "type": "string"
+        },
+        "desiredTier": {
           "enum": [
             "CLUSTER_TIER_UNSPECIFIED",
             "STANDARD",
             "ENTERPRISE"
-          ]
-        }
-      }
-    },
-    "EphemeralLocalSsdProfile": {
-      "type": "object",
-      "properties": {
-        "swapSizeGib": {
-          "type": "string",
-          "format": "int64"
-        },
-        "swapSizePercent": {
-          "type": "integer",
-          "format": "int32"
+          ],
+          "enumDescriptions": [
+            "CLUSTER_TIER_UNSPECIFIED is when cluster_tier is not set.",
+            "STANDARD indicates a standard GKE cluster.",
+            "ENTERPRISE indicates a GKE Enterprise cluster."
+          ],
+          "type": "string"
         }
       },
-      "id": "EphemeralLocalSsdProfile"
+      "type": "object"
+    },
+    "EphemeralLocalSsdProfile": {
+      "id": "EphemeralLocalSsdProfile",
+      "properties": {
+        "swapSizeGib": {
+          "format": "int64",
+          "type": "string"
+        },
+        "swapSizePercent": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "type": "object"
     },
     "EphemeralStorageLocalSsdConfig": {
       "id": "EphemeralStorageLocalSsdConfig",
       "properties": {
-        "ephemeralCapacityGb": {
-          "format": "int64",
-          "type": "string"
-        },
         "dataCacheCount": {
           "format": "int32",
           "type": "integer"
+        },
+        "ephemeralCapacityGb": {
+          "format": "int64",
+          "type": "string"
         },
         "localSsdCount": {
           "format": "int32",
@@ -1578,50 +1576,43 @@
     "EtcHostsEntry": {
       "id": "EtcHostsEntry",
       "properties": {
-        "ip": {
+        "host": {
           "type": "string"
         },
-        "host": {
+        "ip": {
           "type": "string"
         }
       },
       "type": "object"
     },
     "EvictionGracePeriod": {
+      "id": "EvictionGracePeriod",
       "properties": {
-        "nodefsAvailable": {
-          "type": "string"
-        },
-        "memoryAvailable": {
+        "imagefsAvailable": {
           "type": "string"
         },
         "imagefsInodesFree": {
           "type": "string"
         },
-        "imagefsAvailable": {
+        "memoryAvailable": {
           "type": "string"
         },
-        "pidAvailable": {
+        "nodefsAvailable": {
           "type": "string"
         },
         "nodefsInodesFree": {
           "type": "string"
+        },
+        "pidAvailable": {
+          "type": "string"
         }
       },
-      "id": "EvictionGracePeriod",
       "type": "object"
     },
     "EvictionMinimumReclaim": {
       "id": "EvictionMinimumReclaim",
-      "type": "object",
       "properties": {
         "imagefsAvailable": {
-          "type": "string"
-        },
-        "nodefsInodesFree": {
-          "type": "string"
-        },
-        "nodefsAvailable": {
           "type": "string"
         },
         "imagefsInodesFree": {
@@ -1630,34 +1621,41 @@
         "memoryAvailable": {
           "type": "string"
         },
-        "pidAvailable": {
-          "type": "string"
-        }
-      }
-    },
-    "EvictionSignals": {
-      "properties": {
-        "imagefsAvailable": {
-          "type": "string"
-        },
         "nodefsAvailable": {
           "type": "string"
         },
-        "memoryAvailable": {
-          "type": "string"
-        },
         "nodefsInodesFree": {
-          "type": "string"
-        },
-        "imagefsInodesFree": {
           "type": "string"
         },
         "pidAvailable": {
           "type": "string"
         }
       },
-      "type": "object",
-      "id": "EvictionSignals"
+      "type": "object"
+    },
+    "EvictionSignals": {
+      "id": "EvictionSignals",
+      "properties": {
+        "imagefsAvailable": {
+          "type": "string"
+        },
+        "imagefsInodesFree": {
+          "type": "string"
+        },
+        "memoryAvailable": {
+          "type": "string"
+        },
+        "nodefsAvailable": {
+          "type": "string"
+        },
+        "nodefsInodesFree": {
+          "type": "string"
+        },
+        "pidAvailable": {
+          "type": "string"
+        }
+      },
+      "type": "object"
     },
     "ExclusionUntilEndOfSupport": {
       "id": "ExclusionUntilEndOfSupport",
@@ -1665,12 +1663,12 @@
         "enabled": {
           "type": "boolean"
         },
-        "startTime": {
-          "format": "google-datetime",
-          "type": "string",
-          "readOnly": true
-        },
         "endTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
+        },
+        "startTime": {
           "format": "google-datetime",
           "readOnly": true,
           "type": "string"
@@ -1679,20 +1677,19 @@
       "type": "object"
     },
     "FastSocket": {
+      "id": "FastSocket",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "id": "FastSocket",
       "type": "object"
     },
     "Filter": {
+      "id": "Filter",
       "properties": {
         "eventType": {
-          "type": "array",
           "items": {
-            "type": "string",
             "enum": [
               "EVENT_TYPE_UNSPECIFIED",
               "UPGRADE_AVAILABLE_EVENT",
@@ -1706,71 +1703,72 @@
               "Corresponds with UpgradeEvent.",
               "Corresponds with SecurityBulletinEvent.",
               "Corresponds with UpgradeInfoEvent."
-            ]
-          }
+            ],
+            "type": "string"
+          },
+          "type": "array"
         }
       },
-      "type": "object",
-      "id": "Filter"
+      "type": "object"
     },
     "Fleet": {
-      "type": "object",
+      "id": "Fleet",
       "properties": {
         "membership": {
-          "type": "string",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
         },
         "membershipType": {
+          "enum": [
+            "MEMBERSHIP_TYPE_UNSPECIFIED",
+            "LIGHTWEIGHT"
+          ],
           "enumDescriptions": [
             "The MembershipType is not set.",
             "The membership supports only lightweight compatible features."
           ],
-          "type": "string",
-          "enum": [
-            "MEMBERSHIP_TYPE_UNSPECIFIED",
-            "LIGHTWEIGHT"
-          ]
-        },
-        "project": {
           "type": "string"
         },
         "preRegistered": {
-          "type": "boolean",
-          "readOnly": true
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
         }
       },
-      "id": "Fleet"
+      "type": "object"
     },
     "GCPSecretManagerCertificateConfig": {
+      "id": "GCPSecretManagerCertificateConfig",
       "properties": {
         "secretUri": {
           "type": "string"
         }
       },
-      "id": "GCPSecretManagerCertificateConfig",
       "type": "object"
     },
     "GPUDirectConfig": {
       "id": "GPUDirectConfig",
-      "type": "object",
       "properties": {
         "gpuDirectStrategy": {
+          "enum": [
+            "GPU_DIRECT_STRATEGY_UNSPECIFIED",
+            "RDMA"
+          ],
           "enumDescriptions": [
             "Default value. No GPU Direct strategy is enabled on the node.",
             "GPUDirect-RDMA on A3 Ultra, and A4 machine types"
           ],
-          "type": "string",
-          "enum": [
-            "GPU_DIRECT_STRATEGY_UNSPECIFIED",
-            "RDMA"
-          ]
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "GPUDriverInstallationConfig": {
+      "id": "GPUDriverInstallationConfig",
       "properties": {
         "gpuDriverVersion": {
-          "type": "string",
           "enum": [
             "GPU_DRIVER_VERSION_UNSPECIFIED",
             "INSTALLATION_DISABLED",
@@ -1784,23 +1782,19 @@
             "\"Default\" GPU driver in COS and Ubuntu.",
             "\"Latest\" GPU driver in COS.",
             "\"Specific\" GPU driver in COS. If used, the specific_version field must be also set."
-          ]
+          ],
+          "type": "string"
         },
         "specificVersion": {
           "type": "string"
         }
       },
-      "type": "object",
-      "id": "GPUDriverInstallationConfig"
+      "type": "object"
     },
     "GPUSharingConfig": {
+      "id": "GPUSharingConfig",
       "properties": {
-        "maxSharedClientsPerGpu": {
-          "format": "int64",
-          "type": "string"
-        },
         "gpuSharingStrategy": {
-          "type": "string",
           "enum": [
             "GPU_SHARING_STRATEGY_UNSPECIFIED",
             "TIME_SHARING",
@@ -1810,23 +1804,20 @@
             "Default value.",
             "GPUs are time-shared between containers.",
             "GPUs are shared between containers with NVIDIA MPS."
-          ]
+          ],
+          "type": "string"
+        },
+        "maxSharedClientsPerGpu": {
+          "format": "int64",
+          "type": "string"
         }
       },
-      "id": "GPUSharingConfig",
       "type": "object"
     },
     "GatewayAPIConfig": {
       "id": "GatewayAPIConfig",
-      "type": "object",
       "properties": {
         "channel": {
-          "enumDescriptions": [
-            "Default value.",
-            "Gateway API support is disabled",
-            "Deprecated: use CHANNEL_STANDARD instead. Gateway API support is enabled, experimental CRDs are installed",
-            "Gateway API support is enabled, standard CRDs are installed"
-          ],
           "enum": [
             "CHANNEL_UNSPECIFIED",
             "CHANNEL_DISABLED",
@@ -1839,27 +1830,34 @@
             true,
             false
           ],
+          "enumDescriptions": [
+            "Default value.",
+            "Gateway API support is disabled",
+            "Deprecated: use CHANNEL_STANDARD instead. Gateway API support is enabled, experimental CRDs are installed",
+            "Gateway API support is enabled, standard CRDs are installed"
+          ],
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "GcePersistentDiskCsiDriverConfig": {
+      "id": "GcePersistentDiskCsiDriverConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "GcePersistentDiskCsiDriverConfig"
+      "type": "object"
     },
     "GcfsConfig": {
+      "id": "GcfsConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "GcfsConfig"
+      "type": "object"
     },
     "GcpFilestoreCsiDriverConfig": {
       "id": "GcpFilestoreCsiDriverConfig",
@@ -1872,92 +1870,77 @@
     },
     "GcsFuseCsiDriverConfig": {
       "id": "GcsFuseCsiDriverConfig",
-      "type": "object",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "GkeAutoUpgradeConfig": {
-      "type": "object",
+      "id": "GkeAutoUpgradeConfig",
       "properties": {
         "patchMode": {
+          "enum": [
+            "PATCH_MODE_UNSPECIFIED",
+            "ACCELERATED"
+          ],
           "enumDescriptions": [
             "PATCH_MODE_UNSPECIFIED defaults to using the upgrade target from the channel's patch upgrade targets as the upgrade target for the version.",
             "ACCELERATED denotes that the latest patch build in the channel should be used as the upgrade target for the version."
           ],
-          "type": "string",
-          "enum": [
-            "PATCH_MODE_UNSPECIFIED",
-            "ACCELERATED"
-          ]
+          "type": "string"
         }
       },
-      "id": "GkeAutoUpgradeConfig"
+      "type": "object"
     },
     "GkeBackupAgentConfig": {
+      "id": "GkeBackupAgentConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "id": "GkeBackupAgentConfig",
       "type": "object"
     },
     "GranularNATConfig": {
+      "id": "GranularNATConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "GranularNATConfig"
+      "type": "object"
     },
     "HighScaleCheckpointingConfig": {
-      "type": "object",
       "id": "HighScaleCheckpointingConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "HorizontalPodAutoscaling": {
       "id": "HorizontalPodAutoscaling",
-      "type": "object",
       "properties": {
         "disabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "HostConfig": {
+      "id": "HostConfig",
       "properties": {
-        "overridePath": {
-          "type": "boolean"
-        },
         "ca": {
-          "type": "array",
           "items": {
             "$ref": "CertificateConfig"
-          }
-        },
-        "header": {
-          "items": {
-            "$ref": "RegistryHeader"
-          },
-          "type": "array"
-        },
-        "client": {
-          "items": {
-            "$ref": "CertificateConfigPair"
           },
           "type": "array"
         },
         "capabilities": {
           "items": {
-            "type": "string",
             "enum": [
               "HOST_CAPABILITY_UNSPECIFIED",
               "HOST_CAPABILITY_PULL",
@@ -1969,19 +1952,34 @@
               "Pull represents the capability to fetch manifests and blobs by digest.",
               "Resolve represents the capability to fetch manifests by name.",
               "Push represents the capability to push blobs and manifests."
-            ]
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "client": {
+          "items": {
+            "$ref": "CertificateConfigPair"
           },
           "type": "array"
         },
         "dialTimeout": {
-          "type": "string",
-          "format": "google-duration"
+          "format": "google-duration",
+          "type": "string"
+        },
+        "header": {
+          "items": {
+            "$ref": "RegistryHeader"
+          },
+          "type": "array"
         },
         "host": {
           "type": "string"
+        },
+        "overridePath": {
+          "type": "boolean"
         }
       },
-      "id": "HostConfig",
       "type": "object"
     },
     "HttpLoadBalancing": {
@@ -1994,95 +1992,55 @@
       "type": "object"
     },
     "HugepagesConfig": {
-      "type": "object",
+      "id": "HugepagesConfig",
       "properties": {
         "hugepageSize1g": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
         },
         "hugepageSize2m": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
         }
       },
-      "id": "HugepagesConfig"
+      "type": "object"
     },
     "IPAllocationPolicy": {
-      "type": "object",
+      "id": "IPAllocationPolicy",
       "properties": {
-        "servicesIpv4CidrBlock": {
-          "type": "string"
-        },
-        "clusterIpv4CidrBlock": {
-          "type": "string"
-        },
-        "podCidrOverprovisionConfig": {
-          "$ref": "PodCIDROverprovisionConfig"
+        "additionalIpRangesConfigs": {
+          "items": {
+            "$ref": "AdditionalIPRangesConfig"
+          },
+          "readOnly": true,
+          "type": "array"
         },
         "additionalPodRangesConfig": {
           "$ref": "AdditionalPodRangesConfig",
           "readOnly": true
         },
-        "subnetIpv6CidrBlock": {
-          "type": "string",
-          "readOnly": true
-        },
-        "servicesIpv6CidrBlock": {
-          "type": "string",
-          "readOnly": true
-        },
-        "useIpAliases": {
-          "type": "boolean"
-        },
-        "subnetworkName": {
-          "type": "string"
-        },
-        "networkTierConfig": {
-          "$ref": "NetworkTierConfig"
-        },
-        "servicesSecondaryRangeName": {
-          "type": "string"
-        },
-        "createSubnetwork": {
-          "type": "boolean"
-        },
-        "stackType": {
-          "type": "string",
-          "enum": [
-            "STACK_TYPE_UNSPECIFIED",
-            "IPV4",
-            "IPV4_IPV6"
-          ],
-          "enumDescriptions": [
-            "Default value, will be defaulted as IPV4 only",
-            "Cluster is IPV4 only",
-            "Cluster can use both IPv4 and IPv6"
-          ]
-        },
-        "additionalIpRangesConfigs": {
-          "items": {
-            "$ref": "AdditionalIPRangesConfig"
-          },
-          "type": "array",
-          "readOnly": true
-        },
         "autoIpamConfig": {
           "$ref": "AutoIpamConfig"
-        },
-        "defaultPodIpv4RangeUtilization": {
-          "format": "double",
-          "type": "number",
-          "readOnly": true
         },
         "clusterIpv4Cidr": {
           "deprecated": true,
           "type": "string"
         },
-        "useRoutes": {
+        "clusterIpv4CidrBlock": {
+          "type": "string"
+        },
+        "clusterSecondaryRangeName": {
+          "type": "string"
+        },
+        "createSubnetwork": {
           "type": "boolean"
         },
+        "defaultPodIpv4RangeUtilization": {
+          "format": "double",
+          "readOnly": true,
+          "type": "number"
+        },
         "ipv6AccessType": {
-          "type": "string",
           "enum": [
             "IPV6_ACCESS_TYPE_UNSPECIFIED",
             "INTERNAL",
@@ -2092,73 +2050,110 @@
             "Default value, will be defaulted as type external.",
             "Access type internal (all v6 addresses are internal IPs)",
             "Access type external (all v6 addresses are external IPs)"
-          ]
+          ],
+          "type": "string"
         },
-        "tpuIpv4CidrBlock": {
-          "type": "string",
-          "deprecated": true
+        "networkTierConfig": {
+          "$ref": "NetworkTierConfig"
+        },
+        "nodeIpv4Cidr": {
+          "deprecated": true,
+          "type": "string"
         },
         "nodeIpv4CidrBlock": {
           "type": "string"
+        },
+        "podCidrOverprovisionConfig": {
+          "$ref": "PodCIDROverprovisionConfig"
         },
         "servicesIpv4Cidr": {
           "deprecated": true,
           "type": "string"
         },
-        "clusterSecondaryRangeName": {
+        "servicesIpv4CidrBlock": {
           "type": "string"
         },
-        "nodeIpv4Cidr": {
-          "type": "string",
-          "deprecated": true
+        "servicesIpv6CidrBlock": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "servicesSecondaryRangeName": {
+          "type": "string"
+        },
+        "stackType": {
+          "enum": [
+            "STACK_TYPE_UNSPECIFIED",
+            "IPV4",
+            "IPV4_IPV6"
+          ],
+          "enumDescriptions": [
+            "Default value, will be defaulted as IPV4 only",
+            "Cluster is IPV4 only",
+            "Cluster can use both IPv4 and IPv6"
+          ],
+          "type": "string"
+        },
+        "subnetIpv6CidrBlock": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "subnetworkName": {
+          "type": "string"
+        },
+        "tpuIpv4CidrBlock": {
+          "deprecated": true,
+          "type": "string"
+        },
+        "useIpAliases": {
+          "type": "boolean"
+        },
+        "useRoutes": {
+          "type": "boolean"
         }
       },
-      "id": "IPAllocationPolicy"
+      "type": "object"
     },
     "IPEndpointsConfig": {
-      "type": "object",
+      "id": "IPEndpointsConfig",
       "properties": {
+        "authorizedNetworksConfig": {
+          "$ref": "MasterAuthorizedNetworksConfig"
+        },
+        "enablePublicEndpoint": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "globalAccess": {
+          "type": "boolean"
+        },
+        "privateEndpoint": {
+          "readOnly": true,
+          "type": "string"
+        },
         "privateEndpointSubnetwork": {
           "type": "string"
         },
         "publicEndpoint": {
           "readOnly": true,
           "type": "string"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "enablePublicEndpoint": {
-          "type": "boolean"
-        },
-        "globalAccess": {
-          "type": "boolean"
-        },
-        "authorizedNetworksConfig": {
-          "$ref": "MasterAuthorizedNetworksConfig"
-        },
-        "privateEndpoint": {
-          "readOnly": true,
-          "type": "string"
         }
       },
-      "id": "IPEndpointsConfig"
+      "type": "object"
     },
     "IdentityServiceConfig": {
+      "id": "IdentityServiceConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "IdentityServiceConfig"
+      "type": "object"
     },
     "InitScript": {
+      "id": "InitScript",
       "properties": {
-        "gcsGeneration": {
-          "format": "int64",
-          "type": "string"
-        },
         "args": {
           "items": {
             "type": "string"
@@ -2168,40 +2163,43 @@
         "gcpSecretManagerSecretUri": {
           "type": "string"
         },
+        "gcsGeneration": {
+          "format": "int64",
+          "type": "string"
+        },
         "gcsUri": {
           "type": "string"
         }
       },
-      "type": "object",
-      "id": "InitScript"
+      "type": "object"
     },
     "K8sBetaAPIConfig": {
-      "type": "object",
+      "id": "K8sBetaAPIConfig",
       "properties": {
         "enabledApis": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         }
       },
-      "id": "K8sBetaAPIConfig"
+      "type": "object"
     },
     "KernelCommandlineOverrides": {
+      "id": "KernelCommandlineOverrides",
       "properties": {
         "initOnAlloc": {
+          "enum": [
+            "INIT_ON_ALLOC_UNSPECIFIED",
+            "INIT_ON_ALLOC_OFF"
+          ],
           "enumDescriptions": [
             "Default value. GKE will not modify the kernel configuration.",
             "Disable init_on_alloc."
           ],
-          "type": "string",
-          "enum": [
-            "INIT_ON_ALLOC_UNSPECIFIED",
-            "INIT_ON_ALLOC_OFF"
-          ]
+          "type": "string"
         },
         "specRstackOverflow": {
-          "type": "string",
           "enum": [
             "SPEC_RSTACK_OVERFLOW_UNSPECIFIED",
             "SPEC_RSTACK_OVERFLOW_OFF"
@@ -2209,13 +2207,14 @@
           "enumDescriptions": [
             "Default value. GKE will not modify the kernel configuration.",
             "Disable spec_rstack_overflow."
-          ]
+          ],
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "KernelCommandlineOverrides"
+      "type": "object"
     },
     "KernelOverrides": {
+      "id": "KernelOverrides",
       "properties": {
         "kernelCommandlineOverrides": {
           "$ref": "KernelCommandlineOverrides"
@@ -2224,36 +2223,35 @@
           "$ref": "LRUGen"
         }
       },
-      "type": "object",
-      "id": "KernelOverrides"
+      "type": "object"
     },
     "KubeletCertInfo": {
       "id": "KubeletCertInfo",
-      "type": "object",
       "properties": {
         "nonTpmBootstrapCertExpireTime": {
-          "readOnly": true,
           "format": "google-datetime",
+          "readOnly": true,
           "type": "string"
         },
         "tpmBootstrapCertExpireTime": {
-          "type": "string",
           "format": "google-datetime",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "KubernetesDashboard": {
+      "id": "KubernetesDashboard",
       "properties": {
         "disabled": {
           "type": "boolean"
         }
       },
-      "id": "KubernetesDashboard",
       "type": "object"
     },
     "LRUGen": {
-      "type": "object",
+      "id": "LRUGen",
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -2263,29 +2261,42 @@
           "type": "integer"
         }
       },
-      "id": "LRUGen"
+      "type": "object"
     },
     "LegacyAbac": {
-      "type": "object",
+      "id": "LegacyAbac",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "id": "LegacyAbac"
+      "type": "object"
     },
     "LinuxNodeConfig": {
-      "type": "object",
       "id": "LinuxNodeConfig",
       "properties": {
         "accurateTimeConfig": {
           "$ref": "AccurateTimeConfig"
         },
-        "kernelOverrides": {
-          "$ref": "KernelOverrides"
+        "additionalEtcHosts": {
+          "items": {
+            "$ref": "EtcHostsEntry"
+          },
+          "type": "array"
+        },
+        "additionalEtcResolvConf": {
+          "items": {
+            "$ref": "ResolvedConfEntry"
+          },
+          "type": "array"
+        },
+        "additionalEtcSystemdResolvedConf": {
+          "items": {
+            "$ref": "ResolvedConfEntry"
+          },
+          "type": "array"
         },
         "cgroupMode": {
-          "type": "string",
           "enum": [
             "CGROUP_MODE_UNSPECIFIED",
             "CGROUP_MODE_V1",
@@ -2295,69 +2306,48 @@
             "CGROUP_MODE_UNSPECIFIED is when unspecified cgroup configuration is used. The default for the GKE node OS image will be used.",
             "CGROUP_MODE_V1 specifies to use cgroupv1 for the cgroup configuration on the node image.",
             "CGROUP_MODE_V2 specifies to use cgroupv2 for the cgroup configuration on the node image."
-          ]
-        },
-        "sysctls": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "additionalEtcResolvConf": {
-          "items": {
-            "$ref": "ResolvedConfEntry"
-          },
-          "type": "array"
-        },
-        "diskIoScheduler": {
-          "$ref": "DiskIoScheduler"
-        },
-        "swapConfig": {
-          "$ref": "SwapConfig"
-        },
-        "additionalEtcHosts": {
-          "items": {
-            "$ref": "EtcHostsEntry"
-          },
-          "type": "array"
-        },
-        "timeZone": {
+          ],
           "type": "string"
-        },
-        "nodeKernelModuleLoading": {
-          "$ref": "NodeKernelModuleLoading"
-        },
-        "hugepages": {
-          "$ref": "HugepagesConfig"
-        },
-        "nodeVfioConfig": {
-          "$ref": "NodeVfioConfig"
-        },
-        "additionalEtcSystemdResolvedConf": {
-          "items": {
-            "$ref": "ResolvedConfEntry"
-          },
-          "type": "array"
         },
         "customNodeInit": {
           "$ref": "CustomNodeInit"
         },
-        "transparentHugepageEnabled": {
-          "enumDescriptions": [
-            "Default value. GKE will not modify the kernel configuration.",
-            "Transparent hugepage support for anonymous memory is enabled system wide.",
-            "Transparent hugepage support for anonymous memory is enabled inside MADV_HUGEPAGE regions. This is the default kernel configuration.",
-            "Transparent hugepage support for anonymous memory is disabled."
-          ],
-          "type": "string",
-          "enum": [
-            "TRANSPARENT_HUGEPAGE_ENABLED_UNSPECIFIED",
-            "TRANSPARENT_HUGEPAGE_ENABLED_ALWAYS",
-            "TRANSPARENT_HUGEPAGE_ENABLED_MADVISE",
-            "TRANSPARENT_HUGEPAGE_ENABLED_NEVER"
-          ]
+        "diskIoScheduler": {
+          "$ref": "DiskIoScheduler"
+        },
+        "hugepages": {
+          "$ref": "HugepagesConfig"
+        },
+        "kernelOverrides": {
+          "$ref": "KernelOverrides"
+        },
+        "nodeKernelModuleLoading": {
+          "$ref": "NodeKernelModuleLoading"
+        },
+        "nodeVfioConfig": {
+          "$ref": "NodeVfioConfig"
+        },
+        "swapConfig": {
+          "$ref": "SwapConfig"
+        },
+        "sysctls": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "timeZone": {
+          "type": "string"
         },
         "transparentHugepageDefrag": {
+          "enum": [
+            "TRANSPARENT_HUGEPAGE_DEFRAG_UNSPECIFIED",
+            "TRANSPARENT_HUGEPAGE_DEFRAG_ALWAYS",
+            "TRANSPARENT_HUGEPAGE_DEFRAG_DEFER",
+            "TRANSPARENT_HUGEPAGE_DEFRAG_DEFER_WITH_MADVISE",
+            "TRANSPARENT_HUGEPAGE_DEFRAG_MADVISE",
+            "TRANSPARENT_HUGEPAGE_DEFRAG_NEVER"
+          ],
           "enumDescriptions": [
             "Default value. GKE will not modify the kernel configuration.",
             "It means that an application requesting THP will stall on allocation failure and directly reclaim pages and compact memory in an effort to allocate a THP immediately.",
@@ -2366,33 +2356,53 @@
             "It means that an application will enter direct reclaim like always but only for regions that are have used madvise(MADV_HUGEPAGE). This is the default kernel configuration.",
             "It means that an application will never enter direct reclaim or compaction."
           ],
-          "type": "string",
+          "type": "string"
+        },
+        "transparentHugepageEnabled": {
           "enum": [
-            "TRANSPARENT_HUGEPAGE_DEFRAG_UNSPECIFIED",
-            "TRANSPARENT_HUGEPAGE_DEFRAG_ALWAYS",
-            "TRANSPARENT_HUGEPAGE_DEFRAG_DEFER",
-            "TRANSPARENT_HUGEPAGE_DEFRAG_DEFER_WITH_MADVISE",
-            "TRANSPARENT_HUGEPAGE_DEFRAG_MADVISE",
-            "TRANSPARENT_HUGEPAGE_DEFRAG_NEVER"
-          ]
+            "TRANSPARENT_HUGEPAGE_ENABLED_UNSPECIFIED",
+            "TRANSPARENT_HUGEPAGE_ENABLED_ALWAYS",
+            "TRANSPARENT_HUGEPAGE_ENABLED_MADVISE",
+            "TRANSPARENT_HUGEPAGE_ENABLED_NEVER"
+          ],
+          "enumDescriptions": [
+            "Default value. GKE will not modify the kernel configuration.",
+            "Transparent hugepage support for anonymous memory is enabled system wide.",
+            "Transparent hugepage support for anonymous memory is enabled inside MADV_HUGEPAGE regions. This is the default kernel configuration.",
+            "Transparent hugepage support for anonymous memory is disabled."
+          ],
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "LocalNvmeSsdBlockConfig": {
-      "type": "object",
       "id": "LocalNvmeSsdBlockConfig",
       "properties": {
         "localSsdCount": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
         }
-      }
+      },
+      "type": "object"
     },
     "LoggingComponentConfig": {
       "id": "LoggingComponentConfig",
       "properties": {
         "enableComponents": {
           "items": {
+            "enum": [
+              "COMPONENT_UNSPECIFIED",
+              "SYSTEM_COMPONENTS",
+              "WORKLOADS",
+              "APISERVER",
+              "SCHEDULER",
+              "CONTROLLER_MANAGER",
+              "KCP_SSHD",
+              "KCP_CONNECTION",
+              "KCP_HPA",
+              "KCP_VPA"
+            ],
             "enumDescriptions": [
               "Default value. This shouldn't be used.",
               "system components",
@@ -2405,19 +2415,7 @@
               "horizontal pod autoscaler decision logs",
               "vertical pod autoscaler decision logs"
             ],
-            "type": "string",
-            "enum": [
-              "COMPONENT_UNSPECIFIED",
-              "SYSTEM_COMPONENTS",
-              "WORKLOADS",
-              "APISERVER",
-              "SCHEDULER",
-              "CONTROLLER_MANAGER",
-              "KCP_SSHD",
-              "KCP_CONNECTION",
-              "KCP_HPA",
-              "KCP_VPA"
-            ]
+            "type": "string"
           },
           "type": "array"
         }
@@ -2426,66 +2424,52 @@
     },
     "LoggingConfig": {
       "id": "LoggingConfig",
-      "type": "object",
       "properties": {
         "componentConfig": {
           "$ref": "LoggingComponentConfig"
         }
-      }
+      },
+      "type": "object"
     },
     "LoggingVariantConfig": {
+      "id": "LoggingVariantConfig",
       "properties": {
         "variant": {
+          "enum": [
+            "VARIANT_UNSPECIFIED",
+            "DEFAULT",
+            "MAX_THROUGHPUT"
+          ],
           "enumDescriptions": [
             "Default value. This shouldn't be used.",
             "default logging variant.",
             "maximum logging throughput variant."
           ],
-          "type": "string",
-          "enum": [
-            "VARIANT_UNSPECIFIED",
-            "DEFAULT",
-            "MAX_THROUGHPUT"
-          ]
+          "type": "string"
         }
       },
-      "id": "LoggingVariantConfig",
       "type": "object"
     },
     "LustreCsiDriverConfig": {
       "id": "LustreCsiDriverConfig",
-      "type": "object",
       "properties": {
-        "enableLegacyLustrePort": {
-          "deprecated": true,
+        "disableMultiNic": {
           "type": "boolean"
         },
-        "disableMultiNic": {
+        "enableLegacyLustrePort": {
+          "deprecated": true,
           "type": "boolean"
         },
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "MaintenanceExclusionOptions": {
       "id": "MaintenanceExclusionOptions",
       "properties": {
-        "scope": {
-          "enumDescriptions": [
-            "NO_UPGRADES excludes all upgrades, including patch upgrades and minor upgrades across control planes and nodes. This is the default exclusion behavior.",
-            "NO_MINOR_UPGRADES excludes all minor upgrades for the cluster, only patches are allowed.",
-            "NO_MINOR_OR_NODE_UPGRADES excludes all minor upgrades for the cluster, and also exclude all node pool upgrades. Only control plane patches are allowed."
-          ],
-          "type": "string",
-          "enum": [
-            "NO_UPGRADES",
-            "NO_MINOR_UPGRADES",
-            "NO_MINOR_OR_NODE_UPGRADES"
-          ]
-        },
         "endTimeBehavior": {
-          "type": "string",
           "enum": [
             "END_TIME_BEHAVIOR_UNSPECIFIED",
             "UNTIL_END_OF_SUPPORT"
@@ -2493,25 +2477,39 @@
           "enumDescriptions": [
             "END_TIME_BEHAVIOR_UNSPECIFIED is the default behavior, which is fixed end time.",
             "UNTIL_END_OF_SUPPORT means the exclusion will be in effect until the end of the support of the cluster's current version."
-          ]
+          ],
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "NO_UPGRADES",
+            "NO_MINOR_UPGRADES",
+            "NO_MINOR_OR_NODE_UPGRADES"
+          ],
+          "enumDescriptions": [
+            "NO_UPGRADES excludes all upgrades, including patch upgrades and minor upgrades across control planes and nodes. This is the default exclusion behavior.",
+            "NO_MINOR_UPGRADES excludes all minor upgrades for the cluster, only patches are allowed.",
+            "NO_MINOR_OR_NODE_UPGRADES excludes all minor upgrades for the cluster, and also exclude all node pool upgrades. Only control plane patches are allowed."
+          ],
+          "type": "string"
         }
       },
       "type": "object"
     },
     "MaintenancePolicy": {
       "id": "MaintenancePolicy",
-      "type": "object",
       "properties": {
-        "window": {
-          "$ref": "MaintenanceWindow"
-        },
         "disruptionBudget": {
           "$ref": "DisruptionBudget"
         },
         "resourceVersion": {
           "type": "string"
+        },
+        "window": {
+          "$ref": "MaintenanceWindow"
         }
-      }
+      },
+      "type": "object"
     },
     "MaintenanceWindow": {
       "id": "MaintenanceWindow",
@@ -2536,17 +2534,17 @@
     },
     "ManagedMachineLearningDiagnosticsConfig": {
       "id": "ManagedMachineLearningDiagnosticsConfig",
-      "type": "object",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "ManagedOpenTelemetryConfig": {
+      "id": "ManagedOpenTelemetryConfig",
       "properties": {
         "scope": {
-          "type": "string",
           "enum": [
             "SCOPE_UNSPECIFIED",
             "NONE",
@@ -2556,13 +2554,14 @@
             "SCOPE_UNSPECIFIED is when the scope is not set.",
             "NONE is used to disable the Managed OpenTelemetry pipeline.",
             "COLLECTION_AND_INSTRUMENTATION_COMPONENTS is used to enable the Managed OpenTelemetry pipeline for collection and instrumentation components."
-          ]
+          ],
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "ManagedOpenTelemetryConfig"
+      "type": "object"
     },
     "ManagedPrometheusConfig": {
+      "id": "ManagedPrometheusConfig",
       "properties": {
         "autoMonitoringConfig": {
           "$ref": "AutoMonitoringConfig"
@@ -2571,93 +2570,91 @@
           "type": "boolean"
         }
       },
-      "id": "ManagedPrometheusConfig",
       "type": "object"
     },
     "MasterAuth": {
+      "id": "MasterAuth",
       "properties": {
-        "clientKey": {
+        "clientCertificate": {
           "readOnly": true,
           "type": "string"
-        },
-        "username": {
-          "type": "string",
-          "deprecated": true
-        },
-        "password": {
-          "type": "string",
-          "deprecated": true
         },
         "clientCertificateConfig": {
           "$ref": "ClientCertificateConfig"
         },
-        "clientCertificate": {
-          "type": "string",
-          "readOnly": true
+        "clientKey": {
+          "readOnly": true,
+          "type": "string"
         },
         "clusterCaCertificate": {
-          "type": "string",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
+        },
+        "password": {
+          "deprecated": true,
+          "type": "string"
+        },
+        "username": {
+          "deprecated": true,
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "MasterAuth"
+      "type": "object"
     },
     "MasterAuthorizedNetworksConfig": {
       "id": "MasterAuthorizedNetworksConfig",
-      "type": "object",
       "properties": {
+        "cidrBlocks": {
+          "items": {
+            "$ref": "CidrBlock"
+          },
+          "type": "array"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
         "gcpPublicCidrsAccessEnabled": {
           "type": "boolean"
         },
         "privateEndpointEnforcementEnabled": {
           "type": "boolean"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "cidrBlocks": {
-          "type": "array",
-          "items": {
-            "$ref": "CidrBlock"
-          }
         }
-      }
+      },
+      "type": "object"
     },
     "MaxPodsConstraint": {
       "id": "MaxPodsConstraint",
-      "type": "object",
       "properties": {
         "maxPodsPerNode": {
           "format": "int64",
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "MemoryManager": {
+      "id": "MemoryManager",
       "properties": {
         "policy": {
           "type": "string"
         }
       },
-      "id": "MemoryManager",
       "type": "object"
     },
     "MeshCertificates": {
-      "type": "object",
+      "id": "MeshCertificates",
       "properties": {
         "enableCertificates": {
           "type": "boolean"
         }
       },
-      "id": "MeshCertificates"
+      "type": "object"
     },
     "MonitoringComponentConfig": {
+      "id": "MonitoringComponentConfig",
       "properties": {
         "enableComponents": {
-          "type": "array",
           "items": {
-            "type": "string",
             "enum": [
               "COMPONENT_UNSPECIFIED",
               "SYSTEM_COMPONENTS",
@@ -2691,90 +2688,36 @@
               "KUBELET",
               "NVIDIA Data Center GPU Manager (DCGM)",
               "JobSet"
-            ]
-          }
+            ],
+            "type": "string"
+          },
+          "type": "array"
         }
       },
-      "id": "MonitoringComponentConfig",
       "type": "object"
     },
     "MonitoringConfig": {
-      "type": "object",
       "id": "MonitoringConfig",
       "properties": {
         "advancedDatapathObservabilityConfig": {
           "$ref": "AdvancedDatapathObservabilityConfig"
         },
-        "managedPrometheusConfig": {
-          "$ref": "ManagedPrometheusConfig"
-        },
         "componentConfig": {
           "$ref": "MonitoringComponentConfig"
+        },
+        "managedPrometheusConfig": {
+          "$ref": "ManagedPrometheusConfig"
         }
-      }
+      },
+      "type": "object"
     },
     "NetworkConfig": {
       "id": "NetworkConfig",
       "properties": {
-        "disableL4LbFirewallReconciliation": {
-          "type": "boolean"
-        },
-        "enableIntraNodeVisibility": {
-          "type": "boolean"
-        },
-        "enableCiliumClusterwideNetworkPolicy": {
-          "type": "boolean"
-        },
-        "subnetwork": {
-          "type": "string",
-          "readOnly": true
-        },
-        "enableFqdnNetworkPolicy": {
-          "type": "boolean"
-        },
-        "network": {
-          "type": "string",
-          "readOnly": true
-        },
-        "serviceExternalIpsConfig": {
-          "$ref": "ServiceExternalIPsConfig"
-        },
-        "dataplaneV2Config": {
-          "$ref": "DataplaneV2Config"
-        },
-        "privateIpv6GoogleAccess": {
-          "type": "string",
-          "enum": [
-            "PRIVATE_IPV6_GOOGLE_ACCESS_UNSPECIFIED",
-            "PRIVATE_IPV6_GOOGLE_ACCESS_DISABLED",
-            "PRIVATE_IPV6_GOOGLE_ACCESS_TO_GOOGLE",
-            "PRIVATE_IPV6_GOOGLE_ACCESS_BIDIRECTIONAL"
-          ],
-          "enumDescriptions": [
-            "Default value. Same as DISABLED",
-            "No private access to or from Google Services",
-            "Enables private IPv6 access to Google Services from GKE",
-            "Enables private IPv6 access to and from Google Services"
-          ]
-        },
-        "inTransitEncryptionConfig": {
-          "enumDescriptions": [
-            "Unspecified, will be inferred as default - IN_TRANSIT_ENCRYPTION_UNSPECIFIED.",
-            "In-transit encryption is disabled.",
-            "Data in-transit is encrypted using inter-node transparent encryption."
-          ],
-          "type": "string",
-          "enum": [
-            "IN_TRANSIT_ENCRYPTION_CONFIG_UNSPECIFIED",
-            "IN_TRANSIT_ENCRYPTION_DISABLED",
-            "IN_TRANSIT_ENCRYPTION_INTER_NODE_TRANSPARENT"
-          ]
-        },
-        "enableMultiNetworking": {
-          "type": "boolean"
+        "ambientNetworkingConfig": {
+          "$ref": "AmbientNetworkingConfig"
         },
         "datapathProvider": {
-          "type": "string",
           "enum": [
             "DATAPATH_PROVIDER_UNSPECIFIED",
             "LEGACY_DATAPATH",
@@ -2788,25 +2731,66 @@
             "Use the eBPF based GKE Dataplane V2 with additional features. See the [GKE Dataplane V2 documentation](https://cloud.google.com/kubernetes-engine/docs/how-to/dataplane-v2) for more.",
             "Cluster has some existing nodes but new nodes should use ADVANCED_DATAPATH.",
             "Cluster has some existing nodes but new nodes should use LEGACY_DATAPATH."
-          ]
+          ],
+          "type": "string"
+        },
+        "dataplaneV2Config": {
+          "$ref": "DataplaneV2Config"
         },
         "defaultEnablePrivateNodes": {
+          "type": "boolean"
+        },
+        "defaultSnatStatus": {
+          "$ref": "DefaultSnatStatus"
+        },
+        "disableL4LbFirewallReconciliation": {
+          "type": "boolean"
+        },
+        "dnsConfig": {
+          "$ref": "DNSConfig"
+        },
+        "enableCiliumClusterwideNetworkPolicy": {
+          "type": "boolean"
+        },
+        "enableFqdnNetworkPolicy": {
+          "type": "boolean"
+        },
+        "enableIntraNodeVisibility": {
           "type": "boolean"
         },
         "enableL4ilbSubsetting": {
           "type": "boolean"
         },
-        "ambientNetworkingConfig": {
-          "$ref": "AmbientNetworkingConfig"
+        "enableMultiNetworking": {
+          "type": "boolean"
         },
-        "defaultSnatStatus": {
-          "$ref": "DefaultSnatStatus"
+        "gatewayApiConfig": {
+          "$ref": "GatewayAPIConfig"
+        },
+        "granularNatConfig": {
+          "$ref": "GranularNATConfig"
+        },
+        "inTransitEncryptionConfig": {
+          "enum": [
+            "IN_TRANSIT_ENCRYPTION_CONFIG_UNSPECIFIED",
+            "IN_TRANSIT_ENCRYPTION_DISABLED",
+            "IN_TRANSIT_ENCRYPTION_INTER_NODE_TRANSPARENT"
+          ],
+          "enumDescriptions": [
+            "Unspecified, will be inferred as default - IN_TRANSIT_ENCRYPTION_UNSPECIFIED.",
+            "In-transit encryption is disabled.",
+            "Data in-transit is encrypted using inter-node transparent encryption."
+          ],
+          "type": "string"
+        },
+        "network": {
+          "readOnly": true,
+          "type": "string"
         },
         "networkPerformanceConfig": {
           "$ref": "ClusterNetworkPerformanceConfig"
         },
         "networkSuite": {
-          "type": "string",
           "enum": [
             "NETWORK_SUITE_UNSPECIFIED",
             "NETWORK_SUITE_ESSENTIALS",
@@ -2818,56 +2802,70 @@
             "Free tier offering basic networking capabilities.",
             "Paid tier offering advanced networking capabilities.",
             "Premium tier offering enterprise networking capabilities."
-          ]
+          ],
+          "type": "string"
         },
-        "granularNatConfig": {
-          "$ref": "GranularNATConfig"
+        "privateIpv6GoogleAccess": {
+          "enum": [
+            "PRIVATE_IPV6_GOOGLE_ACCESS_UNSPECIFIED",
+            "PRIVATE_IPV6_GOOGLE_ACCESS_DISABLED",
+            "PRIVATE_IPV6_GOOGLE_ACCESS_TO_GOOGLE",
+            "PRIVATE_IPV6_GOOGLE_ACCESS_BIDIRECTIONAL"
+          ],
+          "enumDescriptions": [
+            "Default value. Same as DISABLED",
+            "No private access to or from Google Services",
+            "Enables private IPv6 access to Google Services from GKE",
+            "Enables private IPv6 access to and from Google Services"
+          ],
+          "type": "string"
         },
-        "dnsConfig": {
-          "$ref": "DNSConfig"
+        "serviceExternalIpsConfig": {
+          "$ref": "ServiceExternalIPsConfig"
         },
-        "gatewayApiConfig": {
-          "$ref": "GatewayAPIConfig"
+        "subnetwork": {
+          "readOnly": true,
+          "type": "string"
         }
       },
       "type": "object"
     },
     "NetworkPerformanceConfig": {
-      "type": "object",
+      "id": "NetworkPerformanceConfig",
       "properties": {
         "totalEgressBandwidthTier": {
-          "type": "string",
+          "enum": [
+            "TIER_UNSPECIFIED",
+            "TIER_1"
+          ],
           "enumDescriptions": [
             "Default value",
             "Higher bandwidth, actual values based on VM size."
           ],
-          "enum": [
-            "TIER_UNSPECIFIED",
-            "TIER_1"
-          ]
+          "type": "string"
         }
       },
-      "id": "NetworkPerformanceConfig"
+      "type": "object"
     },
     "NetworkPolicy": {
       "id": "NetworkPolicy",
-      "type": "object",
       "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
         "provider": {
+          "enum": [
+            "PROVIDER_UNSPECIFIED",
+            "CALICO"
+          ],
           "enumDescriptions": [
             "Not set",
             "Tigera (Calico Felix)."
           ],
-          "type": "string",
-          "enum": [
-            "PROVIDER_UNSPECIFIED",
-            "CALICO"
-          ]
-        },
-        "enabled": {
-          "type": "boolean"
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "NetworkPolicyConfig": {
       "id": "NetworkPolicyConfig",
@@ -2880,7 +2878,6 @@
     },
     "NetworkTags": {
       "id": "NetworkTags",
-      "type": "object",
       "properties": {
         "tags": {
           "items": {
@@ -2888,97 +2885,172 @@
           },
           "type": "array"
         }
-      }
+      },
+      "type": "object"
     },
     "NetworkTierConfig": {
       "id": "NetworkTierConfig",
       "properties": {
         "networkTier": {
+          "enum": [
+            "NETWORK_TIER_UNSPECIFIED",
+            "NETWORK_TIER_DEFAULT",
+            "NETWORK_TIER_PREMIUM",
+            "NETWORK_TIER_STANDARD"
+          ],
           "enumDescriptions": [
             "By default, use project-level configuration. When unspecified, the behavior defaults to NETWORK_TIER_DEFAULT. For cluster updates, this implies no action (no-op).",
             "Default network tier. Use project-level configuration. User can specify this value, meaning they want to keep the same behaviour as before cluster level network tier configuration is introduced. This field ensures backward compatibility for the network tier of cluster resources, such as node pools and load balancers, for their external IP addresses.",
             "Premium network tier.",
             "Standard network tier."
           ],
-          "type": "string",
-          "enum": [
-            "NETWORK_TIER_UNSPECIFIED",
-            "NETWORK_TIER_DEFAULT",
-            "NETWORK_TIER_PREMIUM",
-            "NETWORK_TIER_STANDARD"
-          ]
+          "type": "string"
         }
       },
       "type": "object"
     },
     "NodeAffinity": {
       "id": "NodeAffinity",
-      "type": "object",
       "properties": {
         "key": {
           "type": "string"
         },
         "operator": {
+          "enum": [
+            "OPERATOR_UNSPECIFIED",
+            "IN",
+            "NOT_IN"
+          ],
           "enumDescriptions": [
             "Invalid or unspecified affinity operator.",
             "Affinity operator.",
             "Anti-affinity operator."
           ],
-          "type": "string",
-          "enum": [
-            "OPERATOR_UNSPECIFIED",
-            "IN",
-            "NOT_IN"
-          ]
+          "type": "string"
         },
         "values": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         }
-      }
+      },
+      "type": "object"
     },
     "NodeConfig": {
+      "id": "NodeConfig",
       "properties": {
+        "accelerators": {
+          "items": {
+            "$ref": "AcceleratorConfig"
+          },
+          "type": "array"
+        },
+        "advancedMachineFeatures": {
+          "$ref": "AdvancedMachineFeatures"
+        },
+        "bootDisk": {
+          "$ref": "BootDisk"
+        },
+        "bootDiskKmsKey": {
+          "type": "string"
+        },
         "confidentialNodes": {
           "$ref": "ConfidentialNodes"
+        },
+        "consolidationDelay": {
+          "format": "google-duration",
+          "type": "string"
         },
         "containerdConfig": {
           "$ref": "ContainerdConfig"
         },
+        "diskSizeGb": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "diskType": {
+          "type": "string"
+        },
+        "effectiveCgroupMode": {
+          "enum": [
+            "EFFECTIVE_CGROUP_MODE_UNSPECIFIED",
+            "EFFECTIVE_CGROUP_MODE_V1",
+            "EFFECTIVE_CGROUP_MODE_V2"
+          ],
+          "enumDescriptions": [
+            "EFFECTIVE_CGROUP_MODE_UNSPECIFIED means the cgroup configuration for the node pool is unspecified, i.e. the node pool is a Windows node pool.",
+            "CGROUP_MODE_V1 means the node pool is configured to use cgroupv1 for the cgroup configuration.",
+            "CGROUP_MODE_V2 means the node pool is configured to use cgroupv2 for the cgroup configuration."
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "enableConfidentialStorage": {
+          "type": "boolean"
+        },
+        "ephemeralStorageLocalSsdConfig": {
+          "$ref": "EphemeralStorageLocalSsdConfig"
+        },
+        "fastSocket": {
+          "$ref": "FastSocket"
+        },
+        "flexStart": {
+          "type": "boolean"
+        },
+        "gcfsConfig": {
+          "$ref": "GcfsConfig"
+        },
+        "gpuDirectConfig": {
+          "$ref": "GPUDirectConfig"
+        },
+        "gvnic": {
+          "$ref": "VirtualNIC"
+        },
+        "imageType": {
+          "type": "string"
+        },
+        "kubeletConfig": {
+          "$ref": "NodeKubeletConfig"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
         "linuxNodeConfig": {
           "$ref": "LinuxNodeConfig"
         },
-        "imageType": {
+        "localNvmeSsdBlockConfig": {
+          "$ref": "LocalNvmeSsdBlockConfig"
+        },
+        "localSsdCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "localSsdEncryptionMode": {
+          "enum": [
+            "LOCAL_SSD_ENCRYPTION_MODE_UNSPECIFIED",
+            "STANDARD_ENCRYPTION",
+            "EPHEMERAL_KEY_ENCRYPTION"
+          ],
+          "enumDescriptions": [
+            "The given node will be encrypted using keys managed by Google infrastructure and the keys will be deleted when the node is deleted.",
+            "The given node will be encrypted using keys managed by Google infrastructure and the keys will be deleted when the node is deleted.",
+            "The given node will opt-in for using ephemeral key for encryption of Local SSDs. The Local SSDs will not be able to recover data in case of node crash."
+          ],
           "type": "string"
         },
         "loggingConfig": {
           "$ref": "NodePoolLoggingConfig"
         },
-        "windowsNodeConfig": {
-          "$ref": "WindowsNodeConfig"
+        "machineType": {
+          "type": "string"
         },
-        "reservationAffinity": {
-          "$ref": "ReservationAffinity"
-        },
-        "sandboxConfig": {
-          "$ref": "SandboxConfig"
-        },
-        "advancedMachineFeatures": {
-          "$ref": "AdvancedMachineFeatures"
-        },
-        "secondaryBootDiskUpdateStrategy": {
-          "$ref": "SecondaryBootDiskUpdateStrategy"
-        },
-        "ephemeralStorageLocalSsdConfig": {
-          "$ref": "EphemeralStorageLocalSsdConfig"
-        },
-        "preemptible": {
-          "type": "boolean"
-        },
-        "workloadMetadataConfig": {
-          "$ref": "WorkloadMetadataConfig"
+        "maxRunDuration": {
+          "format": "google-duration",
+          "type": "string"
         },
         "metadata": {
           "additionalProperties": {
@@ -2986,38 +3058,26 @@
           },
           "type": "object"
         },
-        "diskType": {
+        "minCpuPlatform": {
           "type": "string"
         },
-        "effectiveCgroupMode": {
-          "readOnly": true,
-          "enum": [
-            "EFFECTIVE_CGROUP_MODE_UNSPECIFIED",
-            "EFFECTIVE_CGROUP_MODE_V1",
-            "EFFECTIVE_CGROUP_MODE_V2"
-          ],
-          "type": "string",
-          "enumDescriptions": [
-            "EFFECTIVE_CGROUP_MODE_UNSPECIFIED means the cgroup configuration for the node pool is unspecified, i.e. the node pool is a Windows node pool.",
-            "CGROUP_MODE_V1 means the node pool is configured to use cgroupv1 for the cgroup configuration.",
-            "CGROUP_MODE_V2 means the node pool is configured to use cgroupv2 for the cgroup configuration."
-          ]
+        "nodeGroup": {
+          "type": "string"
         },
-        "shieldedInstanceConfig": {
-          "$ref": "ShieldedInstanceConfig"
+        "nodeImageConfig": {
+          "$ref": "CustomImageConfig"
         },
-        "bootDisk": {
-          "$ref": "BootDisk"
+        "oauthScopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
-        "localNvmeSsdBlockConfig": {
-          "$ref": "LocalNvmeSsdBlockConfig"
+        "preemptible": {
+          "type": "boolean"
         },
-        "kubeletConfig": {
-          "$ref": "NodeKubeletConfig"
-        },
-        "consolidationDelay": {
-          "type": "string",
-          "format": "google-duration"
+        "reservationAffinity": {
+          "$ref": "ReservationAffinity"
         },
         "resourceLabels": {
           "additionalProperties": {
@@ -3025,22 +3085,38 @@
           },
           "type": "object"
         },
-        "localSsdEncryptionMode": {
-          "enumDescriptions": [
-            "The given node will be encrypted using keys managed by Google infrastructure and the keys will be deleted when the node is deleted.",
-            "The given node will be encrypted using keys managed by Google infrastructure and the keys will be deleted when the node is deleted.",
-            "The given node will opt-in for using ephemeral key for encryption of Local SSDs. The Local SSDs will not be able to recover data in case of node crash."
-          ],
-          "type": "string",
-          "enum": [
-            "LOCAL_SSD_ENCRYPTION_MODE_UNSPECIFIED",
-            "STANDARD_ENCRYPTION",
-            "EPHEMERAL_KEY_ENCRYPTION"
-          ]
+        "resourceManagerTags": {
+          "$ref": "ResourceManagerTags"
         },
-        "maxRunDuration": {
-          "format": "google-duration",
+        "sandboxConfig": {
+          "$ref": "SandboxConfig"
+        },
+        "secondaryBootDiskUpdateStrategy": {
+          "$ref": "SecondaryBootDiskUpdateStrategy"
+        },
+        "secondaryBootDisks": {
+          "items": {
+            "$ref": "SecondaryBootDisk"
+          },
+          "type": "array"
+        },
+        "serviceAccount": {
           "type": "string"
+        },
+        "shieldedInstanceConfig": {
+          "$ref": "ShieldedInstanceConfig"
+        },
+        "soleTenantConfig": {
+          "$ref": "SoleTenantConfig"
+        },
+        "spot": {
+          "type": "boolean"
+        },
+        "storagePools": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "tags": {
           "items": {
@@ -3051,121 +3127,43 @@
         "taintConfig": {
           "$ref": "TaintConfig"
         },
-        "resourceManagerTags": {
-          "$ref": "ResourceManagerTags"
-        },
-        "diskSizeGb": {
-          "format": "int32",
-          "type": "integer"
-        },
-        "storagePools": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "serviceAccount": {
-          "type": "string"
-        },
-        "flexStart": {
-          "type": "boolean"
-        },
-        "machineType": {
-          "type": "string"
-        },
-        "labels": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
         "taints": {
-          "type": "array",
           "items": {
             "$ref": "NodeTaint"
-          }
-        },
-        "gcfsConfig": {
-          "$ref": "GcfsConfig"
-        },
-        "minCpuPlatform": {
-          "type": "string"
-        },
-        "accelerators": {
-          "type": "array",
-          "items": {
-            "$ref": "AcceleratorConfig"
-          }
-        },
-        "nodeImageConfig": {
-          "$ref": "CustomImageConfig"
-        },
-        "oauthScopes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "secondaryBootDisks": {
-          "items": {
-            "$ref": "SecondaryBootDisk"
           },
           "type": "array"
         },
-        "localSsdCount": {
-          "type": "integer",
-          "format": "int32"
+        "windowsNodeConfig": {
+          "$ref": "WindowsNodeConfig"
         },
-        "soleTenantConfig": {
-          "$ref": "SoleTenantConfig"
-        },
-        "bootDiskKmsKey": {
-          "type": "string"
-        },
-        "enableConfidentialStorage": {
-          "type": "boolean"
-        },
-        "fastSocket": {
-          "$ref": "FastSocket"
-        },
-        "nodeGroup": {
-          "type": "string"
-        },
-        "gpuDirectConfig": {
-          "$ref": "GPUDirectConfig"
-        },
-        "spot": {
-          "type": "boolean"
-        },
-        "gvnic": {
-          "$ref": "VirtualNIC"
+        "workloadMetadataConfig": {
+          "$ref": "WorkloadMetadataConfig"
         }
       },
-      "type": "object",
-      "id": "NodeConfig"
+      "type": "object"
     },
     "NodeConfigDefaults": {
       "id": "NodeConfigDefaults",
-      "type": "object",
       "properties": {
-        "loggingConfig": {
-          "$ref": "NodePoolLoggingConfig"
+        "containerdConfig": {
+          "$ref": "ContainerdConfig"
         },
         "gcfsConfig": {
           "$ref": "GcfsConfig"
         },
+        "loggingConfig": {
+          "$ref": "NodePoolLoggingConfig"
+        },
         "nodeKubeletConfig": {
           "$ref": "NodeKubeletConfig"
-        },
-        "containerdConfig": {
-          "$ref": "ContainerdConfig"
         }
-      }
+      },
+      "type": "object"
     },
     "NodeCreationConfig": {
+      "id": "NodeCreationConfig",
       "properties": {
         "nodeCreationMode": {
-          "type": "string",
           "enum": [
             "MODE_UNSPECIFIED",
             "VIA_KUBELET",
@@ -3175,34 +3173,33 @@
             "When no user input is provided.",
             "Kubelet registers itself.",
             "gcp-controller-manager automatically creates the node object after CSR approval."
-          ]
+          ],
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "NodeCreationConfig"
+      "type": "object"
     },
     "NodeDrainConfig": {
       "id": "NodeDrainConfig",
-      "type": "object",
       "properties": {
+        "graceTerminationDuration": {
+          "format": "google-duration",
+          "type": "string"
+        },
         "pdbTimeoutDuration": {
-          "type": "string",
-          "format": "google-duration"
+          "format": "google-duration",
+          "type": "string"
         },
         "respectPdbDuringNodePoolDeletion": {
           "type": "boolean"
-        },
-        "graceTerminationDuration": {
-          "type": "string",
-          "format": "google-duration"
         }
-      }
+      },
+      "type": "object"
     },
     "NodeKernelModuleLoading": {
-      "type": "object",
+      "id": "NodeKernelModuleLoading",
       "properties": {
         "policy": {
-          "type": "string",
           "enum": [
             "POLICY_UNSPECIFIED",
             "ENFORCE_SIGNED_MODULES",
@@ -3212,171 +3209,138 @@
             "Default behavior. GKE selects the image based on node type. For CPU and TPU nodes, the image will not allow loading external kernel modules. For GPU nodes, the image will allow loading any module, whether it is signed or not.",
             "Enforced signature verification: Node pools will use a Container-Optimized OS image configured to allow loading of *Google-signed* external kernel modules. Loadpin is enabled but configured to exclude modules, and kernel module signature checking is enforced.",
             "Mirrors existing DEFAULT behavior: For CPU and TPU nodes, the image will not allow loading external kernel modules. For GPU nodes, the image will allow loading any module, whether it is signed or not."
-          ]
+          ],
+          "type": "string"
         }
       },
-      "id": "NodeKernelModuleLoading"
+      "type": "object"
     },
     "NodeKubeletConfig": {
       "id": "NodeKubeletConfig",
-      "type": "object",
       "properties": {
-        "containerLogMaxWorkers": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "insecureKubeletReadonlyPortEnabled": {
-          "type": "boolean"
-        },
-        "podPidsLimit": {
-          "type": "string",
-          "format": "int64"
-        },
-        "singleProcessOomKill": {
-          "type": "boolean"
-        },
-        "reservedSystemCpus": {
-          "type": "string"
-        },
-        "cpuManagerPolicy": {
-          "type": "string"
-        },
-        "cpuCfsQuota": {
-          "type": "boolean"
-        },
-        "imageMinimumGcAge": {
-          "type": "string"
-        },
-        "evictionMaxPodGracePeriodSeconds": {
-          "type": "integer",
-          "format": "int32"
-        },
         "allowedUnsafeSysctls": {
           "items": {
             "type": "string"
           },
           "type": "array"
         },
-        "memoryManager": {
-          "$ref": "MemoryManager"
-        },
-        "evictionSoftGracePeriod": {
-          "$ref": "EvictionGracePeriod"
-        },
-        "reservedResourcesConfig": {
-          "$ref": "ReservedResourcesConfig"
-        },
-        "maxParallelImagePulls": {
+        "containerLogMaxFiles": {
           "format": "int32",
           "type": "integer"
         },
-        "topologyManager": {
-          "$ref": "TopologyManager"
+        "containerLogMaxSize": {
+          "type": "string"
+        },
+        "containerLogMaxWorkers": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "containerLogMonitorInterval": {
+          "format": "google-duration",
+          "type": "string"
+        },
+        "cpuCfsQuota": {
+          "type": "boolean"
+        },
+        "cpuCfsQuotaPeriod": {
+          "type": "string"
+        },
+        "cpuManagerPolicy": {
+          "type": "string"
         },
         "crashLoopBackOff": {
           "$ref": "CrashLoopBackOffConfig"
         },
-        "imageGcLowThresholdPercent": {
-          "type": "integer",
-          "format": "int32"
+        "evictionMaxPodGracePeriodSeconds": {
+          "format": "int32",
+          "type": "integer"
         },
-        "containerLogMonitorInterval": {
-          "type": "string",
-          "format": "google-duration"
+        "evictionMinimumReclaim": {
+          "$ref": "EvictionMinimumReclaim"
         },
         "evictionSoft": {
           "$ref": "EvictionSignals"
         },
+        "evictionSoftGracePeriod": {
+          "$ref": "EvictionGracePeriod"
+        },
         "imageGcHighThresholdPercent": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "imageGcLowThresholdPercent": {
           "format": "int32",
           "type": "integer"
         },
         "imageMaximumGcAge": {
           "type": "string"
         },
-        "containerLogMaxFiles": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "cpuCfsQuotaPeriod": {
+        "imageMinimumGcAge": {
           "type": "string"
         },
-        "shutdownGracePeriodSeconds": {
-          "type": "integer",
-          "format": "int32"
+        "insecureKubeletReadonlyPortEnabled": {
+          "type": "boolean"
         },
-        "containerLogMaxSize": {
+        "maxParallelImagePulls": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "memoryManager": {
+          "$ref": "MemoryManager"
+        },
+        "podPidsLimit": {
+          "format": "int64",
           "type": "string"
         },
-        "evictionMinimumReclaim": {
-          "$ref": "EvictionMinimumReclaim"
+        "reservedResourcesConfig": {
+          "$ref": "ReservedResourcesConfig"
+        },
+        "reservedSystemCpus": {
+          "type": "string"
         },
         "shutdownGracePeriodCriticalPodsSeconds": {
           "format": "int32",
           "type": "integer"
-        }
-      }
-    },
-    "NodeManagement": {
-      "type": "object",
-      "properties": {
-        "autoUpgrade": {
+        },
+        "shutdownGracePeriodSeconds": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "singleProcessOomKill": {
           "type": "boolean"
         },
+        "topologyManager": {
+          "$ref": "TopologyManager"
+        }
+      },
+      "type": "object"
+    },
+    "NodeManagement": {
+      "id": "NodeManagement",
+      "properties": {
         "autoRepair": {
+          "type": "boolean"
+        },
+        "autoUpgrade": {
           "type": "boolean"
         },
         "upgradeOptions": {
           "$ref": "AutoUpgradeOptions"
         }
       },
-      "id": "NodeManagement"
+      "type": "object"
     },
     "NodeNetworkConfig": {
+      "id": "NodeNetworkConfig",
       "properties": {
+        "acceleratorNetworkProfile": {
+          "type": "string"
+        },
         "additionalNodeNetworkConfigs": {
           "items": {
             "$ref": "AdditionalNodeNetworkConfig"
           },
           "type": "array"
-        },
-        "podIpv4RangeUtilization": {
-          "format": "double",
-          "readOnly": true,
-          "type": "number"
-        },
-        "networkTierConfig": {
-          "$ref": "NetworkTierConfig",
-          "readOnly": true
-        },
-        "subnetwork": {
-          "type": "string"
-        },
-        "podCidrOverprovisionConfig": {
-          "$ref": "PodCIDROverprovisionConfig"
-        },
-        "datapathProvider": {
-          "enumDescriptions": [
-            "Default value.",
-            "Use the IPTables implementation based on kube-proxy.",
-            "Use the eBPF based GKE Dataplane V2 with additional features. See the [GKE Dataplane V2 documentation](https://cloud.google.com/kubernetes-engine/docs/how-to/dataplane-v2) for more.",
-            "Cluster has some existing nodes but new nodes should use ADVANCED_DATAPATH.",
-            "Cluster has some existing nodes but new nodes should use LEGACY_DATAPATH."
-          ],
-          "type": "string",
-          "enum": [
-            "DATAPATH_PROVIDER_UNSPECIFIED",
-            "LEGACY_DATAPATH",
-            "ADVANCED_DATAPATH",
-            "MIGRATE_TO_ADVANCED_DATAPATH",
-            "MIGRATE_TO_LEGACY_DATAPATH"
-          ]
-        },
-        "podRange": {
-          "type": "string"
-        },
-        "acceleratorNetworkProfile": {
-          "type": "string"
         },
         "additionalPodNetworkConfigs": {
           "items": {
@@ -3384,87 +3348,88 @@
           },
           "type": "array"
         },
-        "network": {
-          "type": "string"
-        },
         "createPodRange": {
           "type": "boolean"
         },
-        "podIpv4CidrBlock": {
+        "datapathProvider": {
+          "enum": [
+            "DATAPATH_PROVIDER_UNSPECIFIED",
+            "LEGACY_DATAPATH",
+            "ADVANCED_DATAPATH",
+            "MIGRATE_TO_ADVANCED_DATAPATH",
+            "MIGRATE_TO_LEGACY_DATAPATH"
+          ],
+          "enumDescriptions": [
+            "Default value.",
+            "Use the IPTables implementation based on kube-proxy.",
+            "Use the eBPF based GKE Dataplane V2 with additional features. See the [GKE Dataplane V2 documentation](https://cloud.google.com/kubernetes-engine/docs/how-to/dataplane-v2) for more.",
+            "Cluster has some existing nodes but new nodes should use ADVANCED_DATAPATH.",
+            "Cluster has some existing nodes but new nodes should use LEGACY_DATAPATH."
+          ],
           "type": "string"
         },
         "enablePrivateNodes": {
           "type": "boolean"
         },
+        "network": {
+          "type": "string"
+        },
         "networkPerformanceConfig": {
           "$ref": "NetworkPerformanceConfig"
+        },
+        "networkTierConfig": {
+          "$ref": "NetworkTierConfig",
+          "readOnly": true
+        },
+        "podCidrOverprovisionConfig": {
+          "$ref": "PodCIDROverprovisionConfig"
+        },
+        "podIpv4CidrBlock": {
+          "type": "string"
+        },
+        "podIpv4RangeUtilization": {
+          "format": "double",
+          "readOnly": true,
+          "type": "number"
+        },
+        "podRange": {
+          "type": "string"
+        },
+        "subnetwork": {
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "NodeNetworkConfig"
+      "type": "object"
     },
     "NodePool": {
-      "type": "object",
+      "id": "NodePool",
       "properties": {
+        "autopilotConfig": {
+          "$ref": "AutopilotConfig"
+        },
+        "autoscaling": {
+          "$ref": "NodePoolAutoscaling"
+        },
+        "bestEffortProvisioning": {
+          "$ref": "BestEffortProvisioning"
+        },
+        "conditions": {
+          "items": {
+            "$ref": "StatusCondition"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
         "config": {
           "$ref": "NodeConfig"
-        },
-        "nodeDrainConfig": {
-          "$ref": "NodeDrainConfig"
         },
         "etag": {
           "readOnly": true,
           "type": "string"
         },
-        "upgradeSettings": {
-          "$ref": "UpgradeSettings"
-        },
-        "podIpv4CidrSize": {
-          "format": "int32",
-          "type": "integer",
-          "readOnly": true
-        },
         "initialNodeCount": {
           "format": "int32",
           "type": "integer"
-        },
-        "autopilotConfig": {
-          "$ref": "AutopilotConfig"
-        },
-        "selfLink": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "placementPolicy": {
-          "$ref": "PlacementPolicy"
-        },
-        "maintenancePolicy": {
-          "$ref": "NodePoolMaintenancePolicy"
-        },
-        "updateInfo": {
-          "readOnly": true,
-          "$ref": "UpdateInfo"
-        },
-        "statusMessage": {
-          "deprecated": true,
-          "type": "string",
-          "readOnly": true
-        },
-        "kubeletCertInfo": {
-          "$ref": "KubeletCertInfo",
-          "readOnly": true
-        },
-        "version": {
-          "type": "string"
-        },
-        "queuedProvisioning": {
-          "$ref": "QueuedProvisioning"
-        },
-        "bestEffortProvisioning": {
-          "$ref": "BestEffortProvisioning"
-        },
-        "management": {
-          "$ref": "NodeManagement"
         },
         "instanceGroupUrls": {
           "items": {
@@ -3473,21 +3438,9 @@
           "readOnly": true,
           "type": "array"
         },
-        "conditions": {
-          "items": {
-            "$ref": "StatusCondition"
-          },
-          "type": "array",
+        "kubeletCertInfo": {
+          "$ref": "KubeletCertInfo",
           "readOnly": true
-        },
-        "networkConfig": {
-          "$ref": "NodeNetworkConfig"
-        },
-        "maxPodsConstraint": {
-          "$ref": "MaxPodsConstraint"
-        },
-        "name": {
-          "type": "string"
         },
         "locations": {
           "items": {
@@ -3495,19 +3448,40 @@
           },
           "type": "array"
         },
-        "autoscaling": {
-          "$ref": "NodePoolAutoscaling"
+        "maintenancePolicy": {
+          "$ref": "NodePoolMaintenancePolicy"
+        },
+        "management": {
+          "$ref": "NodeManagement"
+        },
+        "maxPodsConstraint": {
+          "$ref": "MaxPodsConstraint"
+        },
+        "name": {
+          "type": "string"
+        },
+        "networkConfig": {
+          "$ref": "NodeNetworkConfig"
+        },
+        "nodeDrainConfig": {
+          "$ref": "NodeDrainConfig"
+        },
+        "placementPolicy": {
+          "$ref": "PlacementPolicy"
+        },
+        "podIpv4CidrSize": {
+          "format": "int32",
+          "readOnly": true,
+          "type": "integer"
+        },
+        "queuedProvisioning": {
+          "$ref": "QueuedProvisioning"
+        },
+        "selfLink": {
+          "readOnly": true,
+          "type": "string"
         },
         "status": {
-          "enumDescriptions": [
-            "Not set.",
-            "The PROVISIONING state indicates the node pool is being created.",
-            "The RUNNING state indicates the node pool has been created and is fully usable.",
-            "The RUNNING_WITH_ERROR state indicates the node pool has been created and is partially usable. Some error state has occurred and some functionality may be impaired. Customer may need to reissue a request or trigger a new update.",
-            "The RECONCILING state indicates that some work is actively being done on the node pool, such as upgrading node software. Details can be found in the `statusMessage` field.",
-            "The STOPPING state indicates the node pool is being deleted.",
-            "The ERROR state indicates the node pool may be unusable. Details can be found in the `statusMessage` field."
-          ],
           "enum": [
             "STATUS_UNSPECIFIED",
             "PROVISIONING",
@@ -3517,120 +3491,136 @@
             "STOPPING",
             "ERROR"
           ],
+          "enumDescriptions": [
+            "Not set.",
+            "The PROVISIONING state indicates the node pool is being created.",
+            "The RUNNING state indicates the node pool has been created and is fully usable.",
+            "The RUNNING_WITH_ERROR state indicates the node pool has been created and is partially usable. Some error state has occurred and some functionality may be impaired. Customer may need to reissue a request or trigger a new update.",
+            "The RECONCILING state indicates that some work is actively being done on the node pool, such as upgrading node software. Details can be found in the `statusMessage` field.",
+            "The STOPPING state indicates the node pool is being deleted.",
+            "The ERROR state indicates the node pool may be unusable. Details can be found in the `statusMessage` field."
+          ],
           "readOnly": true,
+          "type": "string"
+        },
+        "statusMessage": {
+          "deprecated": true,
+          "readOnly": true,
+          "type": "string"
+        },
+        "updateInfo": {
+          "$ref": "UpdateInfo",
+          "readOnly": true
+        },
+        "upgradeSettings": {
+          "$ref": "UpgradeSettings"
+        },
+        "version": {
           "type": "string"
         }
       },
-      "id": "NodePool"
+      "type": "object"
     },
     "NodePoolAutoConfig": {
-      "type": "object",
+      "id": "NodePoolAutoConfig",
       "properties": {
         "linuxNodeConfig": {
-          "readOnly": true,
-          "$ref": "LinuxNodeConfig"
+          "$ref": "LinuxNodeConfig",
+          "readOnly": true
         },
-        "resourceManagerTags": {
-          "$ref": "ResourceManagerTags"
+        "networkTags": {
+          "$ref": "NetworkTags"
         },
         "nodeKubeletConfig": {
           "$ref": "NodeKubeletConfig"
         },
-        "networkTags": {
-          "$ref": "NetworkTags"
+        "resourceManagerTags": {
+          "$ref": "ResourceManagerTags"
         }
       },
-      "id": "NodePoolAutoConfig"
+      "type": "object"
     },
     "NodePoolAutoscaling": {
-      "type": "object",
       "id": "NodePoolAutoscaling",
       "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "maxNodeCount": {
-          "type": "integer",
-          "format": "int32"
-        },
         "autoprovisioned": {
           "type": "boolean"
         },
-        "minNodeCount": {
-          "format": "int32",
-          "type": "integer"
+        "enabled": {
+          "type": "boolean"
         },
         "locationPolicy": {
+          "enum": [
+            "LOCATION_POLICY_UNSPECIFIED",
+            "BALANCED",
+            "ANY"
+          ],
           "enumDescriptions": [
             "Not set.",
             "BALANCED is a best effort policy that aims to balance the sizes of different zones.",
             "ANY policy picks zones that have the highest capacity available."
           ],
-          "type": "string",
-          "enum": [
-            "LOCATION_POLICY_UNSPECIFIED",
-            "BALANCED",
-            "ANY"
-          ]
+          "type": "string"
         },
-        "totalMinNodeCount": {
-          "type": "integer",
-          "format": "int32"
+        "maxNodeCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "minNodeCount": {
+          "format": "int32",
+          "type": "integer"
         },
         "totalMaxNodeCount": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
+        },
+        "totalMinNodeCount": {
+          "format": "int32",
+          "type": "integer"
         }
-      }
+      },
+      "type": "object"
     },
     "NodePoolDefaults": {
-      "type": "object",
+      "id": "NodePoolDefaults",
       "properties": {
         "nodeConfigDefaults": {
           "$ref": "NodeConfigDefaults"
         }
       },
-      "id": "NodePoolDefaults"
+      "type": "object"
     },
     "NodePoolLoggingConfig": {
+      "id": "NodePoolLoggingConfig",
       "properties": {
         "variantConfig": {
           "$ref": "LoggingVariantConfig"
         }
       },
-      "type": "object",
-      "id": "NodePoolLoggingConfig"
+      "type": "object"
     },
     "NodePoolMaintenancePolicy": {
+      "id": "NodePoolMaintenancePolicy",
       "properties": {
         "exclusionUntilEndOfSupport": {
           "$ref": "ExclusionUntilEndOfSupport"
         }
       },
-      "id": "NodePoolMaintenancePolicy",
       "type": "object"
     },
     "NodeReadinessConfig": {
+      "id": "NodeReadinessConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "NodeReadinessConfig"
+      "type": "object"
     },
     "NodeTaint": {
-      "type": "object",
       "id": "NodeTaint",
       "properties": {
-        "value": {
-          "type": "string"
-        },
-        "key": {
-          "type": "string"
-        },
         "effect": {
-          "type": "string",
           "enum": [
             "EFFECT_UNSPECIFIED",
             "NO_SCHEDULE",
@@ -3642,19 +3632,27 @@
             "NoSchedule",
             "PreferNoSchedule",
             "NoExecute"
-          ]
+          ],
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "NodeVfioConfig": {
+      "id": "NodeVfioConfig",
       "properties": {
         "dmaEntryLimit": {
           "format": "int32",
           "type": "integer"
         }
       },
-      "type": "object",
-      "id": "NodeVfioConfig"
+      "type": "object"
     },
     "NotificationConfig": {
       "id": "NotificationConfig",
@@ -3666,7 +3664,6 @@
       "type": "object"
     },
     "OperationError": {
-      "type": "object",
       "id": "OperationError",
       "properties": {
         "errorMessage": {
@@ -3676,37 +3673,39 @@
           "type": "string"
         },
         "timestamp": {
-          "type": "string",
-          "format": "google-datetime"
+          "format": "google-datetime",
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "ParallelstoreCsiDriverConfig": {
       "deprecated": true,
+      "id": "ParallelstoreCsiDriverConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "ParallelstoreCsiDriverConfig"
+      "type": "object"
     },
     "ParentProductConfig": {
       "id": "ParentProductConfig",
-      "type": "object",
       "properties": {
-        "productName": {
-          "type": "string"
-        },
         "labels": {
           "additionalProperties": {
             "type": "string"
           },
           "type": "object"
+        },
+        "productName": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "PlacementPolicy": {
+      "id": "PlacementPolicy",
       "properties": {
         "policyName": {
           "type": "string"
@@ -3715,107 +3714,105 @@
           "type": "string"
         },
         "type": {
+          "enum": [
+            "TYPE_UNSPECIFIED",
+            "COMPACT"
+          ],
           "enumDescriptions": [
             "TYPE_UNSPECIFIED specifies no requirements on nodes placement.",
             "COMPACT specifies node placement in the same availability domain to ensure low communication latency."
           ],
-          "type": "string",
-          "enum": [
-            "TYPE_UNSPECIFIED",
-            "COMPACT"
-          ]
+          "type": "string"
         }
       },
-      "id": "PlacementPolicy",
       "type": "object"
     },
     "PodAutoscaling": {
-      "type": "object",
       "id": "PodAutoscaling",
       "properties": {
         "hpaProfile": {
+          "enum": [
+            "HPA_PROFILE_UNSPECIFIED",
+            "NONE",
+            "PERFORMANCE"
+          ],
           "enumDescriptions": [
             "HPA_PROFILE_UNSPECIFIED is used when no custom HPA profile is set.",
             "Customers explicitly opt-out of HPA profiles.",
             "PERFORMANCE is used when customers opt-in to the performance HPA profile. In this profile we support a higher number of HPAs per cluster and faster metrics collection for workload autoscaling."
           ],
-          "type": "string",
-          "enum": [
-            "HPA_PROFILE_UNSPECIFIED",
-            "NONE",
-            "PERFORMANCE"
-          ]
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "PodCIDROverprovisionConfig": {
+      "id": "PodCIDROverprovisionConfig",
       "properties": {
         "disable": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "PodCIDROverprovisionConfig"
+      "type": "object"
     },
     "PodSnapshotConfig": {
-      "type": "object",
       "id": "PodSnapshotConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "PrivateClusterConfig": {
-      "type": "object",
+      "id": "PrivateClusterConfig",
       "properties": {
-        "peeringName": {
-          "type": "string",
-          "readOnly": true
+        "enablePrivateEndpoint": {
+          "deprecated": true,
+          "type": "boolean"
         },
         "enablePrivateNodes": {
-          "type": "boolean",
-          "deprecated": true
+          "deprecated": true,
+          "type": "boolean"
         },
-        "privateEndpoint": {
-          "type": "string",
-          "readOnly": true,
-          "deprecated": true
-        },
-        "enablePrivateEndpoint": {
-          "type": "boolean",
+        "masterGlobalAccessConfig": {
+          "$ref": "PrivateClusterMasterGlobalAccessConfig",
           "deprecated": true
         },
         "masterIpv4CidrBlock": {
           "type": "string"
         },
-        "publicEndpoint": {
+        "peeringName": {
           "readOnly": true,
-          "type": "string",
-          "deprecated": true
+          "type": "string"
+        },
+        "privateEndpoint": {
+          "deprecated": true,
+          "readOnly": true,
+          "type": "string"
         },
         "privateEndpointSubnetwork": {
           "deprecated": true,
           "type": "string"
         },
-        "masterGlobalAccessConfig": {
+        "publicEndpoint": {
           "deprecated": true,
-          "$ref": "PrivateClusterMasterGlobalAccessConfig"
+          "readOnly": true,
+          "type": "string"
         }
       },
-      "id": "PrivateClusterConfig"
+      "type": "object"
     },
     "PrivateClusterMasterGlobalAccessConfig": {
       "id": "PrivateClusterMasterGlobalAccessConfig",
-      "type": "object",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "PrivateRegistryAccessConfig": {
-      "type": "object",
       "id": "PrivateRegistryAccessConfig",
       "properties": {
         "certificateAuthorityDomainConfig": {
@@ -3827,28 +3824,29 @@
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "PrivilegedAdmissionConfig": {
-      "type": "object",
+      "id": "PrivilegedAdmissionConfig",
       "properties": {
         "allowlistPaths": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         }
       },
-      "id": "PrivilegedAdmissionConfig"
+      "type": "object"
     },
     "PubSub": {
       "id": "PubSub",
       "properties": {
-        "filter": {
-          "$ref": "Filter"
-        },
         "enabled": {
           "type": "boolean"
+        },
+        "filter": {
+          "$ref": "Filter"
         },
         "topic": {
           "type": "string"
@@ -3857,58 +3855,58 @@
       "type": "object"
     },
     "QueuedProvisioning": {
-      "type": "object",
+      "id": "QueuedProvisioning",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "id": "QueuedProvisioning"
+      "type": "object"
     },
     "RBACBindingConfig": {
+      "id": "RBACBindingConfig",
       "properties": {
-        "enableInsecureBindingSystemUnauthenticated": {
-          "type": "boolean"
-        },
         "enableInsecureBindingSystemAuthenticated": {
           "type": "boolean"
+        },
+        "enableInsecureBindingSystemUnauthenticated": {
+          "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "RBACBindingConfig"
+      "type": "object"
     },
     "RangeInfo": {
-      "type": "object",
+      "id": "RangeInfo",
       "properties": {
-        "utilization": {
-          "readOnly": true,
-          "type": "number",
-          "format": "double"
-        },
         "rangeName": {
-          "type": "string",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
+        },
+        "utilization": {
+          "format": "double",
+          "readOnly": true,
+          "type": "number"
         }
       },
-      "id": "RangeInfo"
+      "type": "object"
     },
     "RayClusterLoggingConfig": {
+      "id": "RayClusterLoggingConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "id": "RayClusterLoggingConfig",
       "type": "object"
     },
     "RayClusterMonitoringConfig": {
-      "type": "object",
       "id": "RayClusterMonitoringConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "RayOperatorConfig": {
       "id": "RayOperatorConfig",
@@ -3926,77 +3924,70 @@
       "type": "object"
     },
     "RecurringMaintenanceWindow": {
-      "type": "object",
       "id": "RecurringMaintenanceWindow",
       "properties": {
+        "delayUntil": {
+          "$ref": "Date"
+        },
         "recurrence": {
           "type": "string"
         },
         "windowDuration": {
-          "type": "string",
-          "format": "google-duration"
-        },
-        "delayUntil": {
-          "$ref": "Date"
+          "format": "google-duration",
+          "type": "string"
         },
         "windowStartTime": {
           "$ref": "TimeOfDay"
         }
-      }
+      },
+      "type": "object"
     },
     "RecurringTimeWindow": {
-      "type": "object",
       "id": "RecurringTimeWindow",
       "properties": {
-        "window": {
-          "$ref": "TimeWindow"
-        },
         "recurrence": {
           "type": "string"
+        },
+        "window": {
+          "$ref": "TimeWindow"
         }
-      }
+      },
+      "type": "object"
     },
     "RegistryHeader": {
       "id": "RegistryHeader",
-      "type": "object",
       "properties": {
         "key": {
           "type": "string"
         },
         "value": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         }
-      }
+      },
+      "type": "object"
     },
     "RegistryHostConfig": {
+      "id": "RegistryHostConfig",
       "properties": {
         "hosts": {
-          "type": "array",
           "items": {
             "$ref": "HostConfig"
-          }
+          },
+          "type": "array"
         },
         "server": {
           "type": "string"
         }
       },
-      "id": "RegistryHostConfig",
       "type": "object"
     },
     "ReleaseChannel": {
       "id": "ReleaseChannel",
       "properties": {
         "channel": {
-          "enumDescriptions": [
-            "Deprecated: No channel specified. it will be removed in the future, use RAPID, REGULAR, STABLE or EXTENDED instead.",
-            "RAPID channel is offered on an early access basis for customers who want to test new releases. WARNING: Versions available in the RAPID Channel may be subject to unresolved issues with no known workaround and are not subject to any SLAs.",
-            "Clusters subscribed to REGULAR receive versions that are considered GA quality. REGULAR is intended for production users who want to take advantage of new features.",
-            "Clusters subscribed to STABLE receive versions that are known to be stable and reliable in production.",
-            "Clusters subscribed to EXTENDED receive extended support and availability for versions which are known to be stable and reliable in production."
-          ],
           "enum": [
             "UNSPECIFIED",
             "RAPID",
@@ -4011,21 +4002,29 @@
             false,
             false
           ],
+          "enumDescriptions": [
+            "Deprecated: No channel specified. it will be removed in the future, use RAPID, REGULAR, STABLE or EXTENDED instead.",
+            "RAPID channel is offered on an early access basis for customers who want to test new releases. WARNING: Versions available in the RAPID Channel may be subject to unresolved issues with no known workaround and are not subject to any SLAs.",
+            "Clusters subscribed to REGULAR receive versions that are considered GA quality. REGULAR is intended for production users who want to take advantage of new features.",
+            "Clusters subscribed to STABLE receive versions that are known to be stable and reliable in production.",
+            "Clusters subscribed to EXTENDED receive extended support and availability for versions which are known to be stable and reliable in production."
+          ],
           "type": "string"
         }
       },
       "type": "object"
     },
     "ReservationAffinity": {
+      "id": "ReservationAffinity",
       "properties": {
-        "values": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
         "consumeReservationType": {
-          "type": "string",
+          "enum": [
+            "UNSPECIFIED",
+            "NO_RESERVATION",
+            "ANY_RESERVATION",
+            "SPECIFIC_RESERVATION",
+            "ANY_RESERVATION_THEN_FAIL"
+          ],
           "enumDescriptions": [
             "Default value. This should not be used.",
             "Do not consume from any reserved capacity.",
@@ -4033,19 +4032,18 @@
             "Must consume from a specific reservation. Must specify key value fields for specifying the reservations.",
             "Consume any reservation available. If no reservation is available, fail the node creation."
           ],
-          "enum": [
-            "UNSPECIFIED",
-            "NO_RESERVATION",
-            "ANY_RESERVATION",
-            "SPECIFIC_RESERVATION",
-            "ANY_RESERVATION_THEN_FAIL"
-          ]
+          "type": "string"
         },
         "key": {
           "type": "string"
+        },
+        "values": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
-      "id": "ReservationAffinity",
       "type": "object"
     },
     "ReservedResourcesConfig": {
@@ -4055,110 +4053,109 @@
           "format": "int64",
           "type": "string"
         },
-        "effectiveMemoryReservedMib": {
+        "effectiveCpuReservedMillicore": {
+          "format": "int64",
           "readOnly": true,
-          "type": "string",
-          "format": "int64"
+          "type": "string"
+        },
+        "effectiveMemoryReservedMib": {
+          "format": "int64",
+          "readOnly": true,
+          "type": "string"
         },
         "memoryReservedMib": {
           "format": "int64",
           "type": "string"
-        },
-        "effectiveCpuReservedMillicore": {
-          "type": "string",
-          "format": "int64",
-          "readOnly": true
         }
       },
       "type": "object"
     },
     "ResolvedConfEntry": {
       "id": "ResolvedConfEntry",
-      "type": "object",
       "properties": {
         "key": {
           "type": "string"
         },
         "value": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         }
-      }
+      },
+      "type": "object"
     },
     "ResourceLimit": {
       "id": "ResourceLimit",
-      "type": "object",
       "properties": {
+        "maximum": {
+          "format": "int64",
+          "type": "string"
+        },
         "minimum": {
           "format": "int64",
           "type": "string"
         },
-        "maximum": {
-          "type": "string",
-          "format": "int64"
-        },
         "resourceType": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "ResourceManagerTags": {
       "id": "ResourceManagerTags",
       "properties": {
         "tags": {
-          "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "type": "object"
         }
       },
       "type": "object"
     },
     "ResourceUsageExportConfig": {
+      "id": "ResourceUsageExportConfig",
       "properties": {
-        "consumptionMeteringConfig": {
-          "$ref": "ConsumptionMeteringConfig"
-        },
         "bigqueryDestination": {
           "$ref": "BigQueryDestination"
+        },
+        "consumptionMeteringConfig": {
+          "$ref": "ConsumptionMeteringConfig"
         },
         "enableNetworkEgressMetering": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "ResourceUsageExportConfig"
+      "type": "object"
     },
     "RollbackSafeUpgrade": {
-      "type": "object",
+      "id": "RollbackSafeUpgrade",
       "properties": {
         "controlPlaneSoakDuration": {
           "format": "google-duration",
           "type": "string"
         }
       },
-      "id": "RollbackSafeUpgrade"
+      "type": "object"
     },
     "RotationConfig": {
+      "id": "RotationConfig",
       "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
         "rotationInterval": {
           "format": "google-duration",
           "type": "string"
-        },
-        "enabled": {
-          "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "RotationConfig"
+      "type": "object"
     },
     "SandboxConfig": {
       "id": "SandboxConfig",
       "properties": {
         "type": {
-          "type": "string",
           "enum": [
             "UNSPECIFIED",
             "GVISOR",
@@ -4168,42 +4165,41 @@
             "Default value. This should not be used.",
             "Run sandbox using gvisor.",
             "Run sandbox using MicroVM."
-          ]
+          ],
+          "type": "string"
         }
       },
       "type": "object"
     },
     "ScaleToZeroConfig": {
+      "id": "ScaleToZeroConfig",
       "properties": {
         "delay": {
-          "type": "string",
-          "format": "google-duration"
+          "format": "google-duration",
+          "type": "string"
         },
         "enabled": {
           "type": "boolean"
         }
       },
-      "id": "ScaleToZeroConfig",
       "type": "object"
     },
     "ScheduleUpgradeConfig": {
+      "id": "ScheduleUpgradeConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "ScheduleUpgradeConfig"
+      "type": "object"
     },
     "SecondaryBootDisk": {
-      "type": "object",
       "id": "SecondaryBootDisk",
       "properties": {
         "diskImage": {
           "type": "string"
         },
         "mode": {
-          "type": "string",
           "enum": [
             "MODE_UNSPECIFIED",
             "CONTAINER_IMAGE_CACHE"
@@ -4211,63 +4207,44 @@
           "enumDescriptions": [
             "MODE_UNSPECIFIED is when mode is not set.",
             "CONTAINER_IMAGE_CACHE is for using the secondary boot disk as a container image cache."
-          ]
-        }
-      }
-    },
-    "SecondaryBootDiskUpdateStrategy": {
-      "type": "object",
-      "id": "SecondaryBootDiskUpdateStrategy",
-      "properties": {}
-    },
-    "SecretManagerConfig": {
-      "type": "object",
-      "id": "SecretManagerConfig",
-      "properties": {
-        "rotationConfig": {
-          "$ref": "RotationConfig"
-        },
-        "enabled": {
-          "type": "boolean"
-        }
-      }
-    },
-    "SecretSyncConfig": {
-      "properties": {
-        "rotationConfig": {
-          "$ref": "SyncRotationConfig"
-        },
-        "enabled": {
-          "type": "boolean"
+          ],
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "SecretSyncConfig"
+      "type": "object"
+    },
+    "SecondaryBootDiskUpdateStrategy": {
+      "id": "SecondaryBootDiskUpdateStrategy",
+      "properties": {},
+      "type": "object"
+    },
+    "SecretManagerConfig": {
+      "id": "SecretManagerConfig",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "rotationConfig": {
+          "$ref": "RotationConfig"
+        }
+      },
+      "type": "object"
+    },
+    "SecretSyncConfig": {
+      "id": "SecretSyncConfig",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "rotationConfig": {
+          "$ref": "SyncRotationConfig"
+        }
+      },
+      "type": "object"
     },
     "SecurityPostureConfig": {
+      "id": "SecurityPostureConfig",
       "properties": {
-        "vulnerabilityMode": {
-          "enum": [
-            "VULNERABILITY_MODE_UNSPECIFIED",
-            "VULNERABILITY_DISABLED",
-            "VULNERABILITY_BASIC",
-            "VULNERABILITY_ENTERPRISE"
-          ],
-          "deprecated": true,
-          "enumDeprecated": [
-            false,
-            false,
-            true,
-            true
-          ],
-          "type": "string",
-          "enumDescriptions": [
-            "Default value not specified.",
-            "Disables vulnerability scanning on the cluster.",
-            "Deprecated: Basic vulnerability scanning is no longer supported. For more details, see https://cloud.google.com/kubernetes-engine/docs/deprecations/posture-management-deprecation. Applies basic vulnerability scanning on the cluster.",
-            "Deprecated: Advanced vulnerability scanning is no longer supported. For more details, see https://cloud.google.com/kubernetes-engine/docs/deprecations/posture-management-deprecation. Applies the Security Posture's vulnerability on cluster Enterprise level features."
-          ]
-        },
         "mode": {
           "enum": [
             "MODE_UNSPECIFIED",
@@ -4288,18 +4265,39 @@
             "Deprecated: Security Posture Enterprise features are no longer supported. For more details, see https://cloud.google.com/kubernetes-engine/docs/deprecations/posture-management-deprecation. Applies the Security Posture off cluster Enterprise level features."
           ],
           "type": "string"
+        },
+        "vulnerabilityMode": {
+          "deprecated": true,
+          "enum": [
+            "VULNERABILITY_MODE_UNSPECIFIED",
+            "VULNERABILITY_DISABLED",
+            "VULNERABILITY_BASIC",
+            "VULNERABILITY_ENTERPRISE"
+          ],
+          "enumDeprecated": [
+            false,
+            false,
+            true,
+            true
+          ],
+          "enumDescriptions": [
+            "Default value not specified.",
+            "Disables vulnerability scanning on the cluster.",
+            "Deprecated: Basic vulnerability scanning is no longer supported. For more details, see https://cloud.google.com/kubernetes-engine/docs/deprecations/posture-management-deprecation. Applies basic vulnerability scanning on the cluster.",
+            "Deprecated: Advanced vulnerability scanning is no longer supported. For more details, see https://cloud.google.com/kubernetes-engine/docs/deprecations/posture-management-deprecation. Applies the Security Posture's vulnerability on cluster Enterprise level features."
+          ],
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "SecurityPostureConfig"
+      "type": "object"
     },
     "ServiceExternalIPsConfig": {
+      "id": "ServiceExternalIPsConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "id": "ServiceExternalIPsConfig",
       "type": "object"
     },
     "ShieldedInstanceConfig": {
@@ -4324,30 +4322,29 @@
       "type": "object"
     },
     "SliceControllerConfig": {
-      "type": "object",
+      "id": "SliceControllerConfig",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "id": "SliceControllerConfig"
+      "type": "object"
     },
     "SlurmOperatorConfig": {
       "id": "SlurmOperatorConfig",
-      "type": "object",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "SoleTenantConfig": {
-      "type": "object",
       "id": "SoleTenantConfig",
       "properties": {
         "minNodeCpus": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
         },
         "nodeAffinities": {
           "items": {
@@ -4355,10 +4352,10 @@
           },
           "type": "array"
         }
-      }
+      },
+      "type": "object"
     },
     "StandardRolloutPolicy": {
-      "type": "object",
       "id": "StandardRolloutPolicy",
       "properties": {
         "batchNodeCount": {
@@ -4370,10 +4367,11 @@
           "type": "number"
         },
         "batchSoakDuration": {
-          "type": "string",
-          "format": "google-duration"
+          "format": "google-duration",
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "StatefulHAConfig": {
       "id": "StatefulHAConfig",
@@ -4385,12 +4383,9 @@
       "type": "object"
     },
     "StatusCondition": {
+      "id": "StatusCondition",
       "properties": {
-        "message": {
-          "type": "string"
-        },
         "canonicalCode": {
-          "type": "string",
           "enum": [
             "OK",
             "CANCELLED",
@@ -4428,21 +4423,11 @@
             "Internal errors. This means that some invariants expected by the underlying system have been broken. This error code is reserved for serious errors. HTTP Mapping: 500 Internal Server Error",
             "The service is currently unavailable. This is most likely a transient condition, which can be corrected by retrying with a backoff. Note that it is not always safe to retry non-idempotent operations. See the guidelines above for deciding between `FAILED_PRECONDITION`, `ABORTED`, and `UNAVAILABLE`. HTTP Mapping: 503 Service Unavailable",
             "Unrecoverable data loss or corruption. HTTP Mapping: 500 Internal Server Error"
-          ]
+          ],
+          "type": "string"
         },
         "code": {
-          "enumDescriptions": [
-            "UNKNOWN indicates a generic condition.",
-            "GCE_STOCKOUT indicates that Google Compute Engine resources are temporarily unavailable.",
-            "GKE_SERVICE_ACCOUNT_DELETED indicates that the user deleted their robot service account.",
-            "Google Compute Engine quota was exceeded.",
-            "Cluster state was manually changed by an SRE due to a system logic error.",
-            "Unable to perform an encrypt operation against the CloudKMS key used for etcd level encryption.",
-            "Cluster CA is expiring soon.",
-            "Node service account is missing permissions.",
-            "Cloud KMS key version used for etcd level encryption has been destroyed. This is a permanent error."
-          ],
-          "type": "string",
+          "deprecated": true,
           "enum": [
             "UNKNOWN",
             "GCE_STOCKOUT",
@@ -4454,106 +4439,119 @@
             "NODE_SERVICE_ACCOUNT_MISSING_PERMISSIONS",
             "CLOUD_KMS_KEY_DESTROYED"
           ],
-          "deprecated": true
+          "enumDescriptions": [
+            "UNKNOWN indicates a generic condition.",
+            "GCE_STOCKOUT indicates that Google Compute Engine resources are temporarily unavailable.",
+            "GKE_SERVICE_ACCOUNT_DELETED indicates that the user deleted their robot service account.",
+            "Google Compute Engine quota was exceeded.",
+            "Cluster state was manually changed by an SRE due to a system logic error.",
+            "Unable to perform an encrypt operation against the CloudKMS key used for etcd level encryption.",
+            "Cluster CA is expiring soon.",
+            "Node service account is missing permissions.",
+            "Cloud KMS key version used for etcd level encryption has been destroyed. This is a permanent error."
+          ],
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
         }
       },
-      "id": "StatusCondition",
       "type": "object"
     },
     "SwapConfig": {
-      "type": "object",
+      "id": "SwapConfig",
       "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
         "bootDiskProfile": {
           "$ref": "BootDiskProfile"
         },
-        "encryptionConfig": {
-          "$ref": "EncryptionConfig"
-        },
         "dedicatedLocalSsdProfile": {
           "$ref": "DedicatedLocalSsdProfile"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "encryptionConfig": {
+          "$ref": "EncryptionConfig"
         },
         "ephemeralLocalSsdProfile": {
           "$ref": "EphemeralLocalSsdProfile"
         }
       },
-      "id": "SwapConfig"
+      "type": "object"
     },
     "SyncRotationConfig": {
-      "type": "object",
       "id": "SyncRotationConfig",
       "properties": {
-        "rotationInterval": {
-          "type": "string",
-          "format": "google-duration"
-        },
         "enabled": {
           "type": "boolean"
+        },
+        "rotationInterval": {
+          "format": "google-duration",
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "TaintConfig": {
+      "id": "TaintConfig",
       "properties": {
         "architectureTaintBehavior": {
+          "enum": [
+            "ARCHITECTURE_TAINT_BEHAVIOR_UNSPECIFIED",
+            "NONE",
+            "ARM"
+          ],
           "enumDescriptions": [
             "Specifies that the behavior is unspecified, defaults to ARM.",
             "Disables default architecture taints on the node pool.",
             "Taints all the nodes in the node pool with the default ARM taint."
           ],
-          "type": "string",
-          "enum": [
-            "ARCHITECTURE_TAINT_BEHAVIOR_UNSPECIFIED",
-            "NONE",
-            "ARM"
-          ]
+          "type": "string"
         }
       },
-      "id": "TaintConfig",
       "type": "object"
     },
     "TimeOfDay": {
       "id": "TimeOfDay",
-      "type": "object",
       "properties": {
         "hours": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
+        },
+        "minutes": {
+          "format": "int32",
+          "type": "integer"
         },
         "nanos": {
           "format": "int32",
           "type": "integer"
         },
-        "minutes": {
-          "type": "integer",
-          "format": "int32"
-        },
         "seconds": {
           "format": "int32",
           "type": "integer"
         }
-      }
+      },
+      "type": "object"
     },
     "TimeWindow": {
+      "id": "TimeWindow",
       "properties": {
-        "startTime": {
-          "format": "google-datetime",
-          "type": "string"
-        },
         "endTime": {
           "format": "google-datetime",
           "type": "string"
         },
         "maintenanceExclusionOptions": {
           "$ref": "MaintenanceExclusionOptions"
+        },
+        "startTime": {
+          "format": "google-datetime",
+          "type": "string"
         }
       },
-      "id": "TimeWindow",
       "type": "object"
     },
     "TopologyManager": {
-      "type": "object",
+      "id": "TopologyManager",
       "properties": {
         "policy": {
           "type": "string"
@@ -4562,19 +4560,18 @@
           "type": "string"
         }
       },
-      "id": "TopologyManager"
+      "type": "object"
     },
     "UpdateInfo": {
+      "id": "UpdateInfo",
       "properties": {
         "blueGreenInfo": {
           "$ref": "BlueGreenInfo"
         }
       },
-      "type": "object",
-      "id": "UpdateInfo"
+      "type": "object"
     },
     "UpgradeSettings": {
-      "type": "object",
       "id": "UpgradeSettings",
       "properties": {
         "blueGreenSettings": {
@@ -4589,7 +4586,6 @@
           "type": "integer"
         },
         "strategy": {
-          "type": "string",
           "enum": [
             "NODE_POOL_UPDATE_STRATEGY_UNSPECIFIED",
             "BLUE_GREEN",
@@ -4601,39 +4597,38 @@
             "blue-green upgrade.",
             "SURGE is the traditional way of upgrade a node pool. max_surge and max_unavailable determines the level of upgrade parallelism.",
             "SHORT_LIVED is the dedicated upgrade strategy for QueuedProvisioning and flex start node pools scaled up only by enqueueing to the Dynamic Workload Scheduler (DWS)."
-          ]
+          ],
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "UserManagedKeysConfig": {
-      "type": "object",
+      "id": "UserManagedKeysConfig",
       "properties": {
+        "aggregationCa": {
+          "type": "string"
+        },
         "clusterCa": {
+          "type": "string"
+        },
+        "controlPlaneDiskEncryptionKey": {
           "type": "string"
         },
         "controlPlaneDiskEncryptionKeyVersions": {
           "items": {
             "type": "string"
           },
-          "type": "array",
-          "readOnly": true
+          "readOnly": true,
+          "type": "array"
         },
-        "controlPlaneDiskEncryptionKey": {
+        "etcdApiCa": {
           "type": "string"
         },
         "etcdPeerCa": {
           "type": "string"
         },
-        "serviceAccountVerificationKeys": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
         "gkeopsEtcdBackupEncryptionKey": {
-          "type": "string"
-        },
-        "etcdApiCa": {
           "type": "string"
         },
         "serviceAccountSigningKeys": {
@@ -4642,34 +4637,37 @@
           },
           "type": "array"
         },
-        "aggregationCa": {
-          "type": "string"
+        "serviceAccountVerificationKeys": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
-      "id": "UserManagedKeysConfig"
+      "type": "object"
     },
     "VerticalPodAutoscaling": {
+      "id": "VerticalPodAutoscaling",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
       },
-      "type": "object",
-      "id": "VerticalPodAutoscaling"
+      "type": "object"
     },
     "VirtualNIC": {
-      "type": "object",
       "id": "VirtualNIC",
       "properties": {
         "enabled": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "WindowsNodeConfig": {
+      "id": "WindowsNodeConfig",
       "properties": {
         "osVersion": {
-          "type": "string",
           "enum": [
             "OS_VERSION_UNSPECIFIED",
             "OS_VERSION_LTSC2019",
@@ -4681,30 +4679,20 @@
             "LTSC2019 specifies to use LTSC2019 as the Windows Servercore Base Image.",
             "LTSC2022 specifies to use LTSC2022 as the Windows Servercore Base Image.",
             "LTSC2025 specifies to use LTSC2025 as the Windows Servercore Base Image."
-          ]
+          ],
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "WindowsNodeConfig"
+      "type": "object"
     },
     "WizSensorConfig": {
-      "type": "object",
       "id": "WizSensorConfig",
       "properties": {
         "apiKeySecretUri": {
           "type": "string"
         },
-        "systemCriticalPriorityEnabled": {
-          "type": "boolean"
-        },
         "effectiveImageTag": {
-          "type": "string",
-          "readOnly": true
-        },
-        "proxySecretUri": {
-          "type": "string"
-        },
-        "registrySecretUri": {
+          "readOnly": true,
           "type": "string"
         },
         "enabled": {
@@ -4712,23 +4700,32 @@
         },
         "imageTag": {
           "type": "string"
+        },
+        "proxySecretUri": {
+          "type": "string"
+        },
+        "registrySecretUri": {
+          "type": "string"
+        },
+        "systemCriticalPriorityEnabled": {
+          "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "WorkloadIdentityConfig": {
-      "type": "object",
       "id": "WorkloadIdentityConfig",
       "properties": {
         "workloadPool": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "WorkloadMetadataConfig": {
       "id": "WorkloadMetadataConfig",
       "properties": {
         "mode": {
-          "type": "string",
           "enum": [
             "MODE_UNSPECIFIED",
             "GCE_METADATA",
@@ -4738,21 +4735,22 @@
             "Not set.",
             "Expose all Compute Engine metadata to pods.",
             "Run the GKE Metadata Server on this node. The GKE Metadata Server exposes a metadata API to workloads that is compatible with the V1 Compute Metadata APIs exposed by the Compute Engine and App Engine Metadata Servers. This feature can only be enabled if Workload Identity is enabled at the cluster level."
-          ]
+          ],
+          "type": "string"
         }
       },
       "type": "object"
     },
     "WorkloadPolicyConfig": {
+      "id": "WorkloadPolicyConfig",
       "properties": {
-        "autopilotCompatibilityAuditingEnabled": {
+        "allowNetAdmin": {
           "type": "boolean"
         },
-        "allowNetAdmin": {
+        "autopilotCompatibilityAuditingEnabled": {
           "type": "boolean"
         }
       },
-      "id": "WorkloadPolicyConfig",
       "type": "object"
     },
     "WritableCgroups": {
@@ -4764,5 +4762,7 @@
       },
       "type": "object"
     }
-  }
+  },
+  "version": "v1",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp"
 }

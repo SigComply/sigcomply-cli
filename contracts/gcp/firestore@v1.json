@@ -1,8 +1,6 @@
 {
   "discoveryVersion": "v1",
   "name": "firestore",
-  "version": "v1",
-  "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "GoogleFirestoreAdminV1BackupSource": {
       "id": "GoogleFirestoreAdminV1BackupSource",
@@ -14,50 +12,41 @@
       "type": "object"
     },
     "GoogleFirestoreAdminV1CmekConfig": {
+      "id": "GoogleFirestoreAdminV1CmekConfig",
       "properties": {
-        "kmsKeyName": {
-          "type": "string"
-        },
         "activeKeyVersion": {
           "items": {
             "type": "string"
           },
           "readOnly": true,
           "type": "array"
+        },
+        "kmsKeyName": {
+          "type": "string"
         }
       },
-      "id": "GoogleFirestoreAdminV1CmekConfig",
       "type": "object"
     },
     "GoogleFirestoreAdminV1Database": {
+      "id": "GoogleFirestoreAdminV1Database",
       "properties": {
-        "createTime": {
-          "type": "string",
-          "readOnly": true,
-          "format": "google-datetime"
-        },
-        "name": {
+        "appEngineIntegrationMode": {
+          "enum": [
+            "APP_ENGINE_INTEGRATION_MODE_UNSPECIFIED",
+            "ENABLED",
+            "DISABLED"
+          ],
+          "enumDescriptions": [
+            "Not used.",
+            "If an App Engine application exists in the same region as this database, App Engine configuration will impact this database. This includes disabling of the application & database, as well as disabling writes to the database.",
+            "App Engine has no effect on the ability of this database to serve requests. This is the default setting for databases created with the Firestore API."
+          ],
           "type": "string"
         },
-        "deleteProtectionState": {
-          "enumDescriptions": [
-            "The default value. Delete protection type is not specified",
-            "Delete protection is disabled",
-            "Delete protection is enabled"
-          ],
-          "type": "string",
-          "enum": [
-            "DELETE_PROTECTION_STATE_UNSPECIFIED",
-            "DELETE_PROTECTION_DISABLED",
-            "DELETE_PROTECTION_ENABLED"
-          ]
-        },
-        "sourceInfo": {
-          "$ref": "GoogleFirestoreAdminV1SourceInfo",
-          "readOnly": true
+        "cmekConfig": {
+          "$ref": "GoogleFirestoreAdminV1CmekConfig"
         },
         "concurrencyMode": {
-          "type": "string",
           "enum": [
             "CONCURRENCY_MODE_UNSPECIFIED",
             "OPTIMISTIC",
@@ -69,10 +58,15 @@
             "Use optimistic concurrency control by default. This mode is available for Cloud Firestore databases. This is the default setting for Cloud Firestore Enterprise edition databases.",
             "Use pessimistic concurrency control by default. This mode is available for Cloud Firestore databases. This is the default setting for Cloud Firestore Standard edition databases.",
             "Use optimistic concurrency control with entity groups by default. This mode is enabled for some databases that were automatically upgraded from Cloud Datastore to Cloud Firestore with Datastore Mode. It is not recommended for any new databases, and not supported for Firestore Native databases."
-          ]
+          ],
+          "type": "string"
+        },
+        "createTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
         },
         "databaseEdition": {
-          "type": "string",
           "enum": [
             "DATABASE_EDITION_UNSPECIFIED",
             "STANDARD",
@@ -82,126 +76,76 @@
             "Not used.",
             "Standard edition. This is the default setting if not specified.",
             "Enterprise edition."
-          ]
-        },
-        "updateTime": {
-          "format": "google-datetime",
-          "readOnly": true,
-          "type": "string"
-        },
-        "tags": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
-        },
-        "cmekConfig": {
-          "$ref": "GoogleFirestoreAdminV1CmekConfig"
-        },
-        "type": {
-          "enumDescriptions": [
-            "Not used.",
-            "Firestore Native Mode",
-            "Firestore in Datastore Mode."
           ],
-          "type": "string",
-          "enum": [
-            "DATABASE_TYPE_UNSPECIFIED",
-            "FIRESTORE_NATIVE",
-            "DATASTORE_MODE"
-          ]
+          "type": "string"
         },
-        "realtimeUpdatesMode": {
-          "type": "string",
-          "enumDescriptions": [
-            "The Realtime Updates feature is not specified.",
-            "The Realtime Updates feature is enabled by default. This could potentially degrade write performance for the database.",
-            "The Realtime Updates feature is disabled by default."
+        "deleteProtectionState": {
+          "enum": [
+            "DELETE_PROTECTION_STATE_UNSPECIFIED",
+            "DELETE_PROTECTION_DISABLED",
+            "DELETE_PROTECTION_ENABLED"
           ],
-          "enum": [
-            "REALTIME_UPDATES_MODE_UNSPECIFIED",
-            "REALTIME_UPDATES_MODE_ENABLED",
-            "REALTIME_UPDATES_MODE_DISABLED"
-          ]
-        },
-        "versionRetentionPeriod": {
-          "type": "string",
-          "readOnly": true,
-          "format": "google-duration"
-        },
-        "locationId": {
-          "type": "string"
-        },
-        "etag": {
-          "type": "string"
-        },
-        "appEngineIntegrationMode": {
           "enumDescriptions": [
-            "Not used.",
-            "If an App Engine application exists in the same region as this database, App Engine configuration will impact this database. This includes disabling of the application & database, as well as disabling writes to the database.",
-            "App Engine has no effect on the ability of this database to serve requests. This is the default setting for databases created with the Firestore API."
+            "The default value. Delete protection type is not specified",
+            "Delete protection is disabled",
+            "Delete protection is enabled"
           ],
-          "type": "string",
-          "enum": [
-            "APP_ENGINE_INTEGRATION_MODE_UNSPECIFIED",
-            "ENABLED",
-            "DISABLED"
-          ]
-        },
-        "freeTier": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "earliestVersionTime": {
-          "readOnly": true,
-          "format": "google-datetime",
           "type": "string"
-        },
-        "keyPrefix": {
-          "type": "string",
-          "readOnly": true
-        },
-        "uid": {
-          "type": "string",
-          "readOnly": true
         },
         "deleteTime": {
           "format": "google-datetime",
           "readOnly": true,
           "type": "string"
         },
-        "mongodbCompatibleDataAccessMode": {
-          "enumDescriptions": [
-            "Not Used.",
-            "Accessing the database through the API is allowed.",
-            "Accessing the database through the API is disallowed."
-          ],
-          "type": "string",
-          "enum": [
-            "DATA_ACCESS_MODE_UNSPECIFIED",
-            "DATA_ACCESS_MODE_ENABLED",
-            "DATA_ACCESS_MODE_DISABLED"
-          ]
-        },
-        "firestoreDataAccessMode": {
-          "enumDescriptions": [
-            "Not Used.",
-            "Accessing the database through the API is allowed.",
-            "Accessing the database through the API is disallowed."
-          ],
-          "type": "string",
-          "enum": [
-            "DATA_ACCESS_MODE_UNSPECIFIED",
-            "DATA_ACCESS_MODE_ENABLED",
-            "DATA_ACCESS_MODE_DISABLED"
-          ]
-        },
-        "previousId": {
+        "earliestVersionTime": {
+          "format": "google-datetime",
           "readOnly": true,
           "type": "string"
         },
+        "etag": {
+          "type": "string"
+        },
+        "firestoreDataAccessMode": {
+          "enum": [
+            "DATA_ACCESS_MODE_UNSPECIFIED",
+            "DATA_ACCESS_MODE_ENABLED",
+            "DATA_ACCESS_MODE_DISABLED"
+          ],
+          "enumDescriptions": [
+            "Not Used.",
+            "Accessing the database through the API is allowed.",
+            "Accessing the database through the API is disallowed."
+          ],
+          "type": "string"
+        },
+        "freeTier": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "keyPrefix": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "locationId": {
+          "type": "string"
+        },
+        "mongodbCompatibleDataAccessMode": {
+          "enum": [
+            "DATA_ACCESS_MODE_UNSPECIFIED",
+            "DATA_ACCESS_MODE_ENABLED",
+            "DATA_ACCESS_MODE_DISABLED"
+          ],
+          "enumDescriptions": [
+            "Not Used.",
+            "Accessing the database through the API is allowed.",
+            "Accessing the database through the API is disallowed."
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
         "pointInTimeRecoveryEnablement": {
-          "type": "string",
           "enum": [
             "POINT_IN_TIME_RECOVERY_ENABLEMENT_UNSPECIFIED",
             "POINT_IN_TIME_RECOVERY_ENABLED",
@@ -211,23 +155,79 @@
             "Not used.",
             "Reads are supported on selected versions of the data from within the past 7 days: * Reads against any timestamp within the past hour * Reads against 1-minute snapshots beyond 1 hour and within 7 days `version_retention_period` and `earliest_version_time` can be used to determine the supported versions.",
             "Reads are supported on any version of the data from within the past 1 hour."
-          ]
-        }
-      },
-      "type": "object",
-      "id": "GoogleFirestoreAdminV1Database"
-    },
-    "GoogleFirestoreAdminV1SourceInfo": {
-      "properties": {
-        "operation": {
+          ],
           "type": "string"
         },
-        "backup": {
-          "$ref": "GoogleFirestoreAdminV1BackupSource"
+        "previousId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "realtimeUpdatesMode": {
+          "enum": [
+            "REALTIME_UPDATES_MODE_UNSPECIFIED",
+            "REALTIME_UPDATES_MODE_ENABLED",
+            "REALTIME_UPDATES_MODE_DISABLED"
+          ],
+          "enumDescriptions": [
+            "The Realtime Updates feature is not specified.",
+            "The Realtime Updates feature is enabled by default. This could potentially degrade write performance for the database.",
+            "The Realtime Updates feature is disabled by default."
+          ],
+          "type": "string"
+        },
+        "sourceInfo": {
+          "$ref": "GoogleFirestoreAdminV1SourceInfo",
+          "readOnly": true
+        },
+        "tags": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "type": {
+          "enum": [
+            "DATABASE_TYPE_UNSPECIFIED",
+            "FIRESTORE_NATIVE",
+            "DATASTORE_MODE"
+          ],
+          "enumDescriptions": [
+            "Not used.",
+            "Firestore Native Mode",
+            "Firestore in Datastore Mode."
+          ],
+          "type": "string"
+        },
+        "uid": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "updateTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
+        },
+        "versionRetentionPeriod": {
+          "format": "google-duration",
+          "readOnly": true,
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "GoogleFirestoreAdminV1SourceInfo"
+      "type": "object"
+    },
+    "GoogleFirestoreAdminV1SourceInfo": {
+      "id": "GoogleFirestoreAdminV1SourceInfo",
+      "properties": {
+        "backup": {
+          "$ref": "GoogleFirestoreAdminV1BackupSource"
+        },
+        "operation": {
+          "type": "string"
+        }
+      },
+      "type": "object"
     }
-  }
+  },
+  "version": "v1",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp"
 }

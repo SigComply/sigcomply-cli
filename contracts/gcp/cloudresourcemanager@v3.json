@@ -1,35 +1,32 @@
 {
   "discoveryVersion": "v1",
   "name": "cloudresourcemanager",
-  "version": "v3",
-  "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "AuditConfig": {
-      "type": "object",
+      "id": "AuditConfig",
       "properties": {
-        "service": {
-          "type": "string"
-        },
         "auditLogConfigs": {
           "items": {
             "$ref": "AuditLogConfig"
           },
           "type": "array"
+        },
+        "service": {
+          "type": "string"
         }
       },
-      "id": "AuditConfig"
+      "type": "object"
     },
     "AuditLogConfig": {
-      "type": "object",
+      "id": "AuditLogConfig",
       "properties": {
         "exemptedMembers": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         },
         "logType": {
-          "type": "string",
           "enum": [
             "LOG_TYPE_UNSPECIFIED",
             "ADMIN_READ",
@@ -41,15 +38,18 @@
             "Admin reads. Example: CloudIAM getIamPolicy",
             "Data writes. Example: CloudSQL Users create",
             "Data reads. Example: CloudSQL Users list"
-          ]
+          ],
+          "type": "string"
         }
       },
-      "id": "AuditLogConfig"
+      "type": "object"
     },
     "Binding": {
       "id": "Binding",
-      "type": "object",
       "properties": {
+        "condition": {
+          "$ref": "Expr"
+        },
         "members": {
           "items": {
             "type": "string"
@@ -58,32 +58,33 @@
         },
         "role": {
           "type": "string"
-        },
-        "condition": {
-          "$ref": "Expr"
         }
-      }
+      },
+      "type": "object"
     },
     "Expr": {
       "id": "Expr",
-      "type": "object",
       "properties": {
         "expression": {
           "type": "string"
         },
-        "title": {
-          "type": "string"
-        },
         "location": {
           "type": "string"
+        },
+        "title": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "Policy": {
+      "id": "Policy",
       "properties": {
-        "version": {
-          "type": "integer",
-          "format": "int32"
+        "auditConfigs": {
+          "items": {
+            "$ref": "AuditConfig"
+          },
+          "type": "array"
         },
         "bindings": {
           "items": {
@@ -91,19 +92,18 @@
           },
           "type": "array"
         },
-        "auditConfigs": {
-          "items": {
-            "$ref": "AuditConfig"
-          },
-          "type": "array"
-        },
         "etag": {
           "format": "byte",
           "type": "string"
+        },
+        "version": {
+          "format": "int32",
+          "type": "integer"
         }
       },
-      "id": "Policy",
       "type": "object"
     }
-  }
+  },
+  "version": "v3",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp"
 }

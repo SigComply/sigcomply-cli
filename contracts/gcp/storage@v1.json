@@ -1,113 +1,107 @@
 {
   "discoveryVersion": "v1",
   "name": "storage",
-  "version": "v1",
-  "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "Bucket": {
       "id": "Bucket",
-      "type": "object",
       "properties": {
         "acl": {
-          "type": "array",
-          "items": {
-            "$ref": "BucketAccessControl"
-          },
           "annotations": {
             "required": [
               "storage.buckets.update"
             ]
-          }
+          },
+          "items": {
+            "$ref": "BucketAccessControl"
+          },
+          "type": "array"
+        },
+        "autoclass": {
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "terminalStorageClass": {
+              "type": "string"
+            },
+            "terminalStorageClassUpdateTime": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "toggleTime": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          "type": "object"
         },
         "billing": {
-          "type": "object",
           "properties": {
             "requesterPays": {
               "type": "boolean"
             }
-          }
+          },
+          "type": "object"
         },
         "cors": {
-          "type": "array",
           "items": {
-            "type": "object",
             "properties": {
               "maxAgeSeconds": {
-                "type": "integer",
-                "format": "int32"
+                "format": "int32",
+                "type": "integer"
               },
               "method": {
-                "type": "array",
                 "items": {
                   "type": "string"
-                }
+                },
+                "type": "array"
               },
               "origin": {
-                "type": "array",
                 "items": {
                   "type": "string"
-                }
+                },
+                "type": "array"
               },
               "responseHeader": {
-                "type": "array",
                 "items": {
                   "type": "string"
-                }
+                },
+                "type": "array"
               }
-            }
-          }
+            },
+            "type": "object"
+          },
+          "type": "array"
         },
         "customPlacementConfig": {
-          "type": "object",
           "properties": {
             "dataLocations": {
-              "type": "array",
               "items": {
                 "type": "string"
-              }
+              },
+              "type": "array"
             }
-          }
+          },
+          "type": "object"
         },
         "defaultEventBasedHold": {
           "type": "boolean"
         },
         "defaultObjectAcl": {
-          "type": "array",
           "items": {
             "$ref": "ObjectAccessControl"
-          }
+          },
+          "type": "array"
         },
         "encryption": {
-          "type": "object",
           "properties": {
-            "defaultKmsKeyName": {
-              "type": "string"
-            },
-            "googleManagedEncryptionEnforcementConfig": {
-              "type": "object",
-              "properties": {
-                "restrictionMode": {
-                  "type": "string",
-                  "enum": [
-                    "NotRestricted",
-                    "FullyRestricted"
-                  ],
-                  "enumDescriptions": [
-                    "Creation of new objects with Google Managed Encryption is not restricted.",
-                    "Creation of new objects with Google Managed Encryption is fully restricted."
-                  ]
-                },
-                "effectiveTime": {
-                  "type": "string",
-                  "format": "date-time"
-                }
-              }
-            },
             "customerManagedEncryptionEnforcementConfig": {
-              "type": "object",
               "properties": {
+                "effectiveTime": {
+                  "format": "date-time",
+                  "type": "string"
+                },
                 "restrictionMode": {
-                  "type": "string",
                   "enum": [
                     "NotRestricted",
                     "FullyRestricted"
@@ -115,19 +109,19 @@
                   "enumDescriptions": [
                     "Creation of new objects with Customer-Managed Encryption is not restricted.",
                     "Creation of new objects with Customer-Managed Encryption is fully restricted."
-                  ]
-                },
-                "effectiveTime": {
-                  "type": "string",
-                  "format": "date-time"
+                  ],
+                  "type": "string"
                 }
-              }
+              },
+              "type": "object"
             },
             "customerSuppliedEncryptionEnforcementConfig": {
-              "type": "object",
               "properties": {
+                "effectiveTime": {
+                  "format": "date-time",
+                  "type": "string"
+                },
                 "restrictionMode": {
-                  "type": "string",
                   "enum": [
                     "NotRestricted",
                     "FullyRestricted"
@@ -135,124 +129,150 @@
                   "enumDescriptions": [
                     "Creation of new objects with Customer-Supplied Encryption is not restricted.",
                     "Creation of new objects with Customer-Supplied Encryption is fully restricted."
-                  ]
-                },
-                "effectiveTime": {
-                  "type": "string",
-                  "format": "date-time"
+                  ],
+                  "type": "string"
                 }
-              }
+              },
+              "type": "object"
+            },
+            "defaultKmsKeyName": {
+              "type": "string"
+            },
+            "googleManagedEncryptionEnforcementConfig": {
+              "properties": {
+                "effectiveTime": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "restrictionMode": {
+                  "enum": [
+                    "NotRestricted",
+                    "FullyRestricted"
+                  ],
+                  "enumDescriptions": [
+                    "Creation of new objects with Google Managed Encryption is not restricted.",
+                    "Creation of new objects with Google Managed Encryption is fully restricted."
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
             }
-          }
+          },
+          "type": "object"
         },
         "etag": {
           "type": "string"
         },
+        "generation": {
+          "format": "int64",
+          "type": "string"
+        },
+        "hardDeleteTime": {
+          "format": "date-time",
+          "type": "string"
+        },
         "hierarchicalNamespace": {
-          "type": "object",
           "properties": {
             "enabled": {
               "type": "boolean"
             }
-          }
+          },
+          "type": "object"
         },
         "iamConfiguration": {
-          "type": "object",
           "properties": {
             "bucketPolicyOnly": {
-              "type": "object",
               "properties": {
                 "enabled": {
                   "type": "boolean"
                 },
                 "lockedTime": {
-                  "type": "string",
-                  "format": "date-time"
+                  "format": "date-time",
+                  "type": "string"
                 }
-              }
-            },
-            "uniformBucketLevelAccess": {
-              "type": "object",
-              "properties": {
-                "enabled": {
-                  "type": "boolean"
-                },
-                "lockedTime": {
-                  "type": "string",
-                  "format": "date-time"
-                }
-              }
+              },
+              "type": "object"
             },
             "publicAccessPrevention": {
               "type": "string"
+            },
+            "uniformBucketLevelAccess": {
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "lockedTime": {
+                  "format": "date-time",
+                  "type": "string"
+                }
+              },
+              "type": "object"
             }
-          }
+          },
+          "type": "object"
         },
         "id": {
           "type": "string"
         },
         "ipFilter": {
-          "type": "object",
           "properties": {
-            "mode": {
-              "type": "string"
-            },
-            "publicNetworkSource": {
-              "type": "object",
-              "properties": {
-                "allowedIpCidrRanges": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                }
-              }
-            },
-            "vpcNetworkSources": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "network": {
-                    "type": "string"
-                  },
-                  "allowedIpCidrRanges": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
+            "allowAllServiceAgentAccess": {
+              "type": "boolean"
             },
             "allowCrossOrgVpcs": {
               "type": "boolean"
             },
-            "allowAllServiceAgentAccess": {
-              "type": "boolean"
+            "mode": {
+              "type": "string"
+            },
+            "publicNetworkSource": {
+              "properties": {
+                "allowedIpCidrRanges": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "vpcNetworkSources": {
+              "items": {
+                "properties": {
+                  "allowedIpCidrRanges": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "network": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
             }
-          }
+          },
+          "type": "object"
         },
         "kind": {
-          "type": "string",
-          "default": "storage#bucket"
+          "default": "storage#bucket",
+          "type": "string"
         },
         "labels": {
-          "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "type": "object"
         },
         "lifecycle": {
-          "type": "object",
           "properties": {
             "rule": {
-              "type": "array",
               "items": {
-                "type": "object",
                 "properties": {
                   "action": {
-                    "type": "object",
                     "properties": {
                       "storageClass": {
                         "type": "string"
@@ -260,30 +280,30 @@
                       "type": {
                         "type": "string"
                       }
-                    }
+                    },
+                    "type": "object"
                   },
                   "condition": {
-                    "type": "object",
                     "properties": {
                       "age": {
-                        "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "type": "integer"
                       },
                       "createdBefore": {
-                        "type": "string",
-                        "format": "date"
+                        "format": "date",
+                        "type": "string"
                       },
                       "customTimeBefore": {
-                        "type": "string",
-                        "format": "date"
+                        "format": "date",
+                        "type": "string"
                       },
                       "daysSinceCustomTime": {
-                        "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "type": "integer"
                       },
                       "daysSinceNoncurrentTime": {
-                        "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "type": "integer"
                       },
                       "isLive": {
                         "type": "boolean"
@@ -292,64 +312,49 @@
                         "type": "string"
                       },
                       "matchesPrefix": {
-                        "type": "array",
                         "items": {
                           "type": "string"
-                        }
-                      },
-                      "matchesSuffix": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
+                        },
+                        "type": "array"
                       },
                       "matchesStorageClass": {
-                        "type": "array",
                         "items": {
                           "type": "string"
-                        }
+                        },
+                        "type": "array"
+                      },
+                      "matchesSuffix": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
                       },
                       "noncurrentTimeBefore": {
-                        "type": "string",
-                        "format": "date"
-                      },
-                      "sizeAboveBytes": {
-                        "type": "string",
-                        "format": "int64"
-                      },
-                      "sizeBelowBytes": {
-                        "type": "string",
-                        "format": "int64"
+                        "format": "date",
+                        "type": "string"
                       },
                       "numNewerVersions": {
-                        "type": "integer",
-                        "format": "int32"
+                        "format": "int32",
+                        "type": "integer"
+                      },
+                      "sizeAboveBytes": {
+                        "format": "int64",
+                        "type": "string"
+                      },
+                      "sizeBelowBytes": {
+                        "format": "int64",
+                        "type": "string"
                       }
-                    }
+                    },
+                    "type": "object"
                   }
-                }
-              }
+                },
+                "type": "object"
+              },
+              "type": "array"
             }
-          }
-        },
-        "autoclass": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "toggleTime": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "terminalStorageClass": {
-              "type": "string"
-            },
-            "terminalStorageClassUpdateTime": {
-              "type": "string",
-              "format": "date-time"
-            }
-          }
+          },
+          "type": "object"
         },
         "location": {
           "type": "string"
@@ -358,7 +363,6 @@
           "type": "string"
         },
         "logging": {
-          "type": "object",
           "properties": {
             "logBucket": {
               "type": "string"
@@ -366,26 +370,30 @@
             "logObjectPrefix": {
               "type": "string"
             }
-          }
-        },
-        "generation": {
-          "type": "string",
-          "format": "int64"
+          },
+          "type": "object"
         },
         "metageneration": {
-          "type": "string",
-          "format": "int64"
+          "format": "int64",
+          "type": "string"
         },
         "name": {
-          "type": "string",
           "annotations": {
             "required": [
               "storage.buckets.insert"
             ]
-          }
+          },
+          "type": "string"
+        },
+        "objectRetention": {
+          "properties": {
+            "mode": {
+              "type": "string"
+            }
+          },
+          "type": "object"
         },
         "owner": {
-          "type": "object",
           "properties": {
             "entity": {
               "type": "string"
@@ -393,96 +401,90 @@
             "entityId": {
               "type": "string"
             }
-          }
+          },
+          "type": "object"
         },
         "projectNumber": {
-          "type": "string",
-          "format": "uint64"
+          "format": "uint64",
+          "type": "string"
         },
         "retentionPolicy": {
-          "type": "object",
           "properties": {
             "effectiveTime": {
-              "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "type": "string"
             },
             "isLocked": {
               "type": "boolean"
             },
             "retentionPeriod": {
-              "type": "string",
-              "format": "int64"
-            }
-          }
-        },
-        "objectRetention": {
-          "type": "object",
-          "properties": {
-            "mode": {
+              "format": "int64",
               "type": "string"
             }
-          }
+          },
+          "type": "object"
         },
         "rpo": {
           "type": "string"
+        },
+        "satisfiesPZI": {
+          "type": "boolean"
+        },
+        "satisfiesPZS": {
+          "type": "boolean"
         },
         "selfLink": {
           "type": "string"
         },
         "softDeletePolicy": {
-          "type": "object",
           "properties": {
-            "retentionDurationSeconds": {
-              "type": "string",
-              "format": "int64"
-            },
             "effectiveTime": {
-              "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "type": "string"
             },
             "hardDeletePause": {
-              "type": "object",
               "properties": {
+                "effectiveTime": {
+                  "format": "date-time",
+                  "type": "string"
+                },
                 "enabled": {
                   "type": "boolean"
-                },
-                "effectiveTime": {
-                  "type": "string",
-                  "format": "date-time"
                 }
-              }
+              },
+              "type": "object"
+            },
+            "retentionDurationSeconds": {
+              "format": "int64",
+              "type": "string"
             }
-          }
+          },
+          "type": "object"
+        },
+        "softDeleteTime": {
+          "format": "date-time",
+          "type": "string"
         },
         "storageClass": {
           "type": "string"
         },
         "timeCreated": {
-          "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "type": "string"
         },
         "updated": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "softDeleteTime": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "hardDeleteTime": {
-          "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "type": "string"
         },
         "versioning": {
-          "type": "object",
           "properties": {
             "enabled": {
               "type": "boolean"
             }
-          }
+          },
+          "type": "object"
         },
         "website": {
-          "type": "object",
           "properties": {
             "mainPageSuffix": {
               "type": "string"
@@ -490,19 +492,14 @@
             "notFoundPage": {
               "type": "string"
             }
-          }
-        },
-        "satisfiesPZS": {
-          "type": "boolean"
-        },
-        "satisfiesPZI": {
-          "type": "boolean"
+          },
+          "type": "object"
         }
-      }
+      },
+      "type": "object"
     },
     "BucketAccessControl": {
       "id": "BucketAccessControl",
-      "type": "object",
       "properties": {
         "bucket": {
           "type": "string"
@@ -514,12 +511,12 @@
           "type": "string"
         },
         "entity": {
-          "type": "string",
           "annotations": {
             "required": [
               "storage.bucketAccessControls.insert"
             ]
-          }
+          },
+          "type": "string"
         },
         "entityId": {
           "type": "string"
@@ -531,11 +528,10 @@
           "type": "string"
         },
         "kind": {
-          "type": "string",
-          "default": "storage#bucketAccessControl"
+          "default": "storage#bucketAccessControl",
+          "type": "string"
         },
         "projectTeam": {
-          "type": "object",
           "properties": {
             "projectNumber": {
               "type": "string"
@@ -543,49 +539,50 @@
             "team": {
               "type": "string"
             }
-          }
+          },
+          "type": "object"
         },
         "role": {
-          "type": "string",
           "annotations": {
             "required": [
               "storage.bucketAccessControls.insert"
             ]
-          }
+          },
+          "type": "string"
         },
         "selfLink": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "Buckets": {
       "id": "Buckets",
-      "type": "object",
       "properties": {
         "items": {
-          "type": "array",
           "items": {
             "$ref": "Bucket"
-          }
+          },
+          "type": "array"
         },
         "kind": {
-          "type": "string",
-          "default": "storage#buckets"
+          "default": "storage#buckets",
+          "type": "string"
         },
         "nextPageToken": {
           "type": "string"
         },
         "unreachable": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         }
-      }
+      },
+      "type": "object"
     },
     "ObjectAccessControl": {
       "id": "ObjectAccessControl",
-      "type": "object",
       "properties": {
         "bucket": {
           "type": "string"
@@ -597,13 +594,13 @@
           "type": "string"
         },
         "entity": {
-          "type": "string",
           "annotations": {
             "required": [
               "storage.defaultObjectAccessControls.insert",
               "storage.objectAccessControls.insert"
             ]
-          }
+          },
+          "type": "string"
         },
         "entityId": {
           "type": "string"
@@ -612,21 +609,20 @@
           "type": "string"
         },
         "generation": {
-          "type": "string",
-          "format": "int64"
+          "format": "int64",
+          "type": "string"
         },
         "id": {
           "type": "string"
         },
         "kind": {
-          "type": "string",
-          "default": "storage#objectAccessControl"
+          "default": "storage#objectAccessControl",
+          "type": "string"
         },
         "object": {
           "type": "string"
         },
         "projectTeam": {
-          "type": "object",
           "properties": {
             "projectNumber": {
               "type": "string"
@@ -634,21 +630,25 @@
             "team": {
               "type": "string"
             }
-          }
+          },
+          "type": "object"
         },
         "role": {
-          "type": "string",
           "annotations": {
             "required": [
               "storage.defaultObjectAccessControls.insert",
               "storage.objectAccessControls.insert"
             ]
-          }
+          },
+          "type": "string"
         },
         "selfLink": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     }
-  }
+  },
+  "version": "v1",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp"
 }

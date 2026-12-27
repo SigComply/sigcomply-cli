@@ -1,39 +1,36 @@
 {
   "discoveryVersion": "v1",
   "name": "cloudasset",
-  "version": "v1",
-  "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "Expr": {
-      "type": "object",
+      "id": "Expr",
       "properties": {
-        "title": {
+        "expression": {
           "type": "string"
         },
         "location": {
           "type": "string"
         },
-        "expression": {
+        "title": {
           "type": "string"
         }
       },
-      "id": "Expr"
+      "type": "object"
     },
     "Feed": {
-      "type": "object",
       "id": "Feed",
       "properties": {
-        "name": {
-          "type": "string"
-        },
-        "relationshipTypes": {
-          "type": "array",
+        "assetNames": {
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         },
-        "feedOutputConfig": {
-          "$ref": "FeedOutputConfig"
+        "assetTypes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "condition": {
           "$ref": "Expr"
@@ -59,37 +56,40 @@
           ],
           "type": "string"
         },
-        "assetNames": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+        "feedOutputConfig": {
+          "$ref": "FeedOutputConfig"
         },
-        "assetTypes": {
+        "name": {
+          "type": "string"
+        },
+        "relationshipTypes": {
           "items": {
             "type": "string"
           },
           "type": "array"
         }
-      }
+      },
+      "type": "object"
     },
     "FeedOutputConfig": {
+      "id": "FeedOutputConfig",
       "properties": {
         "pubsubDestination": {
           "$ref": "PubsubDestination"
         }
       },
-      "id": "FeedOutputConfig",
       "type": "object"
     },
     "PubsubDestination": {
+      "id": "PubsubDestination",
       "properties": {
         "topic": {
           "type": "string"
         }
       },
-      "type": "object",
-      "id": "PubsubDestination"
+      "type": "object"
     }
-  }
+  },
+  "version": "v1",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp"
 }

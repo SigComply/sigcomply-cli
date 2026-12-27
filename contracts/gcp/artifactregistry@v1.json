@@ -1,10 +1,9 @@
 {
   "discoveryVersion": "v1",
   "name": "artifactregistry",
-  "version": "v1",
-  "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "AptRepository": {
+      "id": "AptRepository",
       "properties": {
         "customRepository": {
           "$ref": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigAptRepositoryCustomRepository"
@@ -13,12 +12,14 @@
           "$ref": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigAptRepositoryPublicRepository"
         }
       },
-      "type": "object",
-      "id": "AptRepository"
+      "type": "object"
     },
     "Binding": {
       "id": "Binding",
       "properties": {
+        "condition": {
+          "$ref": "Expr"
+        },
         "members": {
           "items": {
             "type": "string"
@@ -27,60 +28,56 @@
         },
         "role": {
           "type": "string"
-        },
-        "condition": {
-          "$ref": "Expr"
         }
       },
       "type": "object"
     },
     "CleanupPolicy": {
-      "type": "object",
       "id": "CleanupPolicy",
       "properties": {
-        "id": {
-          "type": "string"
-        },
         "action": {
-          "type": "string",
+          "enum": [
+            "ACTION_UNSPECIFIED",
+            "DELETE",
+            "KEEP"
+          ],
           "enumDescriptions": [
             "Action not specified.",
             "Delete action.",
             "Keep action."
           ],
-          "enum": [
-            "ACTION_UNSPECIFIED",
-            "DELETE",
-            "KEEP"
-          ]
+          "type": "string"
         },
         "condition": {
           "$ref": "CleanupPolicyCondition"
         },
+        "id": {
+          "type": "string"
+        },
         "mostRecentVersions": {
           "$ref": "CleanupPolicyMostRecentVersions"
         }
-      }
+      },
+      "type": "object"
     },
     "CleanupPolicyCondition": {
       "id": "CleanupPolicyCondition",
-      "type": "object",
       "properties": {
-        "tagPrefixes": {
+        "newerThan": {
+          "format": "google-duration",
+          "type": "string"
+        },
+        "olderThan": {
+          "format": "google-duration",
+          "type": "string"
+        },
+        "packageNamePrefixes": {
           "items": {
             "type": "string"
           },
           "type": "array"
         },
-        "newerThan": {
-          "type": "string",
-          "format": "google-duration"
-        },
-        "olderThan": {
-          "type": "string",
-          "format": "google-duration"
-        },
-        "versionNamePrefixes": {
+        "tagPrefixes": {
           "items": {
             "type": "string"
           },
@@ -101,42 +98,46 @@
           ],
           "type": "string"
         },
+        "versionNamePrefixes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "CleanupPolicyMostRecentVersions": {
+      "id": "CleanupPolicyMostRecentVersions",
+      "properties": {
+        "keepCount": {
+          "format": "int32",
+          "type": "integer"
+        },
         "packageNamePrefixes": {
           "items": {
             "type": "string"
           },
           "type": "array"
         }
-      }
-    },
-    "CleanupPolicyMostRecentVersions": {
-      "id": "CleanupPolicyMostRecentVersions",
-      "properties": {
-        "packageNamePrefixes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "keepCount": {
-          "type": "integer",
-          "format": "int32"
-        }
       },
       "type": "object"
     },
     "CommonRemoteRepository": {
+      "id": "CommonRemoteRepository",
       "properties": {
         "uri": {
           "type": "string"
         }
       },
-      "id": "CommonRemoteRepository",
       "type": "object"
     },
     "DockerRepository": {
-      "type": "object",
+      "id": "DockerRepository",
       "properties": {
+        "customRepository": {
+          "$ref": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigDockerRepositoryCustomRepository"
+        },
         "publicRepository": {
           "enum": [
             "PUBLIC_REPOSITORY_UNSPECIFIED",
@@ -147,47 +148,45 @@
             "Docker Hub."
           ],
           "type": "string"
-        },
-        "customRepository": {
-          "$ref": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigDockerRepositoryCustomRepository"
         }
       },
-      "id": "DockerRepository"
+      "type": "object"
     },
     "DockerRepositoryConfig": {
-      "type": "object",
       "id": "DockerRepositoryConfig",
       "properties": {
         "immutableTags": {
           "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "Expr": {
       "id": "Expr",
-      "type": "object",
       "properties": {
+        "expression": {
+          "type": "string"
+        },
         "location": {
           "type": "string"
         },
         "title": {
           "type": "string"
-        },
-        "expression": {
-          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigAptRepositoryCustomRepository": {
-      "type": "object",
+      "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigAptRepositoryCustomRepository",
       "properties": {
         "uri": {
           "type": "string"
         }
       },
-      "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigAptRepositoryCustomRepository"
+      "type": "object"
     },
     "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigAptRepositoryPublicRepository": {
+      "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigAptRepositoryPublicRepository",
       "properties": {
         "repositoryBase": {
           "enum": [
@@ -208,7 +207,6 @@
           "type": "string"
         }
       },
-      "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigAptRepositoryPublicRepository",
       "type": "object"
     },
     "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigDockerRepositoryCustomRepository": {
@@ -221,50 +219,54 @@
       "type": "object"
     },
     "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigMavenRepositoryCustomRepository": {
+      "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigMavenRepositoryCustomRepository",
       "properties": {
         "uri": {
           "type": "string"
         }
       },
-      "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigMavenRepositoryCustomRepository",
       "type": "object"
     },
     "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigNpmRepositoryCustomRepository": {
+      "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigNpmRepositoryCustomRepository",
       "properties": {
         "uri": {
           "type": "string"
         }
       },
-      "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigNpmRepositoryCustomRepository",
       "type": "object"
     },
     "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigPythonRepositoryCustomRepository": {
+      "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigPythonRepositoryCustomRepository",
       "properties": {
         "uri": {
           "type": "string"
         }
       },
-      "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigPythonRepositoryCustomRepository",
       "type": "object"
     },
     "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigYumRepositoryCustomRepository": {
       "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigYumRepositoryCustomRepository",
-      "type": "object",
       "properties": {
         "uri": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigYumRepositoryPublicRepository": {
-      "type": "object",
       "id": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigYumRepositoryPublicRepository",
       "properties": {
-        "repositoryPath": {
-          "type": "string"
-        },
         "repositoryBase": {
-          "type": "string",
+          "enum": [
+            "REPOSITORY_BASE_UNSPECIFIED",
+            "CENTOS",
+            "CENTOS_DEBUG",
+            "CENTOS_VAULT",
+            "CENTOS_STREAM",
+            "ROCKY",
+            "EPEL"
+          ],
           "enumDescriptions": [
             "Unspecified repository base.",
             "CentOS.",
@@ -274,22 +276,26 @@
             "Rocky.",
             "Fedora Extra Packages for Enterprise Linux (EPEL)."
           ],
-          "enum": [
-            "REPOSITORY_BASE_UNSPECIFIED",
-            "CENTOS",
-            "CENTOS_DEBUG",
-            "CENTOS_VAULT",
-            "CENTOS_STREAM",
-            "ROCKY",
-            "EPEL"
-          ]
+          "type": "string"
+        },
+        "repositoryPath": {
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "Location": {
       "id": "Location",
-      "type": "object",
       "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
         "locationId": {
           "type": "string"
         },
@@ -299,19 +305,11 @@
           },
           "type": "object"
         },
-        "labels": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "displayName": {
-          "type": "string"
-        },
         "name": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "MavenRepository": {
       "id": "MavenRepository",
@@ -335,8 +333,10 @@
     },
     "MavenRepositoryConfig": {
       "id": "MavenRepositoryConfig",
-      "type": "object",
       "properties": {
+        "allowSnapshotOverwrites": {
+          "type": "boolean"
+        },
         "versionPolicy": {
           "enum": [
             "VERSION_POLICY_UNSPECIFIED",
@@ -349,53 +349,52 @@
             "SNAPSHOT - repository will accept only Snapshot versions."
           ],
           "type": "string"
-        },
-        "allowSnapshotOverwrites": {
-          "type": "boolean"
         }
-      }
+      },
+      "type": "object"
     },
     "NoCacheFetching": {
-      "type": "object",
       "id": "NoCacheFetching",
-      "properties": {}
+      "properties": {},
+      "type": "object"
     },
     "NpmRepository": {
+      "id": "NpmRepository",
       "properties": {
+        "customRepository": {
+          "$ref": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigNpmRepositoryCustomRepository"
+        },
         "publicRepository": {
           "enum": [
             "PUBLIC_REPOSITORY_UNSPECIFIED",
             "NPMJS"
           ],
-          "type": "string",
           "enumDescriptions": [
             "Unspecified repository.",
             "npmjs."
-          ]
-        },
-        "customRepository": {
-          "$ref": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigNpmRepositoryCustomRepository"
+          ],
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "NpmRepository"
+      "type": "object"
     },
     "PlatformLogsConfig": {
-      "type": "object",
       "id": "PlatformLogsConfig",
       "properties": {
-        "severityLevel": {
-          "enumDescriptions": [
-            "No severity level specified, meaning everything is being logged.",
-            "Debug or trace information.",
-            "Routine information, such as ongoing status or performance.",
-            "Normal but significant events, such as start up, shut down, or a configuration change.",
-            "Warning events that might cause problems.",
-            "Error events that are likely to cause problems.",
-            "Critical events that cause more severe problems or outages.",
-            "Alert events that require a person must take an action immediately.",
-            "One or more systems are unusable."
+        "loggingState": {
+          "enum": [
+            "LOGGING_STATE_UNSPECIFIED",
+            "ENABLED",
+            "DISABLED"
           ],
+          "enumDescriptions": [
+            "Platform logs settings for the parent resource haven't been set. This is the default state or when the user clears the settings for the parent.",
+            "Platform logs are enabled.",
+            "Platform logs are disabled."
+          ],
+          "type": "string"
+        },
+        "severityLevel": {
           "enum": [
             "SEVERITY_LEVEL_UNSPECIFIED",
             "DEBUG",
@@ -407,42 +406,41 @@
             "ALERT",
             "EMERGENCY"
           ],
-          "type": "string"
-        },
-        "loggingState": {
-          "enum": [
-            "LOGGING_STATE_UNSPECIFIED",
-            "ENABLED",
-            "DISABLED"
-          ],
-          "type": "string",
           "enumDescriptions": [
-            "Platform logs settings for the parent resource haven't been set. This is the default state or when the user clears the settings for the parent.",
-            "Platform logs are enabled.",
-            "Platform logs are disabled."
-          ]
+            "No severity level specified, meaning everything is being logged.",
+            "Debug or trace information.",
+            "Routine information, such as ongoing status or performance.",
+            "Normal but significant events, such as start up, shut down, or a configuration change.",
+            "Warning events that might cause problems.",
+            "Error events that are likely to cause problems.",
+            "Critical events that cause more severe problems or outages.",
+            "Alert events that require a person must take an action immediately.",
+            "One or more systems are unusable."
+          ],
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "Policy": {
       "id": "Policy",
-      "type": "object",
       "properties": {
-        "etag": {
-          "type": "string",
-          "format": "byte"
-        },
-        "version": {
-          "type": "integer",
-          "format": "int32"
-        },
         "bindings": {
           "items": {
             "$ref": "Binding"
           },
           "type": "array"
+        },
+        "etag": {
+          "format": "byte",
+          "type": "string"
+        },
+        "version": {
+          "format": "int32",
+          "type": "integer"
         }
-      }
+      },
+      "type": "object"
     },
     "PythonRepository": {
       "id": "PythonRepository",
@@ -451,13 +449,13 @@
           "$ref": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigPythonRepositoryCustomRepository"
         },
         "publicRepository": {
-          "enumDescriptions": [
-            "Unspecified repository.",
-            "PyPI."
-          ],
           "enum": [
             "PUBLIC_REPOSITORY_UNSPECIFIED",
             "PYPI"
+          ],
+          "enumDescriptions": [
+            "Unspecified repository.",
+            "PyPI."
           ],
           "type": "string"
         }
@@ -467,26 +465,14 @@
     "RemoteRepositoryConfig": {
       "id": "RemoteRepositoryConfig",
       "properties": {
-        "upstreamCredentials": {
-          "$ref": "UpstreamCredentials"
-        },
         "aptRepository": {
           "$ref": "AptRepository"
         },
-        "yumRepository": {
-          "$ref": "YumRepository"
-        },
-        "noCache": {
-          "$ref": "NoCacheFetching"
-        },
-        "pythonRepository": {
-          "$ref": "PythonRepository"
+        "commonRepository": {
+          "$ref": "CommonRemoteRepository"
         },
         "disableUpstreamValidation": {
           "type": "boolean"
-        },
-        "npmRepository": {
-          "$ref": "NpmRepository"
         },
         "dockerRepository": {
           "$ref": "DockerRepository"
@@ -494,13 +480,26 @@
         "mavenRepository": {
           "$ref": "MavenRepository"
         },
-        "commonRepository": {
-          "$ref": "CommonRemoteRepository"
+        "noCache": {
+          "$ref": "NoCacheFetching"
+        },
+        "npmRepository": {
+          "$ref": "NpmRepository"
+        },
+        "pythonRepository": {
+          "$ref": "PythonRepository"
+        },
+        "upstreamCredentials": {
+          "$ref": "UpstreamCredentials"
+        },
+        "yumRepository": {
+          "$ref": "YumRepository"
         }
       },
       "type": "object"
     },
     "Repository": {
+      "id": "Repository",
       "properties": {
         "cleanupPolicies": {
           "additionalProperties": {
@@ -508,87 +507,21 @@
           },
           "type": "object"
         },
-        "disallowUnspecifiedMode": {
+        "cleanupPolicyDryRun": {
           "type": "boolean"
-        },
-        "sizeBytes": {
-          "readOnly": true,
-          "type": "string",
-          "format": "int64"
-        },
-        "registryUri": {
-          "type": "string",
-          "readOnly": true
-        },
-        "platformLogsConfig": {
-          "$ref": "PlatformLogsConfig"
-        },
-        "kmsKeyName": {
-          "type": "string"
-        },
-        "remoteRepositoryConfig": {
-          "$ref": "RemoteRepositoryConfig"
-        },
-        "name": {
-          "type": "string"
-        },
-        "vulnerabilityScanningConfig": {
-          "$ref": "VulnerabilityScanningConfig"
-        },
-        "maxSizeBytes": {
-          "type": "string",
-          "format": "int64"
         },
         "createTime": {
-          "readOnly": true,
           "format": "google-datetime",
+          "readOnly": true,
           "type": "string"
         },
-        "labels": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
-        },
-        "satisfiesPzi": {
-          "readOnly": true,
+        "disallowUnspecifiedMode": {
           "type": "boolean"
-        },
-        "updateTime": {
-          "format": "google-datetime",
-          "type": "string",
-          "readOnly": true
         },
         "dockerConfig": {
           "$ref": "DockerRepositoryConfig"
         },
-        "mavenConfig": {
-          "$ref": "MavenRepositoryConfig"
-        },
-        "mode": {
-          "enumDescriptions": [
-            "Unspecified mode.",
-            "A standard repository storing artifacts.",
-            "A virtual repository to serve artifacts from one or more sources.",
-            "A remote repository to serve artifacts from a remote source.",
-            "An AOSS repository provides artifacts from AOSS upstreams.",
-            "Replacement of AOSS_REPOSITORY."
-          ],
-          "enum": [
-            "MODE_UNSPECIFIED",
-            "STANDARD_REPOSITORY",
-            "VIRTUAL_REPOSITORY",
-            "REMOTE_REPOSITORY",
-            "AOSS_REPOSITORY",
-            "ASSURED_OSS_REPOSITORY"
-          ],
-          "type": "string"
-        },
-        "cleanupPolicyDryRun": {
-          "type": "boolean"
-        },
         "format": {
-          "type": "string",
           "enum": [
             "FORMAT_UNSPECIFIED",
             "DOCKER",
@@ -618,27 +551,92 @@
             "Generic package format.",
             "Ruby package format.",
             "Conda package format."
-          ]
+          ],
+          "type": "string"
+        },
+        "kmsKeyName": {
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "mavenConfig": {
+          "$ref": "MavenRepositoryConfig"
+        },
+        "maxSizeBytes": {
+          "format": "int64",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "MODE_UNSPECIFIED",
+            "STANDARD_REPOSITORY",
+            "VIRTUAL_REPOSITORY",
+            "REMOTE_REPOSITORY",
+            "AOSS_REPOSITORY",
+            "ASSURED_OSS_REPOSITORY"
+          ],
+          "enumDescriptions": [
+            "Unspecified mode.",
+            "A standard repository storing artifacts.",
+            "A virtual repository to serve artifacts from one or more sources.",
+            "A remote repository to serve artifacts from a remote source.",
+            "An AOSS repository provides artifacts from AOSS upstreams.",
+            "Replacement of AOSS_REPOSITORY."
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "platformLogsConfig": {
+          "$ref": "PlatformLogsConfig"
+        },
+        "registryUri": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "remoteRepositoryConfig": {
+          "$ref": "RemoteRepositoryConfig"
+        },
+        "satisfiesPzi": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "satisfiesPzs": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "sizeBytes": {
+          "format": "int64",
+          "readOnly": true,
+          "type": "string"
+        },
+        "updateTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
         },
         "virtualRepositoryConfig": {
           "$ref": "VirtualRepositoryConfig"
         },
-        "satisfiesPzs": {
-          "type": "boolean",
-          "readOnly": true
+        "vulnerabilityScanningConfig": {
+          "$ref": "VulnerabilityScanningConfig"
         }
       },
-      "id": "Repository",
       "type": "object"
     },
     "UpstreamCredentials": {
       "id": "UpstreamCredentials",
-      "type": "object",
       "properties": {
         "usernamePasswordCredentials": {
           "$ref": "UsernamePasswordCredentials"
         }
-      }
+      },
+      "type": "object"
     },
     "UpstreamPolicy": {
       "id": "UpstreamPolicy",
@@ -647,8 +645,8 @@
           "type": "string"
         },
         "priority": {
-          "type": "integer",
-          "format": "int32"
+          "format": "int32",
+          "type": "integer"
         },
         "repository": {
           "type": "string"
@@ -657,6 +655,7 @@
       "type": "object"
     },
     "UsernamePasswordCredentials": {
+      "id": "UsernamePasswordCredentials",
       "properties": {
         "passwordSecretVersion": {
           "type": "string"
@@ -665,23 +664,22 @@
           "type": "string"
         }
       },
-      "type": "object",
-      "id": "UsernamePasswordCredentials"
+      "type": "object"
     },
     "VirtualRepositoryConfig": {
+      "id": "VirtualRepositoryConfig",
       "properties": {
         "upstreamPolicies": {
-          "type": "array",
           "items": {
             "$ref": "UpstreamPolicy"
-          }
+          },
+          "type": "array"
         }
       },
-      "id": "VirtualRepositoryConfig",
       "type": "object"
     },
     "VulnerabilityScanningConfig": {
-      "type": "object",
+      "id": "VulnerabilityScanningConfig",
       "properties": {
         "enablementConfig": {
           "enum": [
@@ -696,35 +694,36 @@
           ],
           "type": "string"
         },
-        "lastEnableTime": {
-          "format": "google-datetime",
-          "type": "string",
-          "readOnly": true
-        },
-        "enablementStateReason": {
-          "type": "string",
-          "readOnly": true
-        },
         "enablementState": {
-          "readOnly": true,
+          "enum": [
+            "ENABLEMENT_STATE_UNSPECIFIED",
+            "SCANNING_UNSUPPORTED",
+            "SCANNING_DISABLED",
+            "SCANNING_ACTIVE"
+          ],
           "enumDescriptions": [
             "Enablement state is unclear.",
             "Repository does not support vulnerability scanning.",
             "Vulnerability scanning is disabled for this repository.",
             "Vulnerability scanning is active for this repository."
           ],
-          "type": "string",
-          "enum": [
-            "ENABLEMENT_STATE_UNSPECIFIED",
-            "SCANNING_UNSUPPORTED",
-            "SCANNING_DISABLED",
-            "SCANNING_ACTIVE"
-          ]
+          "readOnly": true,
+          "type": "string"
+        },
+        "enablementStateReason": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "lastEnableTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
         }
       },
-      "id": "VulnerabilityScanningConfig"
+      "type": "object"
     },
     "YumRepository": {
+      "id": "YumRepository",
       "properties": {
         "customRepository": {
           "$ref": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigYumRepositoryCustomRepository"
@@ -733,8 +732,9 @@
           "$ref": "GoogleDevtoolsArtifactregistryV1RemoteRepositoryConfigYumRepositoryPublicRepository"
         }
       },
-      "type": "object",
-      "id": "YumRepository"
+      "type": "object"
     }
-  }
+  },
+  "version": "v1",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp"
 }

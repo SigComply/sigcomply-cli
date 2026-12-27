@@ -1,13 +1,11 @@
 {
   "discoveryVersion": "v1",
   "name": "cloudkms",
-  "version": "v1",
-  "x-slice": "response-schema closure consumed by internal/sources/gcp",
   "schemas": {
     "CertificateChains": {
-      "type": "object",
+      "id": "CertificateChains",
       "properties": {
-        "googlePartitionCerts": {
+        "caviumCerts": {
           "items": {
             "type": "string"
           },
@@ -19,33 +17,35 @@
           },
           "type": "array"
         },
-        "caviumCerts": {
+        "googlePartitionCerts": {
           "items": {
             "type": "string"
           },
           "type": "array"
         }
       },
-      "id": "CertificateChains"
+      "type": "object"
     },
     "CryptoKey": {
-      "type": "object",
+      "id": "CryptoKey",
       "properties": {
         "createTime": {
-          "type": "string",
+          "format": "google-datetime",
           "readOnly": true,
-          "format": "google-datetime"
-        },
-        "name": {
           "type": "string"
         },
-        "rotationPeriod": {
-          "type": "string",
-          "format": "google-duration"
+        "cryptoKeyBackend": {
+          "type": "string"
         },
-        "primary": {
-          "$ref": "CryptoKeyVersion",
-          "readOnly": true
+        "destroyScheduledDuration": {
+          "format": "google-duration",
+          "type": "string"
+        },
+        "importOnly": {
+          "type": "boolean"
+        },
+        "keyAccessJustificationsPolicy": {
+          "$ref": "KeyAccessJustificationsPolicy"
         },
         "labels": {
           "additionalProperties": {
@@ -53,24 +53,18 @@
           },
           "type": "object"
         },
-        "nextRotationTime": {
-          "type": "string",
-          "format": "google-datetime"
-        },
-        "keyAccessJustificationsPolicy": {
-          "$ref": "KeyAccessJustificationsPolicy"
-        },
-        "importOnly": {
-          "type": "boolean"
-        },
-        "cryptoKeyBackend": {
+        "name": {
           "type": "string"
         },
-        "versionTemplate": {
-          "$ref": "CryptoKeyVersionTemplate"
+        "nextRotationTime": {
+          "format": "google-datetime",
+          "type": "string"
+        },
+        "primary": {
+          "$ref": "CryptoKeyVersion",
+          "readOnly": true
         },
         "purpose": {
-          "type": "string",
           "enum": [
             "CRYPTO_KEY_PURPOSE_UNSPECIFIED",
             "ENCRYPT_DECRYPT",
@@ -90,44 +84,22 @@
             "CryptoKeys with this purpose may be used with MacSign.",
             "CryptoKeys with this purpose may be used with GetPublicKey and Decapsulate.",
             "CryptoKeys with this purpose may be used for AES key"
-          ]
+          ],
+          "type": "string"
         },
-        "destroyScheduledDuration": {
+        "rotationPeriod": {
           "format": "google-duration",
           "type": "string"
+        },
+        "versionTemplate": {
+          "$ref": "CryptoKeyVersionTemplate"
         }
       },
-      "id": "CryptoKey"
+      "type": "object"
     },
     "CryptoKeyVersion": {
+      "id": "CryptoKeyVersion",
       "properties": {
-        "importTime": {
-          "type": "string",
-          "readOnly": true,
-          "format": "google-datetime"
-        },
-        "trustedWrappingEnabled": {
-          "type": "boolean"
-        },
-        "name": {
-          "type": "string"
-        },
-        "destroyEventTime": {
-          "type": "string",
-          "format": "google-datetime",
-          "readOnly": true
-        },
-        "reimportEligible": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "hsmTrusted": {
-          "type": "boolean",
-          "readOnly": true
-        },
-        "externalProtectionLevelOptions": {
-          "$ref": "ExternalProtectionLevelOptions"
-        },
         "algorithm": {
           "enum": [
             "CRYPTO_KEY_VERSION_ALGORITHM_UNSPECIFIED",
@@ -233,36 +205,89 @@
             "Key encapsulation: Elliptic Curve Diffie-Hellman with NIST P-384 key that returns shared secret.",
             "AES key wrap with zero padding algorithm (RFC 5649). Can only be used by keys with purpose AES_WRAPPING."
           ],
-          "type": "string",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
         },
         "attestation": {
+          "$ref": "KeyOperationAttestation",
+          "readOnly": true
+        },
+        "createTime": {
+          "format": "google-datetime",
           "readOnly": true,
-          "$ref": "KeyOperationAttestation"
+          "type": "string"
+        },
+        "destroyEventTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
         },
         "destroyTime": {
           "format": "google-datetime",
-          "type": "string",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
         },
         "externalDestructionFailureReason": {
-          "type": "string",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
         },
-        "state": {
+        "externalProtectionLevelOptions": {
+          "$ref": "ExternalProtectionLevelOptions"
+        },
+        "generateTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
+        },
+        "generationFailureReason": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "hsmTrusted": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "importFailureReason": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "importJob": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "importTime": {
+          "format": "google-datetime",
+          "readOnly": true,
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "protectionLevel": {
+          "enum": [
+            "PROTECTION_LEVEL_UNSPECIFIED",
+            "SOFTWARE",
+            "HSM",
+            "EXTERNAL",
+            "EXTERNAL_VPC",
+            "HSM_SINGLE_TENANT"
+          ],
           "enumDescriptions": [
             "Not specified.",
-            "This version is still being generated. It may not be used, enabled, disabled, or destroyed yet. Cloud KMS will automatically mark this version ENABLED as soon as the version is ready.",
-            "This version may be used for cryptographic operations.",
-            "This version may not be used, but the key material is still available, and the version can be placed back into the ENABLED state.",
-            "The key material of this version is destroyed and no longer stored. This version may only become ENABLED again if this version is reimport_eligible and the original key material is reimported with a call to KeyManagementService.ImportCryptoKeyVersion.",
-            "This version is scheduled for destruction, and will be destroyed soon. Call RestoreCryptoKeyVersion to put it back into the DISABLED state.",
-            "This version is still being imported. It may not be used, enabled, disabled, or destroyed yet. Cloud KMS will automatically mark this version ENABLED as soon as the version is ready.",
-            "This version was not imported successfully. It may not be used, enabled, disabled, or destroyed. The submitted key material has been discarded. Additional details can be found in CryptoKeyVersion.import_failure_reason.",
-            "This version was not generated successfully. It may not be used, enabled, disabled, or destroyed. Additional details can be found in CryptoKeyVersion.generation_failure_reason.",
-            "This version was destroyed, and it may not be used or enabled again. Cloud KMS is waiting for the corresponding key material residing in an external key manager to be destroyed.",
-            "This version was destroyed, and it may not be used or enabled again. However, Cloud KMS could not confirm that the corresponding key material residing in an external key manager was destroyed. Additional details can be found in CryptoKeyVersion.external_destruction_failure_reason."
+            "Crypto operations are performed in software.",
+            "Crypto operations are performed in a Hardware Security Module.",
+            "Crypto operations are performed by an external key manager.",
+            "Crypto operations are performed in an EKM-over-VPC backend.",
+            "Crypto operations are performed in a single-tenant HSM."
           ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "reimportEligible": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "state": {
           "enum": [
             "CRYPTO_KEY_VERSION_STATE_UNSPECIFIED",
             "PENDING_GENERATION",
@@ -276,60 +301,31 @@
             "PENDING_EXTERNAL_DESTRUCTION",
             "EXTERNAL_DESTRUCTION_FAILED"
           ],
-          "type": "string"
-        },
-        "createTime": {
-          "type": "string",
-          "readOnly": true,
-          "format": "google-datetime"
-        },
-        "generationFailureReason": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "protectionLevel": {
-          "enum": [
-            "PROTECTION_LEVEL_UNSPECIFIED",
-            "SOFTWARE",
-            "HSM",
-            "EXTERNAL",
-            "EXTERNAL_VPC",
-            "HSM_SINGLE_TENANT"
-          ],
           "enumDescriptions": [
             "Not specified.",
-            "Crypto operations are performed in software.",
-            "Crypto operations are performed in a Hardware Security Module.",
-            "Crypto operations are performed by an external key manager.",
-            "Crypto operations are performed in an EKM-over-VPC backend.",
-            "Crypto operations are performed in a single-tenant HSM."
+            "This version is still being generated. It may not be used, enabled, disabled, or destroyed yet. Cloud KMS will automatically mark this version ENABLED as soon as the version is ready.",
+            "This version may be used for cryptographic operations.",
+            "This version may not be used, but the key material is still available, and the version can be placed back into the ENABLED state.",
+            "The key material of this version is destroyed and no longer stored. This version may only become ENABLED again if this version is reimport_eligible and the original key material is reimported with a call to KeyManagementService.ImportCryptoKeyVersion.",
+            "This version is scheduled for destruction, and will be destroyed soon. Call RestoreCryptoKeyVersion to put it back into the DISABLED state.",
+            "This version is still being imported. It may not be used, enabled, disabled, or destroyed yet. Cloud KMS will automatically mark this version ENABLED as soon as the version is ready.",
+            "This version was not imported successfully. It may not be used, enabled, disabled, or destroyed. The submitted key material has been discarded. Additional details can be found in CryptoKeyVersion.import_failure_reason.",
+            "This version was not generated successfully. It may not be used, enabled, disabled, or destroyed. Additional details can be found in CryptoKeyVersion.generation_failure_reason.",
+            "This version was destroyed, and it may not be used or enabled again. Cloud KMS is waiting for the corresponding key material residing in an external key manager to be destroyed.",
+            "This version was destroyed, and it may not be used or enabled again. However, Cloud KMS could not confirm that the corresponding key material residing in an external key manager was destroyed. Additional details can be found in CryptoKeyVersion.external_destruction_failure_reason."
           ],
-          "readOnly": true,
           "type": "string"
         },
-        "generateTime": {
-          "format": "google-datetime",
-          "readOnly": true,
-          "type": "string"
-        },
-        "importJob": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "importFailureReason": {
-          "type": "string",
-          "readOnly": true
+        "trustedWrappingEnabled": {
+          "type": "boolean"
         }
       },
-      "id": "CryptoKeyVersion",
       "type": "object"
     },
     "CryptoKeyVersionTemplate": {
-      "type": "object",
       "id": "CryptoKeyVersionTemplate",
       "properties": {
         "algorithm": {
-          "type": "string",
           "enum": [
             "CRYPTO_KEY_VERSION_ALGORITHM_UNSPECIFIED",
             "GOOGLE_SYMMETRIC_ENCRYPTION",
@@ -433,10 +429,10 @@
             "Key encapsulation: Elliptic Curve Diffie-Hellman with NIST P-256 key that returns shared secret.",
             "Key encapsulation: Elliptic Curve Diffie-Hellman with NIST P-384 key that returns shared secret.",
             "AES key wrap with zero padding algorithm (RFC 5649). Can only be used by keys with purpose AES_WRAPPING."
-          ]
+          ],
+          "type": "string"
         },
         "protectionLevel": {
-          "type": "string",
           "enum": [
             "PROTECTION_LEVEL_UNSPECIFIED",
             "SOFTWARE",
@@ -452,45 +448,32 @@
             "Crypto operations are performed by an external key manager.",
             "Crypto operations are performed in an EKM-over-VPC backend.",
             "Crypto operations are performed in a single-tenant HSM."
-          ]
+          ],
+          "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "ExternalProtectionLevelOptions": {
       "id": "ExternalProtectionLevelOptions",
-      "type": "object",
       "properties": {
-        "externalKeyUri": {
+        "ekmConnectionBackendOverride": {
           "type": "string"
         },
         "ekmConnectionKeyPath": {
           "type": "string"
         },
-        "ekmConnectionBackendOverride": {
+        "externalKeyUri": {
           "type": "string"
         }
-      }
+      },
+      "type": "object"
     },
     "KeyAccessJustificationsPolicy": {
-      "type": "object",
+      "id": "KeyAccessJustificationsPolicy",
       "properties": {
         "allowedAccessReasons": {
-          "type": "array",
           "items": {
-            "enumDescriptions": [
-              "Unspecified access reason.",
-              "Customer-initiated support.",
-              "Google-initiated access for system management and troubleshooting.",
-              "Google-initiated access in response to a legal request or legal process.",
-              "Google-initiated access for security, fraud, abuse, or compliance purposes.",
-              "Customer uses their account to perform any access to their own data which their IAM policy authorizes.",
-              "Google systems access customer data to help optimize the structure of the data or quality for future uses by the customer.",
-              "No reason is expected for this key request.",
-              "Deprecated: This code is no longer generated by Google Cloud. The GOOGLE_RESPONSE_TO_PRODUCTION_ALERT justification codes available in both Key Access Justifications and Access Transparency logs provide customer-visible signals of emergency access in more precise contexts. Customer uses their account to perform any access to their own data which their IAM policy authorizes, and one of the following is true: * A Google administrator has reset the root-access account associated with the user's organization within the past 7 days. * A Google-initiated emergency access operation has interacted with a resource in the same project or folder as the currently accessed resource within the past 7 days.",
-              "Deprecated: This code is no longer generated by Google Cloud. The GOOGLE_RESPONSE_TO_PRODUCTION_ALERT justification codes available in both Key Access Justifications and Access Transparency logs provide customer-visible signals of emergency access in more precise contexts. Google systems access customer data to help optimize the structure of the data or quality for future uses by the customer, and one of the following is true: * A Google administrator has reset the root-access account associated with the user's organization within the past 7 days. * A Google-initiated emergency access operation has interacted with a resource in the same project or folder as the currently accessed resource within the past 7 days.",
-              "Google-initiated access to maintain system reliability.",
-              "One of the following operations is being executed while simultaneously encountering an internal technical issue which prevented a more precise justification code from being generated: * Your account has been used to perform any access to your own data which your IAM policy authorizes. * An automated Google system operates on encrypted customer data which your IAM policy authorizes. * Customer-initiated Google support access. * Google-initiated support access to protect system reliability."
-            ],
             "enum": [
               "REASON_UNSPECIFIED",
               "CUSTOMER_INITIATED_SUPPORT",
@@ -519,14 +502,34 @@
               false,
               false
             ],
+            "enumDescriptions": [
+              "Unspecified access reason.",
+              "Customer-initiated support.",
+              "Google-initiated access for system management and troubleshooting.",
+              "Google-initiated access in response to a legal request or legal process.",
+              "Google-initiated access for security, fraud, abuse, or compliance purposes.",
+              "Customer uses their account to perform any access to their own data which their IAM policy authorizes.",
+              "Google systems access customer data to help optimize the structure of the data or quality for future uses by the customer.",
+              "No reason is expected for this key request.",
+              "Deprecated: This code is no longer generated by Google Cloud. The GOOGLE_RESPONSE_TO_PRODUCTION_ALERT justification codes available in both Key Access Justifications and Access Transparency logs provide customer-visible signals of emergency access in more precise contexts. Customer uses their account to perform any access to their own data which their IAM policy authorizes, and one of the following is true: * A Google administrator has reset the root-access account associated with the user's organization within the past 7 days. * A Google-initiated emergency access operation has interacted with a resource in the same project or folder as the currently accessed resource within the past 7 days.",
+              "Deprecated: This code is no longer generated by Google Cloud. The GOOGLE_RESPONSE_TO_PRODUCTION_ALERT justification codes available in both Key Access Justifications and Access Transparency logs provide customer-visible signals of emergency access in more precise contexts. Google systems access customer data to help optimize the structure of the data or quality for future uses by the customer, and one of the following is true: * A Google administrator has reset the root-access account associated with the user's organization within the past 7 days. * A Google-initiated emergency access operation has interacted with a resource in the same project or folder as the currently accessed resource within the past 7 days.",
+              "Google-initiated access to maintain system reliability.",
+              "One of the following operations is being executed while simultaneously encountering an internal technical issue which prevented a more precise justification code from being generated: * Your account has been used to perform any access to your own data which your IAM policy authorizes. * An automated Google system operates on encrypted customer data which your IAM policy authorizes. * Customer-initiated Google support access. * Google-initiated support access to protect system reliability."
+            ],
             "type": "string"
-          }
+          },
+          "type": "array"
         }
       },
-      "id": "KeyAccessJustificationsPolicy"
+      "type": "object"
     },
     "KeyOperationAttestation": {
+      "id": "KeyOperationAttestation",
       "properties": {
+        "certChains": {
+          "$ref": "CertificateChains",
+          "readOnly": true
+        },
         "content": {
           "format": "byte",
           "readOnly": true,
@@ -545,57 +548,54 @@
             "Cavium HSM attestation V2 compressed with gzip. This is a new format introduced in Cavium's version 3.2-08.",
             "Cavium HSM attestation V209, introduced in Cavium's version 2.09-0702."
           ],
-          "type": "string",
-          "readOnly": true
-        },
-        "certChains": {
-          "$ref": "CertificateChains",
-          "readOnly": true
+          "readOnly": true,
+          "type": "string"
         }
       },
-      "type": "object",
-      "id": "KeyOperationAttestation"
+      "type": "object"
     },
     "KeyRing": {
       "id": "KeyRing",
-      "type": "object",
       "properties": {
-        "name": {
+        "createTime": {
+          "format": "google-datetime",
+          "readOnly": true,
           "type": "string"
         },
-        "createTime": {
-          "readOnly": true,
-          "format": "google-datetime",
-          "type": "string"
-        }
-      }
-    },
-    "Location": {
-      "properties": {
         "name": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Location": {
+      "id": "Location",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
         },
         "locationId": {
           "type": "string"
         },
         "metadata": {
-          "type": "object",
           "additionalProperties": {
             "type": "any"
-          }
+          },
+          "type": "object"
         },
-        "displayName": {
+        "name": {
           "type": "string"
-        },
-        "labels": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
         }
       },
-      "id": "Location",
       "type": "object"
     }
-  }
+  },
+  "version": "v1",
+  "x-slice": "response-schema closure consumed by internal/sources/gcp"
 }
