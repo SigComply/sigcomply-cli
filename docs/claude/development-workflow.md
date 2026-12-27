@@ -36,7 +36,8 @@ tracker. Don't import those assumptions from the Rails dashboard repo.
     then run `go test -run '<target>/<file>' <package>`. Fix the bug and commit the crasher
     file: under `testdata/fuzz/` it runs as a regression case in every `go test`.
   - govulncheck red: upgrade the module (or the Go toolchain in `go.mod` and `mise.toml`, for a
-    standard-library finding). Never make the step warn-only again.
+    standard-library finding). The fix may be under 7 days old: the age rule in the
+    `review-security` skill. Never make the step warn-only again.
   - gitleaks red: a real secret must be revoked first, then removed. A false positive gets an
     inline `gitleaks:allow` comment; one already pushed gets its fingerprint (`commit:file:rule:line`,
     from `gitleaks detect --report-path`) in `.gitleaksignore` with a comment. Never widen the

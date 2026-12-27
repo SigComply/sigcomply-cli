@@ -78,6 +78,17 @@ weakens signing, hashing or verification, is HIGH.
 
 - New dependencies: maintained, licence compatible, pinned in the lockfile, and actually needed.
 - Version bumps: read the changelog for security-relevant behaviour changes.
+- Age rule: every repo takes only versions at least 7 days old, so a compromised release has time to
+  be caught. A security fix is exempt and needs no approval to skip the wait, when all of these hold:
+  - The repo's audit tool, or a reviewed database (GitHub's reviewed advisories, ruby-advisory-db,
+    the Go vulnerability database), lists the installed version as vulnerable. The package's own
+    announcement alone doesn't count: a hijacked account can write one.
+  - The new version is the lowest one the advisory lists as fixed, and only that package moves. A
+    dependency it needs moves only if the fix requires it, and meets the next check too.
+  - The published packages of the old and new versions were compared, and nothing is unexplained:
+    install scripts, new dependencies, network calls, encoded code. If something is, stop and ask.
+  - The exemption covers that one command, never the setting itself, and the commit names the
+    advisory. A new install script still needs approval.
 
 ### CI/CD workflows
 
