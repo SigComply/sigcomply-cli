@@ -379,7 +379,7 @@ jobs:
           count=$(jq '[.runs[].results[]] | length' "$SARIF")
           if [ "$count" -ne 0 ]; then
             jq -r '.runs[].results[] | "::error file=\(.locations[0].physicalLocation.artifactLocation.uri),line=\(.locations[0].physicalLocation.region.startLine)::\(.ruleId): \(.message.text)"' "$SARIF"
-            echo "::error::zizmor reported $count finding(s); run 'zizmor .' locally (docs/claude/development-workflow.md)"
+            echo "::error::zizmor reported $count finding(s); run 'zizmor .' locally (docs/claude/security-maintenance.md)"
             exit 1
           fi
           echo "zizmor: no findings"
@@ -393,7 +393,7 @@ jobs:
   # and envelope decode and verify. Two minutes per target on each push to
   # main and weekly; not on pull requests (cost). A crasher fails the job
   # and is uploaded as an artifact; reproduce it with the steps in
-  # docs/claude/development-workflow.md.
+  # docs/claude/security-maintenance.md.
   fuzz:
     name: Fuzz (${{ matrix.target }})
     runs-on: ubuntu-latest

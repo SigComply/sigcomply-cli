@@ -25,6 +25,8 @@ GOFMT := gofmt
 # mise.toml; fall back to $(PATH), and override with
 # `make lint GOLINT=/path/to/golangci-lint`.
 GOLINT ?= $(shell mise which golangci-lint 2>/dev/null || command -v golangci-lint)
+# lefthook is pinned in mise.toml too.
+LEFTHOOK ?= $(shell mise which lefthook 2>/dev/null || command -v lefthook)
 # The golangci-lint version pinned in mise.toml, so `make tools` installs
 # the same build the hooks and CI use.
 GOLANGCI_LINT_VERSION := $(shell sed -n 's/^golangci-lint = "\(.*\)"/\1/p' mise.toml)
@@ -54,7 +56,7 @@ install: build ## Install binary to GOPATH/bin
 
 .PHONY: hooks-install
 hooks-install: ## Install git hooks via lefthook
-	lefthook install
+	$(LEFTHOOK) install
 
 .PHONY: clean
 clean: ## Clean build artifacts

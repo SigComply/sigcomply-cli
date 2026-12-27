@@ -9,10 +9,10 @@ is described in [`docs/claude/release.md`](./docs/claude/release.md).
 ## Set up
 
 1. Install [mise](https://mise.jdx.dev/), then run `mise install` in the repo root. It installs the
-   Go, golangci-lint, Vale and gitleaks versions pinned in `mise.toml`, the same versions CI
-   uses, and checks each download against `mise.lock`.
-2. Install [lefthook](https://github.com/evilmartians/lefthook) and run `make hooks-install`. The
-   hooks run formatting, vet, lint, tests and a secret scan (gitleaks) at commit and push.
+   Go, golangci-lint, Vale and gitleaks versions that CI uses, plus lefthook, all pinned in
+   `mise.toml`, and checks each download against `mise.lock`.
+2. Run `make hooks-install` to install the git hooks ([lefthook](https://github.com/evilmartians/lefthook)).
+   The hooks run formatting, vet, lint, tests and a secret scan (gitleaks) at commit and push.
 3. Install `actionlint` if you edit `.github/workflows/`.
 4. Build and run the CLI:
 

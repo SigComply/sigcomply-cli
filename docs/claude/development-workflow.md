@@ -8,7 +8,7 @@ tracker. Don't import those assumptions from the Rails dashboard repo.
 
 ## Tools
 
-`mise.toml` pins Go, golangci-lint, Vale and gitleaks. If a tool is not on your PATH, load them for
+`mise.toml` pins Go, golangci-lint, Vale, gitleaks and lefthook. If a tool is not on your PATH, load them for
 one command with `mise exec -- <command>`, for example `mise exec -- make test`. Commands in these
 docs leave the prefix out.
 
@@ -81,12 +81,6 @@ make test && make lint
 In an agent sandbox, run `make test` inside the wrapper in "Cloud credentials when running tests",
 and `make lint` outside it.
 
-On macOS, golangci-lint 2.15.0 can panic in `gocritic` with `export data version 5 is greater than
-maximum supported version 4`. The cause isn't known, and CI is not affected. If `make lint` fails
-with exactly that message, run `golangci-lint run --timeout=5m --disable gocritic ./...`, say in your
-report that `gocritic` did not run, and read the Lint job's result after the push. Don't disable it in
-the config.
-
 Add, when the change calls for it:
 
 | Change | Also run |
@@ -104,7 +98,9 @@ Add, when the change calls for it:
 Run the gate yourself and read the output before you commit. The git hooks (lefthook,
 `lefthook.yml`) are a backstop that may not be installed in your checkout: a commit that went
 through proves nothing. If `ls .git/hooks` shows only `.sample` files, the hooks are missing; tell
-the human to run `make hooks-install`.
+the human to run `make hooks-install`. Hooks started outside a shell that loads mise (an agent, an
+editor) need the pinned tools on PATH: set `rc:` in the gitignored `lefthook-local.yml` to a script
+that runs `eval "$(mise env -s bash)"`.
 
 - pre-commit: gofmt on staged Go files, `go vet ./...`, `make lint` and `make test` (these four
   only when Go files are staged), a `go mod tidy` check (when `go.mod` or `go.sum` is staged), and

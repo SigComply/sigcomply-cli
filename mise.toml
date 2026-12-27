@@ -12,7 +12,7 @@
 [tools]
 # The toolchain go.mod names; CI reads go.mod (go-version-file).
 go = "1.27.5"
-golangci-lint = "2.15.0"
+golangci-lint = "2.16.0"
 # Same version .github/workflows/docs-lint.yml downloads, so a local
 # `vale --minAlertLevel=error` predicts the CI verdict. The aqua backend,
 # not the asdf plugin, so mise.lock can pin its checksum.
@@ -20,6 +20,8 @@ golangci-lint = "2.15.0"
 # Same version security.yml downloads, so the git hooks' gitleaks run
 # predicts the CI verdict.
 gitleaks = "8.30.1"
+# Runs the git hooks (lefthook.yml); `make hooks-install` installs them.
+lefthook = "2.3.3"
 
 [settings]
 lockfile = true
