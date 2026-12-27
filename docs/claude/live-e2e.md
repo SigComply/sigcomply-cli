@@ -312,7 +312,7 @@ never says why a policy errored (that text names resources). To see the CLI's ow
 reproduce locally with `LIVE_E2E_OUTPUT_DIR` set.
 
 1. Release run: if the cause was outside the release (vendor outage, expired credential), fix it
-   and use "Re-run failed jobs" on the release run. If the release is wrong, fix forward; it stays
+   and, after the human approves, use "Re-run failed jobs" on the release run. If the release is wrong, fix forward; it stays
    a prerelease. Never promote by hand without a passing live run for that tag.
 2. Nightly run (only when `LIVE_E2E_NIGHTLY` is `on`): the red run is the only alert; §6 of
    [11-testing-strategy.md](../architecture/11-testing-strategy.md) says who gets the email. A vendor

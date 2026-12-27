@@ -45,7 +45,8 @@ lifecycle for the task, with these differences:
 - If a sibling repo isn't checked out here, don't guess its side. Make your side safe on its own if
   you can, and report the sibling change as not done.
 - After the first push, wait until what it triggers is green before you push the repo that depends
-  on it. If it goes red, the rest stays unpushed until it is fixed.
+  on it. If it goes red, the rest stays unpushed until it is fixed, unless that repo's push-order
+  doc says this red is expected until the next push.
 - The report lists every repo you pushed, and any you left unpushed.
 
 ## 1. Research

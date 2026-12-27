@@ -371,7 +371,7 @@ The commands that list alerts and Dependabot pull requests are in the `security-
   Steps: [security-maintenance.md](security-maintenance.md) "Dependabot pull requests".
 - `E2E_GATE_TOKEN` expires. The symptom is a red `E2E Release Gate` job with
   `HTTP 401: Bad credentials`, and a release that stays a prerelease. No command shows the expiry
-  date. Ask the owner to replace it, then re-run the failed jobs ([release.md](release.md)
+  date. Ask the owner to replace it, then, with their approval, re-run the failed jobs ([release.md](release.md)
   "Release gates").
 
 ### Performance

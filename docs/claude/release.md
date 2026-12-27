@@ -46,8 +46,8 @@ turns the release run (Auto Release or Release) red and the release stays a prer
 
 `E2E_GATE_TOKEN` is a repository secret of this repo: a fine-grained token with Actions read and
 write on the GitHub E2E repo only. The dashboard repo has its own under the same name, so replacing
-one does not replace the other. After the owner replaces it, re-run the failed jobs of the release
-run.
+one does not replace the other. After the owner replaces it, ask them to approve re-running the
+failed jobs of the release run.
 
 ## Provenance identity
 
