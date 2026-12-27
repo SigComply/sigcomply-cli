@@ -3,10 +3,10 @@
 # contracts-diff.sh — WU-3.2. Fetch each vendor spec fresh into a temp dir
 # (non-destructive) and structurally diff it against the committed snapshot in
 # contracts/, classifying breaking vs non-breaking changes. This is the L3
-# drift detector: it never blocks a PR; WU-3.3 runs it on a schedule and opens a
-# GitHub issue on a breaking diff. Exit 0 = no breaking change; exit 1 = at
+# drift detector: it never blocks a PR; contract-drift.yml runs it on a schedule
+# and turns red on a non-zero exit. Exit 0 = no breaking change; exit 1 = at
 # least one breaking change (a removed/changed operation, shape, field, or enum
-# value in a slice our plugins read).
+# value in a slice our plugins read); exit 2 = a spec could not be fetched.
 #
 # Requires: curl, python3, ruby (same as contracts-fetch.sh).
 set -uo pipefail

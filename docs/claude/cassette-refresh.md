@@ -23,7 +23,7 @@ them unsuitable: `aws.config`, `aws.inspector`, `aws.identitycenter`, `gcp.scc`,
 ## When to run it
 
 - About once a quarter.
-- After a vendor changes a response shape (an L3 drift issue, see
+- After a vendor changes a response shape (a red L3 drift run, see
   [11-testing-strategy.md](../architecture/11-testing-strategy.md) §6).
 - When a mapper starts reading a field the cassette lacks.
 

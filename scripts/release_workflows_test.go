@@ -588,9 +588,8 @@ func TestReleasePromote_WarnsWhenAProviderIsOff(t *testing.T) {
 
 // TestLiveE2E_NightlyFollowsTheSwitch: the nightly run costs money on
 // every provider, so it runs only when both LIVE_E2E and LIVE_E2E_NIGHTLY
-// are 'on'; unset means off. It would otherwise also fail and comment on
-// the drift issue every night while the accounts are not set up or a
-// vendor is down.
+// are 'on'; unset means off. It would otherwise also turn red every night
+// while the accounts are not set up or a vendor is down.
 func TestLiveE2E_NightlyFollowsTheSwitch(t *testing.T) {
 	all := loadWorkflows(t)
 	nightly, ok := all["live-e2e-nightly.yml"]
@@ -609,6 +608,59 @@ func TestLiveE2E_NightlyFollowsTheSwitch(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Errorf("live-e2e-nightly.yml calls %s from %d jobs; want 1", liveWorkflow, calls)
+	}
+}
+
+// TestWorkflows_AlertByFailingNotByIssue: a scheduled check reports a
+// problem with a red run. No workflow may open or comment on a GitHub issue
+// for it: the issues are public, pile up, and never close themselves.
+func TestWorkflows_AlertByFailingNotByIssue(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("..", ".github", "workflows", "*.y*ml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) == 0 {
+		t.Fatal("no workflow files found")
+	}
+	for _, f := range files {
+		raw, err := os.ReadFile(f) //nolint:gosec // G304: a workflow file of this repo
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, banned := range []string{"issues: write", "issues.create(", "gh issue "} {
+			if strings.Contains(string(raw), banned) {
+				t.Errorf("%s contains %q; alert with a failed job instead of an issue", filepath.Base(f), banned)
+			}
+		}
+	}
+}
+
+// TestContractDrift_DriftFailsTheRun: the drift script's exit code (1
+// breaking drift, 2 fetch failure) is the only alert, so its step must not
+// swallow it.
+func TestContractDrift_DriftFailsTheRun(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", ".github", "workflows", "contract-drift.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "continue-on-error") {
+		t.Error("contract-drift.yml uses continue-on-error; drift would leave the run green")
+	}
+	all := loadWorkflows(t)
+	found := false
+	for _, j := range all["contract-drift.yml"].Jobs {
+		for _, s := range j.Steps {
+			if !strings.Contains(s.Run, "contracts-diff.sh") {
+				continue
+			}
+			found = true
+			if strings.TrimSpace(s.Run) != "./scripts/contracts-diff.sh" {
+				t.Errorf("step %q must run only ./scripts/contracts-diff.sh, so its exit code decides the run; got:\n%s", s.Name, s.Run)
+			}
+		}
+	}
+	if !found {
+		t.Error("contract-drift.yml never runs scripts/contracts-diff.sh")
 	}
 }
 

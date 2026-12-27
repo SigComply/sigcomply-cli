@@ -101,8 +101,8 @@ tracker. Don't import those assumptions from the Rails dashboard repo.
   `docs/architecture/**`; every customer doc when `.vale.ini`, `.vale/**` or the workflow itself
   changes) and fails on error-level alerts.
 - `live-e2e-nightly.yml` runs the live E2E tier on `releases/latest` every night only when
-  `LIVE_E2E` and `LIVE_E2E_NIGHTLY` are both `on` (off by default), and opens the `live-drift` issue on a failure. The GitHub E2E repo's `release-gate.yml` tests each release
-  candidate when its gate is on, runs daily on `releases/latest`, and runs on `latest` after
+  `LIVE_E2E` and `LIVE_E2E_NIGHTLY` are both `on` (off by default); a failure turns the run red.
+  The GitHub E2E repo's `release-gate.yml` tests each release candidate when its gate is on, runs daily on `releases/latest`, and runs on `latest` after
   each SigComply Cloud production deploy. The GitLab E2E repo runs daily and resolves the latest
   release at run time.
 

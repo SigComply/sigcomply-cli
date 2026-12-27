@@ -13,7 +13,7 @@ They serve two test layers (see
   used by L3 alone.
 - L3, weekly: `contract-drift.yml` runs `make contracts-diff`, which fetches every spec fresh and
   diffs it against the committed snapshot. A breaking change (exit 1) or a fetch failure (exit 2)
-  opens or updates a GitHub issue labelled `contract-drift`.
+  turns the run red.
 
 ## Path scheme
 
@@ -49,7 +49,7 @@ breaking or not. The scripts need `curl`, `python3` and `ruby`.
 
 - `make contracts-fetch` (`scripts/contracts-fetch.sh`) re-fetches and re-slices every snapshot
   in place. `git diff contracts/` afterwards is the raw drift. Do this when you update a plugin to
-  a new API shape, or after triaging a drift issue.
+  a new API shape, or after triaging a red drift run.
 - `make contracts-diff` (`scripts/contracts-diff.sh`) fetches into a temporary directory and
   reports breaking differences without touching the committed files.
 - A new plugin adds its service to `scripts/contracts-fetch.sh` in the same change.

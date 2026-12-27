@@ -34,10 +34,6 @@ on:
         type: string
         required: false
         default: ''
-    outputs:
-      failing:
-        description: Names of the failing tests, for the nightly drift issue
-        value: ${{ jobs.aws.outputs.failing }} ${{ jobs.gcp.outputs.failing }} ${{ jobs.azure.outputs.failing }} ${{ jobs.saas.outputs.failing }}
   workflow_dispatch:
     inputs:
       tag:
@@ -106,8 +102,6 @@ jobs:
     permissions:
       contents: read
       id-token: write # AWS role via OIDC
-    outputs:
-      failing: ${{ steps.test.outputs.failing }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -145,7 +139,6 @@ jobs:
           mask-aws-account-id: true
 
       - name: Run the live E2E test
-        id: test
         env:
           LIVE_E2E_REQUIRED: '1'
           SIGCOMPLY_E2E_BINARY: ${{ runner.temp }}/sigcomply-bin/sigcomply
@@ -167,8 +160,6 @@ jobs:
     permissions:
       contents: read
       id-token: write # GCP workload identity federation
-    outputs:
-      failing: ${{ steps.test.outputs.failing }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -204,7 +195,6 @@ jobs:
           service_account: ${{ secrets.LIVE_E2E_GCP_SERVICE_ACCOUNT }}
 
       - name: Run the live E2E test
-        id: test
         env:
           LIVE_E2E_REQUIRED: '1'
           SIGCOMPLY_E2E_BINARY: ${{ runner.temp }}/sigcomply-bin/sigcomply
@@ -227,8 +217,6 @@ jobs:
     permissions:
       contents: read
       id-token: write # Azure federated credential
-    outputs:
-      failing: ${{ steps.test.outputs.failing }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -265,7 +253,6 @@ jobs:
           subscription-id: ${{ secrets.LIVE_E2E_AZURE_SUBSCRIPTION_ID }}
 
       - name: Run the live E2E test
-        id: test
         env:
           LIVE_E2E_REQUIRED: '1'
           SIGCOMPLY_E2E_BINARY: ${{ runner.temp }}/sigcomply-bin/sigcomply
@@ -287,8 +274,6 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
-    outputs:
-      failing: ${{ steps.test.outputs.failing }} ${{ steps.sources.outputs.failing }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -321,7 +306,6 @@ jobs:
       # LIVE_E2E_ENTRA = 'off' leaves azure.entra out; the AZURE_* secrets
       # are then not required.
       - name: Run the live E2E test
-        id: test
         env:
           LIVE_E2E_REQUIRED: '1'
           SIGCOMPLY_E2E_BINARY: ${{ runner.temp }}/sigcomply-bin/sigcomply
@@ -342,7 +326,6 @@ jobs:
       # whose variables are unset here (Active Directory, Cloud Identity,
       # Azure Defender) skip.
       - name: Run the per-source live tests
-        id: sources
         if: ${{ !cancelled() }}
         env:
           GITHUB_TEST_TOKEN: ${{ secrets.GH_TEST_TOKEN }}

@@ -16,7 +16,7 @@ or the live gate in `release-promote.yml`, or when a live run fails.
 |---|---|---|---|
 | Each release candidate, when the repository variable `LIVE_E2E` is `on` | `release-promote.yml` job `live-e2e`, which calls `live-e2e.yml` with the tag | the prerelease's published asset | the release stays a prerelease (same as the E2E gate) |
 | By hand | `live-e2e.yml` `workflow_dispatch`, optional `tag` | that tag, or the latest release | red run |
-| Nightly, 03:00 UTC, only when `LIVE_E2E` and `LIVE_E2E_NIGHTLY` are both `on` (off by default) | `live-e2e-nightly.yml`, which calls `live-e2e.yml` | the latest release | red run, and the `live-drift` issue is opened or commented |
+| Nightly, 03:00 UTC, only when `LIVE_E2E` and `LIVE_E2E_NIGHTLY` are both `on` (off by default) | `live-e2e-nightly.yml`, which calls `live-e2e.yml` | the latest release | red run |
 
 Each run costs cents (vault writes and a few billed list calls), so by default the tier runs only
 on release candidates and manual dispatch. Set `LIVE_E2E_NIGHTLY` to `on` to also run it every night as a drift alarm.
@@ -236,8 +236,7 @@ An off switch, when the account can be unavailable (a license, a trial, an outag
 A new provider job (a new cloud): copy an existing job. It runs in the `live-e2e` environment
 with the ref guard, and has a step that runs `scripts/run-live-tests.sh '^TestLiveE2E_<X>$'`
 with `LIVE_E2E_REQUIRED: '1'` and `SIGCOMPLY_E2E_BINARY`
-(`TestLiveE2E_CloudCredentialsStayInTheProtectedEnvironment`). Add its `failing` output to the
-workflow's `workflow_call` output, and pin its OIDC trust to the subject in "One-time setup".
+(`TestLiveE2E_CloudCredentialsStayInTheProtectedEnvironment`). Pin its OIDC trust to the subject in "One-time setup".
 
 Then, for every case:
 
@@ -314,7 +313,7 @@ reproduce locally with `LIVE_E2E_OUTPUT_DIR` set.
 1. Release run: if the cause was outside the release (vendor outage, expired credential), fix it
    and use "Re-run failed jobs" on the release run. If the release is wrong, fix forward; it stays
    a prerelease. Never promote by hand without a passing live run for that tag.
-2. Nightly run (only when `LIVE_E2E_NIGHTLY` is `on`): work the `live-drift` issue. A vendor change gets the remediation in
+2. Nightly run (only when `LIVE_E2E_NIGHTLY` is `on`): open the red run. A vendor change gets the remediation in
    [11-testing-strategy.md](../architecture/11-testing-strategy.md) §7.
 3. To switch the tier off while a vendor is down, set `LIVE_E2E` to anything but `on`. That
    skips both the release gate and the nightly run; promote then warns that the release was not

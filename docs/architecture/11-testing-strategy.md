@@ -192,12 +192,13 @@ account cannot produce keep their non-empty mapping in L2 cassettes.
 
 ## 6. L3 drift triage
 
-`contract-drift.yml` re-fetches every pinned spec slice and diffs it against `contracts/`. A change
-opens or comments on an issue labelled `contract-drift`. The script exits 1 on breaking drift and 2
-on a tooling failure; both comment on the issue, and the workflow run itself stays green. So read
-the issue, not the run's colour. A tooling failure means no spec was compared that week: the
-fetch names the URL that failed (`contracts-fetch: GET <url> failed`), usually a vendor moving a
-spec file.
+`contract-drift.yml` re-fetches every pinned spec slice and diffs it against `contracts/`. The
+script exits 1 on breaking drift and 2 on a tooling failure; both turn the run red, and its log
+holds the report. That is the only alert: no workflow opens a GitHub issue
+(`TestWorkflows_AlertByFailingNotByIssue`), because issues are public and never close themselves.
+The run stays red every week until the snapshot is refreshed. A tooling failure means no spec was
+compared that week: the fetch names the URL that failed (`contracts-fetch: GET <url> failed`),
+usually a vendor moving a spec file.
 
 1. Reproduce: `make contracts-diff`. It prints `BREAKING …` lines and an additions count; a clean
    tree exits 0.
@@ -209,7 +210,7 @@ spec file.
    `internal/evidence_types/schemas/` (never mutate one). Re-record the affected cassette with the
    package's `record` driver, or hand-edit it from a real response. Re-run its conformance tests.
 5. Re-baseline: `make contracts-fetch`, commit the updated `contracts/` files.
-6. Close the issue once CI is green.
+6. Run `contract-drift.yml` by hand and confirm it is green.
 
 The differ skips what never describes a shape a mapper reads: Smithy endpoint-routing rules
 (`smithy.rules#endpointBdd` and its relatives), documentation strings, and how many `../` a
@@ -220,8 +221,7 @@ still counts). Never silence real drift by editing the differ.
 
 Each live test skips unless its variables are set. In CI they come from the `live-e2e`
 environment's secrets, mapped in `live-e2e.yml` (GitHub secrets are stored as `GH_TEST_*` because
-secret names cannot start with `GITHUB_`). When the nightly run is on (`LIVE_E2E_NIGHTLY`), a failure turns `live-e2e-nightly.yml` red and
-opens or comments on a GitHub issue labelled `live-drift`. The cloud fixture accounts, their
+secret names cannot start with `GITHUB_`). When the nightly run is on (`LIVE_E2E_NIGHTLY`), a failure turns `live-e2e-nightly.yml` red. The cloud fixture accounts, their
 variables and the live E2E tests: [live-e2e.md](../claude/live-e2e.md). Every CI secret below
 is a copy synced from the GitHub E2E repo's encrypted store; never set one by hand (live-e2e.md, "Test accounts and credentials"). Each account follows the isolation rules in
 the `cross-repo-testing` skill. The SaaS accounts:
