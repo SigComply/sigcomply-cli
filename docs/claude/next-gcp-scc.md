@@ -1,6 +1,7 @@
 # Next: read Google's newer Security Command Center scanners
 
-Open work, not started. When it ships, delete this file and its section in `AGENTS.md`.
+Open work, not started. When it ships, delete this file, its section in `AGENTS.md`
+and the link to it in `docs/claude/live-e2e.md`.
 
 ## Problem
 
@@ -42,8 +43,11 @@ use Cloud Shell. Google says first results can take 96 hours, so look on or afte
 - Update `docs/reference/sources.md` (APIs, roles, the `gcp.scc` notes), `CHANGELOG.md`, the
   cassette in `internal/sources/gcp/scc/testdata/`, and `contracts/` if the new API publishes a
   discovery document.
-- Then set the repository variable `LIVE_E2E_GCP_SCC` to `on`, do one live run and release. Ask a
-  maintainer before the run ([live-e2e.md](live-e2e.md)).
+- Update [live-e2e.md](live-e2e.md): the `LIVE_E2E_GCP_SCC` row and the GCP row of the source table
+  both say the source needs Security Health Analytics.
+- Ask a maintainer, then set the repository variable `LIVE_E2E_GCP_SCC` to `on` just before the push
+  that releases. The live tier tests released tags only, so the release candidate's live run is the
+  proof.
 
 ## Other repos
 

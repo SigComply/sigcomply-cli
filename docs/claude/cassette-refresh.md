@@ -23,8 +23,8 @@ them unsuitable: `aws.config`, `aws.inspector`, `aws.identitycenter`, `gcp.scc`,
 
 ## When to run it
 
-- After a vendor changes a response shape (a red live run, or a red L3 drift run, see
-  [11-testing-strategy.md](../architecture/11-testing-strategy.md) §6).
+- After a vendor changes a response shape: a red L3 drift run or a red live run
+  ([11-testing-strategy.md](../architecture/11-testing-strategy.md) §6 and §7).
 - When a mapper starts reading a field the cassette lacks.
 
 It runs only when someone dispatches it. Ask the owner first: it creates billed resources and

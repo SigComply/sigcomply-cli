@@ -11,7 +11,8 @@ import (
 )
 
 // backup_conformance_test.go: azure.backup_plan L1+L2 (WU-2.12).
-// The cassette was recorded with the record driver.
+// The cassette was recorded with the record driver. Its api-version was edited by hand
+// afterwards, so it does not prove what the current version returns.
 func TestAzureBackupConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

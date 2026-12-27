@@ -14,8 +14,8 @@ import (
 )
 
 // storage_record_test.go records testdata/cassettes/buckets.yaml against the REAL
-// GCS API (WU-2.7 re-record). It is the maintainer path that replaces the
-// hand-authored cassette with a genuine recording; the offline
+// GCS API (WU-2.7 re-record). It is the maintainer path for a
+// re-recording; the offline
 // storage_conformance_test.go replays whatever this captures.
 //
 // Prerequisites (see gcptest.RecordLiveOptions):

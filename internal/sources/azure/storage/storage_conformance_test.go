@@ -11,7 +11,8 @@ import (
 )
 
 // storage_conformance_test.go: azure.object_storage_bucket L1+L2 (WU-2.12). The
-// cassette was recorded with the record driver.
+// cassette was recorded with the record driver. Its api-version was edited by hand
+// afterwards, so it does not prove what the current version returns.
 func TestAzureStorageConformance(t *testing.T) {
 	fixedNow := time.Date(2026, 6, 28, 0, 0, 0, 0, time.UTC)
 	newPlugin := func() core.SourcePlugin {

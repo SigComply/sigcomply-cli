@@ -3,9 +3,9 @@
 // cloud.google.com/go/storage) at a go-vcr cassette instead of the live API, so
 // GCP source plugins can be exercised offline through the real deserializer.
 //
-// The maintainers' GCP org blocks service-account key creation and
-// impersonation, so it yields no usable test credential. Sources that cannot be
-// recorded live (see RecordLiveOptions) use hand-authored cassettes instead:
+// Most cassettes are recorded from the live API (see RecordLiveOptions). The few
+// that stay hand-authored (docs/architecture/11-testing-strategy.md §4) are made
+// like this:
 // canned Discovery-shaped JSON is served from an httptest server
 // at record time (RecordOptions, endpoint = the httptest URL), captured by the
 // recorder, then the recorded URL is rewritten to the real googleapis endpoint;

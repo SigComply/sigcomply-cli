@@ -3,8 +3,9 @@
 // Azure SDK ARM client at a go-vcr cassette instead of the live management
 // plane, so Azure source plugins run offline through the real deserializer.
 //
-// The subscription used in this org is empty, so cassettes are hand-authored:
-// canned ARM JSON is served from an httptest server at record time
+// Most cassettes are recorded from the live API by the packages' record drivers.
+// The few that stay hand-authored (docs/architecture/11-testing-strategy.md §4)
+// are made like this: canned ARM JSON is served from an httptest server at record time
 // (RecordOptions, endpoint = the httptest URL), captured by the recorder, then
 // the recorded URL is rewritten to https://management.azure.com; replay
 // (ReplayOptions, default endpoint) matches on method+URL — ARM gives each
