@@ -215,8 +215,8 @@ reason `go mod tidy` drops the `sigcomply-cli` requirement; add it with `go get`
 
 ## The public API package
 
-Go extensions import only `github.com/sigcomply/sigcomply-cli/plugin`, the module's one
-non-`internal` package. It re-exports, as type aliases, what the three axes need:
+Go extensions import only `github.com/sigcomply/sigcomply-cli/plugin`, the module's one package
+for customer code. It re-exports, as type aliases, what the three axes need:
 
 | Axis | Implement | Register from `init()` | Supporting types |
 |---|---|---|---|

@@ -31,13 +31,13 @@ the repository path, the commit range, and the task's acceptance criteria and de
 - It isn't something a linter or formatter in this repo already enforces.
 - It isn't a request for more defensiveness than the surrounding code uses.
 
-Apply any extra reporting threshold the checklist sets (for example the security lens drops
-findings under about 80% confidence). Zero findings is a normal result for a good change. Don't
-pad.
+Report every finding that meets this bar, including ones you are unsure of or rate low, and say how
+confident you are. A later step checks each one, so a doubtful finding costs little and a dropped
+bug costs a lot. Zero findings is a normal result for a good change. Don't pad.
 
 ## Output
 
-Report only this, under 500 words:
+Report only this:
 
 ```
 Lens: <name>
@@ -46,7 +46,7 @@ Commits reviewed: <short shas>
 1. [high | medium | low] [bug | logic | nit] <file>:<line> (<sha>)
    Problem: <one or two sentences>
    Evidence: <the trigger, the code path, or the command and its output>
-   Confidence: <high | medium>
+   Confidence: <high | medium | low>
    Fix: <the smallest change that fixes it>
 2. ...
 

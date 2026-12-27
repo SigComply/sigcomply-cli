@@ -16,13 +16,17 @@ invariants and stack.
 ## Discipline
 
 - Report a finding only with a concrete path: where untrusted input enters, how it reaches the
-  sink, and what the attacker gains. Rate confidence; drop anything under about 80%.
+  sink, and what the attacker gains. Rate the confidence of each one. As a lens inside
+  `self-review`, report uncertain ones too, marked low: a later step checks every finding. On your
+  own, settle them yourself and report what you confirmed or could not rule out.
 - Severity: HIGH (exploitable now: auth bypass, code or command execution, secret or customer
   data exposure, signature bypass), MEDIUM (exploitable under realistic conditions), LOW (hard to
-  reach or small impact). Report HIGH and MEDIUM; mention LOW only if the fix is one line.
+  reach or small impact). Report all three, most severe first.
 - Don't report: theoretical issues with no reachable path, volumetric denial of service or rate
   limiting, missing hardening that the surrounding code also lacks (unless the diff makes it
-  worse), or findings in test-only code that never ships.
+  worse), or findings in test-only code that never ships. That last one doesn't cover CI workflows,
+  code that handles credentials, or the E2E repos, whose test code holds cloud roles and writes to
+  production.
 - Judge risk by what the code does, not by diff size. A two-line change to a check can be the
   most serious finding in the review. Treat a refactor of security code as high risk until you
   have shown it changes no behaviour.

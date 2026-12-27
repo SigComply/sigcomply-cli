@@ -29,16 +29,11 @@ overview `../AGENTS.md` exists only on maintainer machines; nothing here may dep
   is published.
 - The code is source-available under the Elastic License 2.0 (`LICENSE`), not open source. Never
   call the CLI or its policies "open source" or "open"; "open core" names the business model
-  only. `NOTICE` holds the copyright line and the Apache-2.0 cut-off (releases up to v0.90.2);
-  keep `licenses/APACHE-2.0.txt`, which that cut-off refers to. A future
-  license-key check is protected by ELv2's license key clause; keep it in this repo so that
-  clause applies.
-- A push to `main` runs the tests and cuts a GitHub Release unless every changed file is
+  only. Keep `NOTICE` and `licenses/APACHE-2.0.txt` (the text for releases up to v0.90.2). Any
+  license-key check stays in this repo, where ELv2's license key clause protects it.
+- A push to `main` runs the tests and cuts a public GitHub Release unless every changed file is
   path-ignored. Nested READMEs, `llms.txt`, `examples/**` and `.github/` templates are not
-  ignored. The release is published as a prerelease and promoted to latest after two gates, each
-  on when its repository variable is `on`: the live E2E tier against real cloud and SaaS accounts
-  (`LIVE_E2E`) and the E2E repos' release gate (`RELEASE_GATE`). Release mechanics:
-  `docs/claude/development-workflow.md`.
+  ignored. Rules and gates: `docs/claude/development-workflow.md` "What a push to main triggers".
 
 ## Every task
 
@@ -63,7 +58,8 @@ source or vendor, a test account, a CI secret or a test tier: `cross-repo-testin
 6. No secrets, real customer data, personal emails, SSH host aliases or machine-specific paths in
    code, fixtures, cassettes, logs or docs. gitleaks and `make check-fixtures` catch only part.
 7. Breaking a Sacred Invariant below is a stop-and-ask. So is a design that feels overly complex.
-8. Fan out subagents for wide research and parallel review; keep the main context for decisions.
+8. Use subagents for wide research, large independent parts and the reviews; do small lookups and
+   edits yourself.
 9. Comments explain why, not what.
 10. Pick the commit type deliberately: `feat` is a minor release, any other type a patch.
     `<type>!:` or the words "breaking change" anywhere in a subject, in any case, is major.
@@ -72,9 +68,10 @@ source or vendor, a test account, a CI secret or a test tier: `cross-repo-testin
 12. When you touch one side of a cross-repo contract (table at the end), check and update the
     other side in the same task.
 13. Your machine may hold ambient AWS, GCP or Azure credentials. `make test` is hermetic, but
-    `make test-live`, record drivers and `./bin/sigcomply check` with a cloud source use whatever
-    they find. Run the CLI and tests inside the `env -i` wrapper in
+    `make test-live`, record drivers and `./bin/sigcomply check` with a source that needs credentials
+    or a cloud vault use whatever they find. Run those inside the `env -i` wrapper in
     `docs/claude/development-workflow.md` "Cloud credentials when running tests".
+14. Git hooks may not be installed in your checkout. Run the gate yourself before every commit.
 
 ## Next up
 
@@ -82,6 +79,9 @@ source or vendor, a test account, a CI secret or a test tier: `cross-repo-testin
 It is the only open work item in this repo. Start there when asked what is next.
 
 ## Commands
+
+If `go` or another tool is not on your PATH, prefix the command with `mise exec --`, for example
+`mise exec -- make test`.
 
 | Purpose | Command | Notes |
 |---|---|---|
@@ -97,7 +97,7 @@ It is the only open work item in this repo. Start there when asked what is next.
 | Security | `make security-deps`, `make security-code`, `make security-secrets` | govulncheck + nancy, gosec, gitleaks |
 | Hooks | `make hooks-install` | `lefthook install` |
 | Local bundles | `make pre-commit`, `make ci` | Neither equals CI: no full suite, no coverage floor |
-| Workflow lint | `actionlint` | After editing `.github/workflows/*`; not pinned in `mise.toml` |
+| Workflow lint | `mise exec actionlint@1.7.12 -- actionlint` | After editing `.github/workflows/*`; not in `mise.toml` |
 
 What lefthook runs and what only CI runs: `docs/claude/development-workflow.md` "Gate".
 
@@ -105,7 +105,12 @@ What lefthook runs and what only CI runs: `docs/claude/development-workflow.md` 
 
 Agent-internal (read when):
 
-- `docs/claude/development-workflow.md`: at the start of every task (gate, release, doc routing).
+- `docs/claude/development-workflow.md`: at the start of every task (gate, release rules, doc
+  routing), and "Operations" when you check scheduled runs, alerts or performance.
+- `docs/claude/release.md`: a release workflow change, a red release run, a manual release, or a bad
+  published release.
+- `docs/claude/security-maintenance.md`: a red security job, Dependabot pull requests, a vulnerability
+  report.
 - `ARCHITECTURE.md` and `docs/architecture/`: before changing the layer you touch. Owners:
   `14-manual-evidence.md` (manual evidence, fan-out), `06-aggregation.md` (wire payload,
   submission decision), `10-cadence-model.md` (cadence, periods, state),
@@ -120,15 +125,8 @@ Agent-internal (read when):
 - `SECURITY.md`: signing, the vault, the threat model (owner).
 - `CONTRIBUTING.md`, `.github/pull_request_template.md`: human contribution rules.
 
-Customer-facing (owner of):
-
-- `docs/reference/commands.md`: commands, flags, exit codes, framework resolution.
-- `docs/configuration.md`: every `.sigcomply.yaml` key and env var.
-- `docs/reference/sources.md`: per-source config, credentials and permissions.
-- `docs/reference/frameworks.md`: framework IDs and published counts (test-pinned).
-- `docs/guides/*`: one operator task each. `docs/concepts.md`: the model, for evaluators and
-  auditors. `README.md`, `docs/quickstart.md`, `docs/getting-started.md`: new users.
-  `docs/for-ai-agents.md`, `llms.txt`: AI agents. `CHANGELOG.md`, `examples/`: upgrades, CI.
+Customer-facing: `docs/README.md` lists every page and its contents. Which pages a change touches:
+`docs/claude/development-workflow.md` "Docs routing".
 
 ## Sacred invariants
 
@@ -233,7 +231,7 @@ Full package map: `ARCHITECTURE.md` and `docs/architecture/02-layers.md`.
 - Frameworks (`internal/frameworks/<fw>/`), sources (`internal/sources/<vendor>/`), vault backends
   and manual readers self-register in `init()` and are blank-imported by their `builtin` package.
   No hardcoded switches.
-- `plugin/` is the only non-`internal` package: aliases and `Register*` forwarders for
+- `plugin/` is the only package that customer code may import: aliases and `Register*` forwarders for
   project-local extensions built by `sigcomply build`. Each export is a compatibility promise for
   the major version; add one only for a documented extension point. Guards:
   `plugin/plugin_test.go`, `plugin/external_module_test.go`.
@@ -242,15 +240,15 @@ Full package map: `ARCHITECTURE.md` and `docs/architecture/02-layers.md`.
 
 | This repo | Other side | Guard |
 |---|---|---|
-| `core.SubmissionPayload` (schema `aggregator.SchemaVersion`): run metadata (`run_id`, `framework`, `period_id`, `commit_sha`, `commit_time`, `branch`, `cli_version`, `started_at`, `completed_at`), `repository{provider,name_slug,url}`, `environment{provider,workflow,run_url,worker_image}`, `summary` (`policies_*` per status, `compliance_score`), per-policy `policy_id`, `controls[]`, `status`, `severity`, `category`, `resources_evaluated`, `resources_failed`, `message`, `rule_version`, cadence scalars, `evidence_mode`, `evidence_mode_overridden`, `vacuous` | The dashboard's runs API (`POST /api/v1/runs`), which keeps only fields it allow-lists | `TestCloud_GoldenWireContract`; copy a regenerated golden to the dashboard repo (path in the test's `railsFixtureRelPath`). `TestBinaryE2E_CloudFullPayloadGoldens` pins the payload of a full SOC 2 and ISO 27001 run in `cmd/sigcomply/testdata/cloud-full/`; regenerate with `-update`, then copy each to the dashboard's `spec/fixtures/files/contract/cloud_full_<framework>.json` |
+| `core.SubmissionPayload` (`internal/core/cloud.go`, schema `aggregator.SchemaVersion`; field list in `docs/architecture/06-aggregation.md`) | The dashboard's runs API (`POST /api/v1/runs`), which keeps only fields it allow-lists | `TestCloud_GoldenWireContract` and `TestBinaryE2E_CloudFullPayloadGoldens`; copy a regenerated golden to the dashboard repo (paths: `docs/claude/development-workflow.md` "Test layers") |
 | OIDC: audience `submitter.DefaultAudience`, `X-OIDC-Provider` header; `X-SigComply-Project` header (`submitter.ProjectHeader`, from `cloud.project_id`) | The dashboard's OIDC validator (audience, issuer, claims `repository` / `project_path`, `namespace_path`; with the header, the project with that public ID must match the claims) | `docs/claude/auth.md`; `TestSubmit_SendsProjectHeader`, `TestBinaryE2E_Check_SendsProjectIDHeader` |
 | `sigcomply evidence catalog -o json` (`internal/manualcatalog`) | SPA `src/types/catalog.ts`, `scripts/fetch-catalogs.ts` (runs the released CLI on deploy) | `cmd/sigcomply` export and binary E2E tests; golden `internal/manualcatalog/testdata/<framework>_golden.json`, copied to the SPA's `src/lib/__fixtures__/golden/` |
 | `manual.FolderPrefix`, default prefix `manual/`; manual folder periods (`planner.CadencePeriod`) | SPA `src/lib/storage-path.ts`, `src/lib/period.ts`, `public/config.json` | `internal/sources/manual/paths_test.go`; golden `internal/planner/testdata/spa-golden/periods.json`, copied to the SPA's `src/lib/__fixtures__/golden/periods.json` |
 | Form deep link `/evidence/<framework>/<evidence_id>` under `manualcatalog.DefaultFormBaseURL` (`check` and `evidence due` output); only declaration/checklist entries | SPA route in `src/App.tsx`; the SPA deploy's `scripts/collect-form-links.ts`, which parses the `↳ fill in the form:` line of a failed `check` | `internal/manualcatalog/formlink_test.go`, `internal/orchestrator/render_formlink_test.go` |
 | Envelope and manifest format (`internal/sign`) | SPA `/verify` page (`src/lib/verification/`) | `internal/sign` tests; golden vectors `internal/sign/testdata/spa-golden/`, copied to the SPA's `src/lib/verification/__fixtures__/golden/` |
-| Release asset names, `checksums.txt`, command flags, exit codes, the `check` counts line, `report --view integrity`, the `↳ fill in the form:` line, `evidence due --all -o json` (`missing[].catalog_id`, `period_id`, `folder_uri`), and the shape of the `init-ci` templates | E2E repos `../sigcomply-cli-testing-project-{github,gitlab}`: they generate the customer workflow with the released binary's `init-ci`, check its shape (job and step names, env and variable keys, the AWS step's `with:`, id_tokens names) and run its install and `check --scheduled` steps, with the vault in S3 (GitHub) or GCS (GitLab) and a few read-only sources, then submit to SigComply Cloud and read the run back (the GitHub one runs `release-gate.yml` per release candidate). A renamed or added template step, or a changed key set, fails the release gate until their `scripts/customer_workflow.py` is updated, so change it there first. Real-API correctness of every source is checked here, by the live E2E tier | `cmd/sigcomply/e2e_*_test.go` (including `e2e_ci_test.go`), `cmd/sigcomply/init_ci_contract_test.go`, `internal/orchestrator/render_formlink_test.go`; the release gate |
+| Release asset names, `checksums.txt`, command flags, exit codes, the `check` counts line, `report --view integrity`, the `↳ fill in the form:` line, `evidence due --all -o json` (`missing[].catalog_id`, `period_id`, `folder_uri`), and the shape of the `init-ci` templates | E2E repos `../sigcomply-cli-testing-project-{github,gitlab}`, which run the workflow the released `init-ci` generates and read the run back from SigComply Cloud. A renamed or added template step, or a changed key set, fails the release gate until their `scripts/customer_workflow.py` is updated, so change it there first | `cmd/sigcomply/e2e_*_test.go` (including `e2e_ci_test.go`), `cmd/sigcomply/init_ci_contract_test.go`, `internal/orchestrator/render_formlink_test.go`; the release gate |
 
 Push order: the receiving side first. The dashboard silently drops fields it does not allow-list,
-so it must accept a new field before the CLI sends it. Refresh the SPA copies of all three SPA
-goldens with `npm run check:goldens -- --copy` in the SPA (`npm run check:goldens` alone reports
-drift). `POST /api/v1/runs` is the only Rails endpoint the CLI calls.
+so it must accept a new field before the CLI sends it. How to regenerate and copy each golden:
+`docs/claude/development-workflow.md` "Test layers". `POST /api/v1/runs` is the only Rails endpoint
+the CLI calls.

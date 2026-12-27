@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Checks that the files shared across the five SigComply repos are identical
 # and that no repo has a CLAUDE.md (Claude Code would read it instead of
-# AGENTS.md). Run from any of the repos, with the other four checked out next
-# to it: bash .claude/skills/cross-repo-testing/check-shared-files.sh
+# AGENTS.md). If the folder above the repos has its own .claude/, checks that
+# its settings and pointers match too. Run from any of the repos, with the
+# other four checked out next to it:
+# bash .claude/skills/cross-repo-testing/check-shared-files.sh
 # Prints OK, or every difference, and exits 1.
 set -uo pipefail
 
@@ -33,7 +35,9 @@ for repo in "${repos[@]:1}"; do
   actual="$(shared_files "$parent/$repo")"
   if [ "$actual" != "$expected" ]; then
     echo "file list differs: $repo vs ${repos[0]}"
-    diff <(echo "$expected") <(echo "$actual") | sed 's/^/  /'
+    # No process substitution: /dev/fd is unreadable in Claude Code's sandbox.
+    printf '%s\n' "$expected" | grep -vxF -e "$actual" | sed 's/^/  missing: /'
+    printf '%s\n' "$actual" | grep -vxF -e "$expected" | sed 's/^/  extra: /'
     status=1
   fi
   while IFS= read -r f; do
@@ -47,6 +51,38 @@ done
 if ! cmp -s "$parent/sigcomply/docs/CMUX_BROWSER.md" "$parent/sigcomply-evidence-spa/docs/CMUX_BROWSER.md"; then
   echo "differs: docs/CMUX_BROWSER.md (sigcomply vs sigcomply-evidence-spa)"
   status=1
+fi
+
+# The folder above the repos, when it is set up for sessions started there
+# (.claude/README.md, "Sessions started above the repos").
+frontmatter() {
+  awk '/^---$/ { n++ } { print } n == 2 { exit }' "$1"
+}
+if [ -d "$parent/.claude" ]; then
+  if ! cmp -s "$reference/.claude/settings.json" "$parent/.claude/settings.json"; then
+    echo "missing or differs: $parent/.claude/settings.json (vs ${repos[0]}/.claude/settings.json)"
+    status=1
+  fi
+  # Each skill and subagent there is a pointer: the same frontmatter, and a
+  # body that names the full file in the reference repo.
+  while IFS= read -r f; do
+    if [ ! -f "$parent/$f" ]; then
+      echo "missing pointer: $parent/$f"
+      status=1
+    elif [ "$(frontmatter "$parent/$f")" != "$(frontmatter "$reference/$f")" ]; then
+      echo "frontmatter differs: $parent/$f (vs ${repos[0]}/$f)"
+      status=1
+    elif ! grep -qF "$reference/$f" "$parent/$f"; then
+      echo "pointer doesn't name $reference/$f: $parent/$f"
+      status=1
+    fi
+  done <<<"$(printf '%s\n' "$expected" | grep -E '^\.claude/(agents/[^/]+\.md|skills/[^/]+/SKILL\.md)$')"
+  while IFS= read -r f; do
+    if [ -n "$f" ] && [ ! -f "$reference/$f" ]; then
+      echo "pointer to nothing: $parent/$f"
+      status=1
+    fi
+  done <<<"$(cd "$parent" && find .claude/agents .claude/skills -type f -name '*.md' 2>/dev/null)"
 fi
 
 # A CLAUDE.md in a repo, its .claude/ folder, or any folder above the repos.

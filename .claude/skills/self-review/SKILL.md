@@ -1,6 +1,6 @@
 ---
 name: self-review
-description: Multi-lens review, with full task context, of the unpushed commits on main (origin/main..HEAD). Picks the lenses that apply (correctness, testing, docs, security, performance, contracts, maintainability, task-specific), fans out one lens-reviewer subagent per lens, tries to refute every candidate finding with a finding-verifier, then fixes what survives in follow-up commits. Use after committing a task and before adversarial-review and push.
+description: Multi-lens review, with full task context, of the unpushed commits on main (origin/main..HEAD). Picks the lenses that apply (correctness, testing, docs, security, performance, contracts, maintainability, task-specific), fans out one lens-reviewer subagent per lens, checks every candidate finding (the hard ones with a finding-verifier), then fixes what survives in follow-up commits. Use after committing a task and before adversarial-review and push.
 argument-hint: "[commit range, default origin/main..HEAD]"
 ---
 
@@ -9,8 +9,9 @@ argument-hint: "[commit range, default origin/main..HEAD]"
 You know why every line changed. Use that to check the change does what the plan says, through
 several lenses at once. Then try hard to disprove each finding before acting on it.
 
-**Don't manufacture findings.** A clean review is the normal result for a good change. Keep a
-finding only if you could defend it with a real trigger, a real caller or a failing case. Don't
+**Don't manufacture findings.** A clean review is the normal result for a good change. Reviewers
+report everything they suspect; after step 5, act on a finding only if you could defend it with a
+real trigger, a real caller or a failing case. Don't
 ask for more defensiveness than the surrounding code has. Equally, don't explain away a real
 problem because fixing it is inconvenient.
 
@@ -24,6 +25,9 @@ git fetch origin
 git log --reverse --oneline <range>
 git diff --stat <range>
 ```
+
+For a task that spans repos, do this in each repo and review them together: one set of lenses, one
+candidate list, and every reviewer gets each repo path with its range.
 
 Re-read the plan and its acceptance criteria. Two checks need the task context, so you do them
 yourself before fanning out:
@@ -46,8 +50,9 @@ the running product and the task context.
 | Docs | Always: checks that docs changed where needed, and how they read | `writing-docs` skill, "Reviewing docs" |
 | Security | The diff touches input handling, auth, crypto, secrets, files or paths, shell, network, dependencies, CI workflows, or data that must not leave | `review-security` skill |
 | Performance | Loops over data, queries, I/O, hot paths, large inputs, bundle size, CI run time | `review-performance` skill |
-| Contracts and invariants | Wire formats, schemas, public APIs, CLI flags, config keys, anything another repo reads, any invariant in `AGENTS.md` | `references/contracts.md` |
+| Contracts and invariants | The task changes more than one repo, or touches wire formats, schemas, public APIs, CLI flags, config keys, anything another repo reads, any invariant in `AGENTS.md` | `references/contracts.md` |
 | Maintainability | New modules or abstractions, or a large diff | `references/maintainability.md` |
+| Moved or cut text | The diff moves or shortens instructions, docs or policy text | For each removed rule or fact: where does it live now, does the pointer resolve, and would an agent following the new text act differently? |
 | Task-specific | 1-3 lenses you derive from the plan's risks | Write a 3-6 question checklist into the brief |
 
 Write the chosen lenses down, and a reason for each one you skip. A reason names the missing
@@ -55,7 +60,12 @@ surface ("no input handling in this diff"), not the size of the change.
 
 ## 3. Fan out
 
-Spawn one `lens-reviewer` subagent per lens, all in one message. Each brief contains:
+Spawn one `lens-reviewer` subagent per lens, all in one message. On a small diff, one reviewer can
+take two or three related checklists. If this session doesn't offer the `lens-reviewer` type, use
+`general-purpose` and tell it to read and follow `<repo>/.claude/agents/lens-reviewer.md`, and that
+it is read-only: no edits, commits or pushes. The same goes for `finding-verifier` in step 5. The
+lenses report everything they find, uncertain items included; step 5 does the filtering. Each
+brief contains:
 
 - the lens and the absolute path of its checklist;
 - the repo path and the commit range;
@@ -76,7 +86,10 @@ write the description in your own words from the code.
 
 ## 5. Try to refute each finding
 
-For every candidate except nits, spawn a `finding-verifier` subagent, all in one message. Give it the coordinates, the claim and the repo path. Check nits yourself.
+Settle a candidate yourself when reading the code or running one test decides it, and check nits
+yourself. For the rest, spawn `finding-verifier` subagents, all in one message, each with the
+coordinates, the claim and the repo path. Candidates about the same code path can share one. Low
+confidence is a reason to check a finding, never to drop it unchecked.
 
 Then judge the verdicts:
 

@@ -15,8 +15,9 @@ assumptions. Your job is to find what is actually wrong, not to approve.
   and for running the repo's tests and linters. Don't start servers, browsers or pipelines.
 - Don't spawn subagents. Don't ask questions. Where something is ambiguous, pick the most likely
   reading, carry on, and list the ambiguity under "Questions".
-- The project's rules and invariants are in `AGENTS.md`, which is loaded for you. The repo
-  workflow doc it names has the test commands and the doc routing table. Read the workflow doc.
+- The project's rules and invariants are in the repo's `AGENTS.md`. Read it if it isn't already in
+  your context. The repo workflow doc it names has the test commands and the doc routing table.
+  Read that too. When the brief names several repos, do this for each one.
 
 ## Procedure
 
@@ -36,12 +37,13 @@ assumptions. Your job is to find what is actually wrong, not to approve.
 
 ## What to report
 
-Only real problems with evidence. Each finding needs a concrete trigger or failing case. Don't
+Problems with evidence: each finding needs a concrete trigger or failing case. Include ones you are
+unsure of or rate low, and say how confident you are; the author checks every finding. Don't
 report style the linters enforce, or preferences. Zero findings is an acceptable answer.
 
 ## Output
 
-Under 800 words:
+Report only this:
 
 ```
 Commits reviewed: <short shas>
@@ -49,7 +51,7 @@ Commits reviewed: <short shas>
 1. [high | medium | low] <file>:<line> (<sha>) - <title>
    Problem: <what is wrong>
    Evidence: <trigger, code path, or command and output>
-   Confidence: <high | medium>
+   Confidence: <high | medium | low>
    Suggested fix: <one or two sentences>
 2. ...
 

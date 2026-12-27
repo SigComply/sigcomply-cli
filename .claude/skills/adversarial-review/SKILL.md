@@ -18,13 +18,19 @@ is the argument if one was passed, otherwise `origin/main..<head sha>`.
 ## 2. Spawn the reviewer
 
 Spawn the `adversarial-reviewer` subagent. Don't use a fork; a fork inherits this conversation.
-Send exactly this brief, with the placeholders filled in, and nothing else:
+Send exactly this brief, with the placeholders filled in, and nothing else. For a task that spans
+repos, repeat the first two lines for each repo, so one reviewer sees both sides of a contract:
 
 ```
 Repository: <absolute repo path>
 Commits to review: <range>
 Review these commits for real defects, following your instructions.
 ```
+
+If this session doesn't offer the `adversarial-reviewer` type, use `general-purpose` and add one
+line: "Your instructions are in `<repo>/.claude/agents/adversarial-reviewer.md`; read that file
+first. You are read-only: don't edit, commit or push." Replace a missing `finding-verifier` in step
+3 the same way.
 
 Don't add the plan, hints, or why a choice was made. Any of that is task context and defeats the
 review. The reviewer still loads `AGENTS.md`; that is intended, because it holds the project's

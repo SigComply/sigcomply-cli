@@ -223,8 +223,8 @@ still counts). Never silence real drift by editing the differ.
 
 Each live test skips unless its variables are set. In CI they come from the `live-e2e`
 environment's secrets, mapped in `live-e2e.yml` (GitHub secrets are stored as `GH_TEST_*` because
-secret names cannot start with `GITHUB_`). When the nightly run is on (`LIVE_E2E_NIGHTLY`), a failure turns `live-e2e-nightly.yml` red. The cloud fixture accounts, their
-variables and the live E2E tests: [live-e2e.md](../claude/live-e2e.md). Every CI secret below
+secret names cannot start with `GITHUB_`). The cloud fixture accounts, the variables, the switches
+and the live E2E tests: [live-e2e.md](../claude/live-e2e.md). Every CI secret below
 is a copy synced from the GitHub E2E repo's encrypted store; never set one by hand (live-e2e.md, "Test accounts and credentials"). Each account follows the isolation rules in
 the `cross-repo-testing` skill. The SaaS accounts:
 
@@ -233,7 +233,7 @@ the `cross-repo-testing` skill. The SaaS accounts:
 | GitHub | `GITHUB_TEST_TOKEN`, `GITHUB_TEST_ORG` | `GH_TEST_TOKEN`, `GH_TEST_ORG` | A free org that enforces 2FA (the test asserts `two_factor_required`); classic PAT with `read:org`, `admin:org`, `repo` |
 | GitLab | `GITLAB_TEST_TOKEN`, `GITLAB_TEST_GROUP`, optional `GITLAB_TEST_BASE_URL` | same names | gitlab.com free group; classic `read_api` PAT (fine-grained tokens get 403 on `/user`) |
 | Okta | `OKTA_TEST_TOKEN`, `OKTA_TEST_ORG_URL` | same names | Okta Integrator Free Plan org; SSWS API token whose owner can read policies and roles (the test expects at least one `password_policy`, so zero means missing permission) |
-| Entra | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | same names | Free Azure tenant; app registration with admin-consented application permissions `User.Read.All`, `AuditLog.Read.All`, `Domain.Read.All`, `Policy.Read.All`. Without P1/P2, `TestEntraLive` (users) skips on any error from the registration-report read, so it cannot tell a missing licence from a missing `AuditLog.Read.All` consent; by then the test has proven only that the credential mints a Graph token and reads its own tenant. `TestEntraLiveRoster` has no skip. The password-policy and MFA-policy tests skip on `Authorization_RequestDenied`; the MFA-policy test expects security defaults on, and with them off needs P1/P2 for Conditional Access. The full run in `TestLiveE2E_SaaS` drops `azure.entra` when `LIVE_E2E_ENTRA` is `off` |
+| Entra | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | same names | Free Azure tenant; app registration with admin-consented application permissions `User.Read.All`, `AuditLog.Read.All`, `Domain.Read.All`, `Policy.Read.All`. Without P1/P2, `TestEntraLive` (users) skips on any error from the registration-report read, so it cannot tell a missing licence from a missing `AuditLog.Read.All` consent; by then the test has proven only that the credential mints a Graph token and reads its own tenant. `TestEntraLiveRoster` has no skip. The password-policy and MFA-policy tests skip on `Authorization_RequestDenied`; the MFA-policy test expects security defaults on, and with them off needs P1/P2 for Conditional Access. |
 | Active Directory | `SIGCOMPLY_AD_TEST_URL`, `SIGCOMPLY_AD_TEST_BIND_DN`, `SIGCOMPLY_AD_TEST_PASSWORD`, optional `SIGCOMPLY_AD_TEST_*` | none (not in `live-e2e.yml`) | Local `diegogslomp/samba-ad-dc` container; see the header of `activedirectory_live_test.go` |
 | GCP Cloud Identity | `GCP_TEST_TARGET_SERVICE_ACCOUNT`, `GCP_TEST_IMPERSONATE_SUBJECT` | none (not in `live-e2e.yml`) | None: no test tenant exists. Never use a company Workspace. See `cloudidentity_live_test.go` |
 
@@ -243,20 +243,16 @@ spec-shape changes with no accounts; L4a catches behaviour a spec diff cannot se
 
 ## 8. System tiers
 
-The layers above sit in four tiers across the SigComply repos, plus the manually dispatched
-cassette refresh. Each tier runs at a different moment and costs a different amount. The
-cross-repo view of the tiers is in the `cross-repo-testing` skill.
+The tiers across the SigComply repos (T1 per-push, T2 post-deploy, T3 release gates, T4 scheduled,
+and the cassette refresh), when each runs and what it costs are in the `cross-repo-testing` skill
+(`.claude/skills/cross-repo-testing/SKILL.md`) "Tiers". In this repo:
 
-| Tier | When | What runs | Cost |
-|---|---|---|---|
-| T1 per-push gate | every push, in each repo | unit, integration, cross-repo goldens and the repo's own E2E layer. Here: L0 to L2 and the binary E2E tests in `test.yml`, which a release waits for | $0 |
-| T2 post-deploy smoke | after the dashboard or the Evidence SPA deploys | the deployed site answers. The SPA smoke also opens every form link the latest CLI prints in a failed `check`. A SigComply Cloud production deploy also dispatches the GitHub E2E gate on `latest`. Owned by those repos | $0 |
-| T3 release gates | every CLI release candidate; each gate runs when its repository variable is `on` | `LIVE_E2E`: the live E2E tier (`live-e2e.yml`) runs the prerelease against the AWS, GCP, Azure and SaaS fixture accounts and reads the vault back from real storage. Azure or SaaS can be switched off (`LIVE_E2E_AZURE`, `LIVE_E2E_SAAS` set to `off`), and Entra alone within SaaS (`LIVE_E2E_ENTRA`); promote then warns that the release was not live-tested there. `RELEASE_GATE`: `release-gate.yml` in the GitHub E2E repo runs the prerelease through the workflow `init-ci` generates, with an S3 vault and four AWS sources in the AWS test account the live tier shares, reads a manual PDF from the same bucket, checks the form links `check` prints, verifies the vault with the CLI and the SPA's verifier, submits counts to SigComply Cloud and reads them and the run's provenance back. The release becomes latest only if every gate that is on passes | cents per run, about $1 a month (release candidates only); SaaS accounts are free tiers |
-| T4 scheduled | daily, weekly, nightly by opt-in | the release gate on `latest` daily (skipped when the same release already passed on the same harness commit in the last 24 hours), the GitLab E2E pipeline daily, L3 weekly; the live E2E tier on `latest` nightly only when `LIVE_E2E_NIGHTLY` is `on` (off by default, since each run costs money in the cloud accounts) | well under $1 a month (the daily GitHub gate's AWS calls); the opt-in live nightly adds cents per run |
-| Cassette refresh | by hand with the owner's approval, when a vendor's response shape changes or a mapper reads a field the cassette lacks | `cassette-refresh.yml` creates short-lived tagged resources in the AWS and Azure test accounts (each can be switched off), re-records the L2 cassettes of the expensive services, pushes them to a branch per cloud for review and always tears down; `cassette-sweeper.yml` deletes anything left ([cassette-refresh.md](../claude/cassette-refresh.md)) | about $1 to $2 a run |
-
-The daily release-gate run on `latest` lives in the GitHub E2E repo, which is private. A failure shows
-as a red run in that repo, not as an issue here.
+| Tier | What runs here | Detail |
+|---|---|---|
+| T1 | L0 to L2, the binary E2E tests and the goldens in `test.yml`, which a release waits for | §2 |
+| T3 | the live E2E tier (`LIVE_E2E`) and the dispatch of the GitHub E2E repo's release gate (`RELEASE_GATE`) | [release.md](../claude/release.md) "Release gates", [live-e2e.md](../claude/live-e2e.md) |
+| T4 | the weekly security scan and L3 drift check, the live E2E tier nightly when switched on, and the cassette sweeper | [development-workflow.md](../claude/development-workflow.md) "Operations" |
+| Cassette refresh | `cassette-refresh.yml`, by hand with the owner's approval | [cassette-refresh.md](../claude/cassette-refresh.md) |
 
 No tier T1 to T4 provisions clusters, databases or VMs. Their list APIs are still called live and
 return empty; their non-empty mapping stays covered by L2 cassettes, which the cassette refresh

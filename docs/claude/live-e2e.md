@@ -89,8 +89,8 @@ account, project and subscription IDs, e-mails).
 ## Variables and secrets
 
 All of these live in the `live-e2e` GitHub environment, except the switches (`LIVE_E2E`,
-`LIVE_E2E_NIGHTLY`, `LIVE_E2E_AZURE`, `LIVE_E2E_SAAS`, `LIVE_E2E_ENTRA`, `LIVE_E2E_GCP_SCC`) and
-`LIVE_E2E_AWS_REGION`, which are repository variables. Every account identifier is a secret, not a
+`LIVE_E2E_NIGHTLY`, `LIVE_E2E_AZURE`, `LIVE_E2E_SAAS`, `LIVE_E2E_ENTRA`, `LIVE_E2E_GCP_SCC`,
+`LIVE_E2E_AWS_INSPECTOR`) and `LIVE_E2E_AWS_REGION`, which are repository variables. Every account identifier is a secret, not a
 variable: GitHub prints a step's inputs in the public log and masks only secrets (`TestLiveE2E_IdentifiersAreSecrets` pins this). Optional
 ones add env-gated sources.
 
@@ -108,10 +108,10 @@ are empty strings and the cloud logins fail with missing inputs. Each job that c
 | `LIVE_E2E_SAAS` | repository variable, optional | `off` to skip the `saas` job; unset runs it |
 | `LIVE_E2E_ENTRA` | repository variable, optional | `off` to leave `azure.entra` out of the `saas` job (no Entra ID P1/P2 license); unset includes it |
 | `LIVE_E2E_AWS_ROLE_ARN` | secret | ARN of the read-only role the `aws` job assumes |
-| `LIVE_E2E_AWS_REGION` | variable | Region of the fixture sources and the vault bucket |
+| `LIVE_E2E_AWS_REGION` | repository variable | Region of the fixture sources and the vault bucket |
 | `LIVE_E2E_AWS_VAULT_BUCKET` | secret | S3 bucket for the vault |
 | `LIVE_E2E_AWS_IDENTITY_STORE_ID` | secret, optional | Identity Center identity store ID; adds `aws.identity_center` |
-| `LIVE_E2E_AWS_INSPECTOR` | variable, optional | `on` once Inspector is activated; adds `aws.inspector` |
+| `LIVE_E2E_AWS_INSPECTOR` | repository variable, optional | `on` once Inspector is activated; adds `aws.inspector` |
 | `LIVE_E2E_GCP_WIF_PROVIDER` | secret | Full resource name of the workload identity provider |
 | `LIVE_E2E_GCP_SERVICE_ACCOUNT` | secret | E-mail of the service account the job impersonates |
 | `LIVE_E2E_GCP_PROJECT_ID` | secret | Fixture project ID |
@@ -331,9 +331,10 @@ Create the throwaway home, log in to the fixture account inside it, then run the
 SDKs ignore `CLOUDSDK_CONFIG`, so name the credentials file with `GOOGLE_APPLICATION_CREDENTIALS`:
 
 ```sh
+eval "$(mise env -s bash)"
 S="$(mktemp -d)"
 CLOUDSDK_CONFIG="$S/gcloud" gcloud auth application-default login
-env -i HOME="$S" PATH="$PATH" \
+env -i HOME="$S" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" \
   GOPATH="$(go env GOPATH)" GOCACHE="$(go env GOCACHE)" GOMODCACHE="$(go env GOMODCACHE)" \
   AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null \
   CLOUDSDK_CONFIG="$S/gcloud" AZURE_CONFIG_DIR="$S/azure" \

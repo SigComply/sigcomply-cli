@@ -6,8 +6,8 @@ argument-hint: "[commit range, default origin/main..HEAD]"
 
 # Performance review lens
 
-Find work that grows badly with real input sizes. Report a finding only when you can say what
-input size triggers it and roughly what it costs. Don't ask for optimizations with no
+Find work that grows badly with real input sizes. With each finding, say what input size triggers it
+and roughly what it costs; if you can't, report it as low confidence and say so. Don't ask for optimizations with no
 measurement behind them.
 
 ## Checklist
@@ -52,6 +52,20 @@ measurement behind them.
   plan, a bundle size, before and after.
 - An optimization that makes the code harder to read needs that number to justify it. Without
   one, prefer the simple version.
+
+## Fixing a performance problem
+
+When the task is to make something faster or smaller, not to review a diff, run it through
+`task-workflow` like any other change. These steps are its research and verification:
+
+1. Reproduce it with a number: the command, the input size and the result. "Operations" in the
+   repo workflow doc says how to measure in that repo.
+2. Profile or trace to find where the time or memory goes. Don't fix what you haven't measured.
+3. Change one thing, then run the same measurement on the same input.
+4. Keep the change only if the gain is larger than the variation between runs. Put both numbers in
+   the commit body.
+5. Where a deterministic check would catch a regression (a query count, a bundle size, an
+   allocation count), add it as a test. Don't assert wall-clock time in CI.
 
 ## Stack notes
 

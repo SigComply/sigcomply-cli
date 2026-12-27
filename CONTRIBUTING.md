@@ -1,8 +1,10 @@
 # Contributing to SigComply CLI
 
 This page is for anyone changing the CLI's code or docs. AI agents start at
-[`AGENTS.md`](./AGENTS.md); the gate, release rules and doc routing are in
-[`docs/claude/development-workflow.md`](./docs/claude/development-workflow.md).
+[`AGENTS.md`](./AGENTS.md); the gate, the commit and release
+rules and doc routing are in
+[`docs/claude/development-workflow.md`](./docs/claude/development-workflow.md). The release pipeline
+is described in [`docs/claude/release.md`](./docs/claude/release.md).
 
 ## Set up
 

@@ -6,6 +6,12 @@ CLI repo. Read it with [AGENTS.md](../../AGENTS.md) before step 1 of any task.
 The CLI is a binary, not a service. There is no web UI, no deploy, no database and no error
 tracker. Don't import those assumptions from the Rails dashboard repo.
 
+## Tools
+
+`mise.toml` pins Go, golangci-lint, Vale and gitleaks. If a tool is not on your PATH, load them for
+one command with `mise exec -- <command>`, for example `mise exec -- make test`. Commands in these
+docs leave the prefix out.
+
 ## What a push to main triggers
 
 - `test.yml` on every push: fixture scan, full suite with `-race` and the coverage floor
@@ -16,99 +22,35 @@ tracker. Don't import those assumptions from the Rails dashboard repo.
   docs-only push it still runs, so `TestDocFiguresMatchCode` gates docs pushes.
 - `security.yml` on every push, every pull request and weekly: dependency, code, secret and
   workflow scanners, and fuzzing. It does not gate the release (only `test.yml` does), but a red
-  job is fixed like a red test. Blocking: `go mod verify`, the `go mod tidy` check, govulncheck
-  (a vulnerability the code reaches), gitleaks over the full history, Semgrep, zizmor and the
-  fuzz job. CodeQL, gosec, Trivy, OSV-Scanner, Scorecard and the license check upload SARIF or
-  print and do not fail (`continue-on-error`, `|| true`), so for them a green run does not mean
-  no findings.
-  - Semgrep red: fix the code, or suppress one false positive on its line with
-    `// nosemgrep: <rule-id> -- <reason>`. A file that cannot carry a comment (JSON test data)
-    goes into the `--exclude` list in the Semgrep step by exact path, with the reason in the
-    comment above it. Never exclude a directory.
-  - zizmor red (it audits the workflows and `dependabot.yml`): fix the workflow. A finding
-    accepted on purpose goes in `.github/zizmor.yml` or an inline `# zizmor: ignore[...]` with
-    the reason.
-  - Fuzz red (pushes to main and weekly, not pull requests): each target in the job's matrix
-    runs for two minutes. A target missing from its package fails the job, so a renamed target
-    must be renamed in the matrix too. A crasher is uploaded as the artifact
-    `fuzz-crashers-<target>`; to reproduce, download it with
-    `gh run download <run-id> -n fuzz-crashers-<target> -D <package>/testdata/fuzz/<target>/`,
-    then run `go test -run '<target>/<file>' <package>`. Fix the bug and commit the crasher
-    file: under `testdata/fuzz/` it runs as a regression case in every `go test`.
-  - govulncheck red: upgrade the module (or the Go toolchain in `go.mod` and `mise.toml`, for a
-    standard-library finding). The fix may be under 7 days old: the age rule in the
-    `review-security` skill. Never make the step warn-only again.
-  - gitleaks red: a real secret must be revoked first, then removed. A false positive gets an
-    inline `gitleaks:allow` comment; one already pushed gets its fingerprint (`commit:file:rule:line`,
-    from `gitleaks detect --report-path`) in `.gitleaksignore` with a comment. Never widen the
-    `paths` allowlist in `.gitleaks.toml`.
+  job is fixed like a red test. Several of its scanners never fail, so green does not mean no
+  findings. Which ones block, and what to do for each red job (Semgrep, zizmor, fuzz, govulncheck,
+  gitleaks): [security-maintenance.md](security-maintenance.md).
 - `auto-release.yml`, unless every file changed in the push matches its `paths-ignore`: root
   `*.md`, `docs/**`, `.claude/**`, `.vale/**`, `.vale.ini`, `LICENSE`, `.gitignore`,
-  `.github/workflows/docs-lint.yml`. It calls `test.yml` and waits for it, then, unless the head
-  commit carries the skip marker, runs `auto-release-pipeline.yml`:
-  1. Reads the subjects (not bodies) of every commit since the last final tag (prerelease tags
-     such as `v1.2.3-rc.1` are skipped). `<type>!:`, or the words "breaking change" anywhere in
-     a subject in any case, means major. So `fix: handle breaking changes in Okta API` is a
-     major bump. A `feat` subject means minor, anything else means patch. Commits from earlier
-     doc-only pushes count toward the next release, so a docs subject containing "breaking
-     change" makes the next code release major.
-  2. Builds with GoReleaser (pinned version, no module cache) from a local tag and attests build
-     provenance (`actions/attest-build-provenance`). Only then does it push the tag and publish
-     the GitHub Release, as a prerelease, with notes from `gh release create --generate-notes`
-     (`scripts/publish-release.sh`). The attestation bundle ships as the asset
-     `sigcomply_<version>_provenance.sigstore.json`; `install.sh` and the `init-ci` templates
-     verify against it, and the E2E repos fetch the same attestation online; all pin a
-     certificate identity that names
-     `auto-release-pipeline.yml` and `release.yml`. Renaming either workflow, or moving the build
-     to another workflow, breaks every verifier: change `PROVENANCE_IDENTITY` in
-     `scripts/install.sh`, the templates, `docs/guides/install.md` and the E2E repos together. A failed build leaves
-     no tag. A re-run is safe: when HEAD already carries a final tag it resumes that version
-     instead of bumping again, a tag already on origin is not pushed twice (one at another commit
-     fails the run), and an existing release only gets the assets it lacks.
-  3. Installs the prerelease on Linux and macOS with `install.sh` and
-     `SIGCOMPLY_REQUIRE_PROVENANCE=1` (the `verify` job), so a release whose checksum or build
-     provenance does not verify is never promoted. The `verify-windows` job does the same on
-     Windows in Git Bash. No job needs it: a Windows failure turns the run red but does not stop
-     promotion, so read its result before you call a release done.
-  4. Promotes the prerelease to latest (`release-promote.yml`) after two gates, which run in
-     parallel. Each runs only when its repository variable is `on`; a gate that is off is
-     skipped, and promotion prints a warning that the release was not checked by it. A failed
-     gate turns the release run (Auto Release or Release) red and the release stays a
-     prerelease.
-     - `RELEASE_GATE`: dispatches `release-gate.yml` on the GitHub E2E repo's `main` for that
-       exact tag and waits for it: up to 10 minutes for the gate run to appear, then up to 60 minutes for
-       it to finish. A cancelled gate run is dispatched once more (the job is capped at 150
-       minutes for both attempts). A failed or timed-out run, a second cancel, or a missing or
-       expired `E2E_GATE_TOKEN` secret fails the `E2E Release Gate` job (an expired one with
-       `HTTP 401: Bad credentials`). It is a repository secret of this repo: a fine-grained token
-       with Actions read and write on the GitHub E2E repo only. The dashboard repo has its own
-       under the same name, so replacing one does not replace the other. After the owner replaces
-       it, re-run the failed jobs of the release run. A harness change must be on the E2E
-       repo's `main` before the CLI push that relies on it.
-     - `LIVE_E2E`: runs `live-e2e.yml` for the tag, the released binary against the live fixture
-       accounts in the protected `live-e2e` environment. `LIVE_E2E_AZURE` or `LIVE_E2E_SAAS` set
-       to `off` skips that provider (`LIVE_E2E_ENTRA` only Entra within SaaS), and promote warns
-       about it. Setup, variables and triage:
-       [live-e2e.md](live-e2e.md).
-
-  Releases run one at a time: the release job (not the tests) holds `concurrency: release`,
-  shared with `release.yml`, from version bump to promotion. A red test run or a skip-marker push
-  never enters the group. GitHub keeps one running and one pending run per group and cancels the
-  pending one when a third arrives, whatever `cancel-in-progress` says. A cancelled pending
-  auto-release loses nothing: the newer run releases a later commit of `main`, and its bump reads
-  every commit since the last final tag. A cancelled pending `release.yml` dispatch must be
-  dispatched again. Customers,
-  `install.sh` with `latest`, and the E2E repos' scheduled runs see a release only after it is
-  promoted. `go install ...@latest` sees the tag as soon as it is pushed.
+  `.github/workflows/docs-lint.yml`. It waits for `test.yml`, builds and attests, pushes the tag,
+  publishes a prerelease, installs it, and promotes it to latest after the release gates that are
+  on. [release.md](release.md) has the steps, the gates, manual releases, and what to do when a
+  release is stuck or bad.
 - `docs-lint.yml` runs Vale on the customer-facing Markdown the push changed (`README.md`,
   `SECURITY.md`, `CONTRIBUTING.md` and `docs/**/*.md` except `docs/claude/**` and
   `docs/architecture/**`; every customer doc when `.vale.ini`, `.vale/**` or the workflow itself
   changes) and fails on error-level alerts.
-- `live-e2e-nightly.yml` runs the live E2E tier on `releases/latest` every night only when
-  `LIVE_E2E` and `LIVE_E2E_NIGHTLY` are both `on` (off by default); a failure turns the run red.
-  The GitHub E2E repo's `release-gate.yml` tests each release candidate when its gate is on, runs daily on `releases/latest`, and runs on `latest` after
-  each SigComply Cloud production deploy. The GitLab E2E repo runs daily and resolves the latest
-  release at run time.
+
+Release rules to know before you commit:
+
+- The version bump reads the subjects (not bodies) of every commit since the last final tag.
+  `<type>!:`, or the words "breaking change" anywhere in a subject in any case, means major. So
+  `fix: handle breaking changes in Okta API` is a major bump. A `feat` subject means minor, anything
+  else means patch. Pick `feat` only for a user-visible capability. Commits from earlier doc-only
+  pushes count toward the next release, so a docs subject containing "breaking change" makes the
+  next code release major.
+- To push without releasing, put the skip marker (`[skip release]`, or a `chore(release)` subject)
+  in the head commit's message deliberately, and only then. The job matches it anywhere in the head
+  commit's full message, so never quote it in a body by accident.
+- A change to the E2E harness that a release relies on must be on the GitHub E2E repo's `main`
+  before the CLI push: that push dispatches the gate.
+- Renaming `auto-release-pipeline.yml` or `release.yml`, or moving the build to another workflow,
+  breaks every provenance verifier ([release.md](release.md) "Provenance identity").
 
 Doc paths that are not path-ignored, so a push that changes only them still cuts a (patch)
 release:
@@ -120,49 +62,30 @@ release:
 
 Batch edits to these with a code change, or accept the patch release.
 
-The commit type sets the release. Pick `feat` only for a user-visible capability.
+After pushing, watch the runs to the end:
 
-To push without releasing, put the skip marker (`[skip release]`, or a `chore(release)` subject)
-in the head commit's message deliberately, and only then. The job matches it anywhere in the head
-commit's full message, so never quote it in a body by accident. A release that was skipped or
-path-ignored can be cut by hand with `workflow_dispatch` on `auto-release.yml`. `release.yml` is a
-separate manual release that takes an explicit version. Its `verify` job runs `install.sh` with
-`SIGCOMPLY_REQUIRE_PROVENANCE=1`, and promotion waits for it, so a release whose provenance does
-not verify turns the run red and stays a prerelease. Its `verify-windows` job, as in the
-pipeline, gates nothing. Both release workflows release only from
-`refs/heads/main` or a `refs/tags/v*` ref: a dispatch from any other branch skips every job that
-builds, signs, tags, publishes or promotes. `scripts/release_workflows_test.go` fails when a
-privileged release job loses that guard, a promote job stops needing the verified install, or a
-job starts needing `verify-windows`.
-`release.yml` calls `test.yml` first and builds only
-when the suite passes on the dispatched commit; unlike `auto-release.yml` it holds the `release`
-group for the whole run, tests included. A version with a suffix (`v1.2.3-rc.1`)
-stays a prerelease, any other goes through the same gate and promotion. It also tags only after
-the build, and refuses a tag that already exists at another commit; to re-release an existing tag,
-dispatch it with the tag as the ref.
+```sh
+gh run list --branch main
+gh run watch <id>
+```
 
-A release stuck as a prerelease (a gate red or cancelled):
-
-1. Open the failed gate: the E2E gate run linked in the job's summary, or the failed `Live E2E`
-   job ([live-e2e.md](live-e2e.md) "When a run fails"). Find the cause.
-2. If the cause was outside the release (a flaky vendor, a cancelled or broken E2E run), use
-   "Re-run failed jobs" on the release run. The gate's correlation ID includes the run attempt,
-   so the re-run dispatches a fresh gate run for the same tag.
-3. If the release itself is wrong, fix forward: fix the cause and push. The next release is gated
-   again, and the bad one stays a prerelease.
-4. Promote by hand with `gh release edit <tag> --prerelease=false --latest` only when every gate
-   that is on passed for that exact tag outside the release run (for example, a manual dispatch
-   of `release-gate.yml` with that `cli_version`, or of `live-e2e.yml` with that `tag`). Link
-   those runs where you report the release. Never promote by hand without them.
-
-After pushing, watch the runs: `gh run list --branch main`, then `gh run watch <id>`. A red
-`main` is fixed before anything else.
+A red `main` is fixed before anything else. After a release, read the `verify-windows` job's result
+too: it turns the run red but does not stop promotion.
 
 ## Gate: run before every commit
 
 ```
 make test && make lint
 ```
+
+In an agent sandbox, run `make test` inside the wrapper in "Cloud credentials when running tests",
+and `make lint` outside it.
+
+On macOS, golangci-lint 2.15.0 can panic in `gocritic` with `export data version 5 is greater than
+maximum supported version 4`. The cause isn't known, and CI is not affected. If `make lint` fails
+with exactly that message, run `golangci-lint run --timeout=5m --disable gocritic ./...`, say in your
+report that `gocritic` did not run, and read the Lint job's result after the push. Don't disable it in
+the config.
 
 Add, when the change calls for it:
 
@@ -171,15 +94,17 @@ Add, when the change calls for it:
 | `sigcomply build`, `plugin/`, or anything the heavy tests cover | `make test-full` |
 | Source plugin, cassette, or `contracts/` | `make test-contract` and `make check-fixtures` |
 | Coverage-sensitive change (new package, large deletion of tests) | `make test-coverage` and compare the total with `COVERAGE_THRESHOLD` in `test.yml` (CI enforces it, make does not) |
-| `.github/workflows/*` | `actionlint` (1.7.12, the version the lint job pins; install it yourself, it is not in `mise.toml`) |
+| `.github/workflows/*` | `mise exec actionlint@1.7.12 -- actionlint` (the version the lint job pins; it is not in `mise.toml`). It also runs the shellcheck on your PATH: a version other than the lint job's can report findings CI does not |
 | `*.sh` | `git ls-files -z '*.sh' \| xargs -0 shellcheck -S warning` (shellcheck 0.11.0, the version the lint job pins) |
 | `go.mod` / `go.sum` | `go mod tidy` and commit the result |
 | `mise.toml` | `mise lock --platform linux-x64,macos-arm64` and commit `mise.lock` (versions stay exact) |
-| `.github/workflows/*`, `.github/dependabot.yml` | `zizmor .` (1.31.1, the version `security.yml` runs; `mise exec zizmor@1.31.1 -- zizmor .`): no new findings |
+| `.github/workflows/*`, `.github/dependabot.yml` | `mise exec zizmor@1.31.1 -- zizmor .` (the version `security.yml` runs): no new findings |
 | Customer-facing Markdown | `vale --minAlertLevel=error <files>` (Vale is pinned in `mise.toml`) |
 
-Lefthook (`lefthook.yml`, installed by `make hooks-install`) is a backstop, not the gate. Run the
-gate yourself and read the output before you commit.
+Run the gate yourself and read the output before you commit. The git hooks (lefthook,
+`lefthook.yml`) are a backstop that may not be installed in your checkout: a commit that went
+through proves nothing. If `ls .git/hooks` shows only `.sample` files, the hooks are missing; tell
+the human to run `make hooks-install`.
 
 - pre-commit: gofmt on staged Go files, `go vet ./...`, `make lint` and `make test` (these four
   only when Go files are staged), a `go mod tidy` check (when `go.mod` or `go.sum` is staged), and
@@ -192,8 +117,7 @@ gate yourself and read the output before you commit.
 `make ci` (`deps lint test build`) and `make pre-commit` are local bundles. Neither reproduces CI:
 both use `-short` tests and neither enforces coverage.
 
-While iterating, run a subset inside the wrapper in "Cloud credentials when running tests", then
-the full gate before you commit:
+While iterating, run a subset, then the full gate before you commit:
 
 - The package you changed, for example `go test -short ./internal/evaluator/
   ./internal/frameworks/...` (seconds).
@@ -209,27 +133,30 @@ A developer machine can hold ambient cloud credentials: env vars such as `AWS_PR
 AWS profiles in `~/.aws/`, gcloud config in `~/.config/gcloud/`, and the Azure CLI cache in
 `~/.azure/`. The cloud SDKs pick these up without being asked.
 
-- Unit, contract and binary E2E tests (`make test`, `make test-full`, `make test-contract`) are
-  hermetic: fakes, cassettes and a fake cloud.
-- `make test-live` (`-tags live`), `-tags record` drivers, and a manual `sigcomply check` with a
-  cloud source or a cloud vault call real APIs with whatever credentials they find.
-
-Run the CLI and the tests with an empty environment and a throwaway home, so no ambient
-credential is visible:
+- `make test`, `make test-full` and `make test-contract` are hermetic: fakes, cassettes and a fake
+  cloud. They need no wrapper. The exception is a sandbox that blocks your home folder: a PDF test
+  writes a config file there and panics with `config problem`, so run them inside the wrapper.
+- `make test-live` (`-tags live`), `-tags record` drivers, and `sigcomply check` with a source that
+  needs credentials or a cloud vault call real APIs with whatever credentials they find. Always run
+  these inside the wrapper: an empty environment and a throwaway home, so no ambient credential is
+  visible.
 
 ```sh
+eval "$(mise env -s bash)"
 S="$(mktemp -d)"
-env -i HOME="$S" PATH="$PATH" \
+env -i HOME="$S" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" \
   GOPATH="$(go env GOPATH)" GOCACHE="$(go env GOCACHE)" GOMODCACHE="$(go env GOMODCACHE)" \
   AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null \
   CLOUDSDK_CONFIG="$S/gcloud" AZURE_CONFIG_DIR="$S/azure" \
-  make test
+  make test-live
 ```
 
-Replace `make test` with the command to run (`./bin/sigcomply check`, `make test-live`). For a
-live or record run, add only the test account's variables to the `env -i` line, for example
-`GITHUB_TEST_TOKEN=... GITHUB_TEST_ORG=...`. Run `make lint` outside the wrapper: it calls no
-cloud API, and mise finds the pinned golangci-lint only under your real home.
+Replace `make test-live` with the command to run (`./bin/sigcomply check`, `make test`). For a live
+or record run, add only the test account's variables to the `env -i` line, for example
+`GITHUB_TEST_TOKEN=... GITHUB_TEST_ORG=...`.
+Keep `TMPDIR`: without it Go writes to `/tmp`, which an agent sandbox may refuse. Run `make lint`
+outside the wrapper: it calls no cloud API, and mise finds the pinned golangci-lint only under your
+real home.
 
 ## Test layers
 
@@ -262,7 +189,8 @@ Which tests to add:
   goldens with `-update` (`go test ./internal/sign/ -run TestSPAGoldenEnvelopes -update`,
   `./internal/planner/ -run TestSPAGoldenPeriods`, `./internal/manualcatalog/ -run
   TestCatalogGolden`) and copy them byte for byte to the Evidence SPA in the same task: run
-  `npm run check:goldens -- --copy` in the SPA, which copies all three. Each folder's README
+  `npm run check:goldens -- --copy` in the SPA, which copies all three
+  (without `-- --copy` it only reports drift). Each folder's README
   (`internal/sign/testdata/spa-golden/`, `internal/planner/testdata/spa-golden/`,
   `internal/manualcatalog/testdata/`) names its SPA destination. A golden that changes without a
   matching SPA change is a contract break.
@@ -290,14 +218,21 @@ Which tests to add:
   (run for real against a matching and a tampered archive, templates and `examples/`), and that
   the scaffold is one daily `check --scheduled` run plus `check --pr`.
   `TestBinaryE2E_InitCI_GeneratedCommandsRun` runs every `sigcomply` line the workflows contain.
+  The E2E repos check the templates' shape too: they generate the customer workflow with the
+  released binary's `init-ci`, check job and step names, env and variable keys, the AWS step's
+  `with:` and the `id_tokens` names, and run its install and `check --scheduled` steps, with the
+  vault in S3 (GitHub) or GCS (GitLab) and a few read-only sources. A renamed or added template
+  step, or a changed key set, fails the release gate until their `scripts/customer_workflow.py` is
+  updated, so change it there first.
 - Published counts: `TestDocFiguresMatchCode` (`internal/manualcatalog/doc_figures_test.go`)
   checks exact substrings in the docs it lists. It matches raw bytes, so a line wrap, `**` or a
   changed dash inside a pinned phrase breaks it. When it fails, update the doc it names.
 
 ## Verify in the real product
 
-Verification means building the binary and running the affected command. Run it inside the
-wrapper in "Cloud credentials when running tests":
+Verification means building the binary and running the affected command. Run `check` inside the
+wrapper in "Cloud credentials when running tests" when the project names a source that needs
+credentials or a cloud vault:
 
 ```
 make build
@@ -344,11 +279,13 @@ one on its daily run.
 | Cadence, periods, CI scaffolding | `docs/architecture/10-cadence-model.md`, `docs/architecture/09-ci-execution-model.md` | `docs/guides/ci-github.md`, `docs/guides/ci-gitlab.md`, `examples/` |
 | Identity roster | `docs/architecture/03-policy-spec.md`, [recipes.md](./recipes.md) | `docs/guides/identity-roster.md` |
 | Errors and exit codes | `docs/architecture/09-ci-execution-model.md` §Results and exit codes | `docs/reference/commands.md`, `docs/guides/troubleshooting.md`, `docs/for-ai-agents.md`, `llms.txt` |
-| Install, release, packaging | this doc | `docs/guides/install.md`, `README.md` |
+| Install, release, packaging | [release.md](./release.md), and this doc if a rule under "What a push to main triggers" changes | `docs/guides/install.md`, `README.md` |
 | Architecture or layer change | the owning `docs/architecture/` doc and `ARCHITECTURE.md` | `docs/concepts.md` if the model a user sees changes |
 | Test process | `docs/architecture/11-testing-strategy.md`, this doc; [live-e2e.md](./live-e2e.md) for the live tier | `CONTRIBUTING.md` |
 | Cassette refresh, `scripts/refresh/`, `scripts/cassettescrub` | [cassette-refresh.md](./cassette-refresh.md), `docs/architecture/11-testing-strategy.md` §4 | |
 | A live-tier secret or test account | [live-e2e.md](./live-e2e.md) (variables table, "Test accounts and credentials"), `docs/architecture/11-testing-strategy.md` §7 for a SaaS account; the value itself changes in the GitHub E2E repo's `test-accounts/`, then `accounts.py sync` | |
+| Security scanner, Dependabot config | [security-maintenance.md](./security-maintenance.md) | `SECURITY.md` if the reporting or support policy changes |
+| Scheduled workflow, monitoring | this doc, "Operations" | |
 | Agent workflow or process | AGENTS.md, this doc | `CONTRIBUTING.md` |
 | Any user-visible change | | `CHANGELOG.md` under `[Unreleased]` (hand-written; GitHub Release notes are generated separately) |
 | New or renamed customer doc | | `docs/README.md`, `llms.txt`, `README.md` doc table |
@@ -362,27 +299,105 @@ in `04-source-plugins.md` and `12-multicloud-sources.md` are not test-pinned: up
 
 ## Repo-specific review lenses
 
-The self-review "contracts and invariants" lens checks every Sacred Invariant in AGENTS.md
-against the diff, and also:
+The self-review "contracts and invariants" lens checks the diff against every Sacred Invariant and
+every item under "Code smells to catch in review" in AGENTS.md. Also check:
 
-- Aggregation boundary: nothing new on `SubmissionPayload` can carry an identifier; the
-  reflection test and golden contract still pass; the dashboard's runs API allow-lists every field.
-- Evidence flows: no third flow and no evidence sub-types in the evaluator; `validatePDF` stays
-  stdlib byte checks.
-- Signing: per-file ephemeral keys, signatures over canonical JSON, the run manifest still
-  covers every file the run writes.
-- Evidence-type contracts: no source IDs in policies, no policy IDs in plugins, schemas
-  satisfiable by every plausible source.
-- Cadence: manual folders keyed by the entry's cadence; every run artifact keyed by the run's
-  period.
-- Manual catalog export: shape still matches `sigcomply-evidence-spa/src/types/catalog.ts` and
-  stays config-independent.
 - `init-ci` templates and `examples/`: no untrusted `${{ github.event.* }}` interpolated into
   `run:` steps (GitHub Actions injection), pinned action SHAs, least-privilege `permissions`.
 - Public repo: no secrets, personal emails, SSH host aliases, local paths or private Rails
   details in committed files, cassettes or fixtures.
 - Release impact: the commit type matches the change, and no commit message quotes the skip
   marker by accident.
+
+## Operations
+
+The shared `ops-check` skill looks for problems with this section; `security-maintenance` works
+through scanner alerts, dependency updates and vulnerability reports with
+[security-maintenance.md](security-maintenance.md).
+
+### Scheduled workflows
+
+A red run is the only alert: no workflow opens an issue, and GitHub emails only the account that
+last changed the cron line or re-enabled the workflow. The agent that finds a red run triages it.
+
+| Workflow | Cron (UTC) | A green run proves | When it is red |
+|---|---|---|---|
+| `security.yml` | Monday 00:00 | the blocking scanners and the fuzz targets pass on `main` | [security-maintenance.md](security-maintenance.md) |
+| `contract-drift.yml` | Monday 00:30 | the vendors' published API specs match `contracts/` | [11-testing-strategy.md](../architecture/11-testing-strategy.md) §6 |
+| `live-e2e-nightly.yml` | daily 03:00 | the latest release works against the live fixture accounts | [live-e2e.md](live-e2e.md) "When a run fails" |
+| `cassette-sweeper.yml` | hourly, at :17 | no expired cassette-refresh resource is left (it costs money) | [cassette-refresh.md](cassette-refresh.md) "If it fails or must stop" |
+| `release-gate.yml` in the GitHub E2E repo | see that repo | the customer path works on the latest release, daily and after each SigComply Cloud deploy | that repo's `docs/WORKFLOW.md` "Operations" |
+| The GitLab E2E pipeline | see that repo | the same on GitLab CI, with the latest release | that repo's `docs/WORKFLOW.md` "Operations" |
+
+GitHub starts scheduled runs hours late and drops some: expect the daily and weekly runs 3 to 12
+hours after the cron time, sometimes more, and the hourly sweeper a few times a day. When to call
+one missing: the `ops-check` skill, step 1. `live-e2e-nightly.yml` concludes `skipped` when
+`LIVE_E2E` or `LIVE_E2E_NIGHTLY` is not `on`; a skipped run proves nothing.
+
+The hourly sweeper crowds out the weekly runs in a plain list, so group the runs by workflow: newest
+scheduled run of each, and how many have run since the last success.
+
+```sh
+gh run list --event schedule --limit 300 --json workflowName,conclusion,createdAt,url --jq 'group_by(.workflowName)|map(sort_by(.createdAt)|reverse)|.[]|[.[0].workflowName,.[0].conclusion,.[0].createdAt,((map(.conclusion)|index("success"))//length),.[0].url]|@tsv'
+gh run view <id> --log-failed
+gh workflow list --all
+gh variable list
+```
+
+`gh workflow list --all` shows a schedule that GitHub paused after 60 days without repository
+activity. Re-enabling it moves its alert emails to the account that does it.
+
+### Releases
+
+```sh
+gh release list --limit 5
+gh run list --workflow auto-release.yml --limit 5
+```
+
+Healthy: the release marked Latest is the one the last releasing push cut, and no newer one is a
+prerelease. A successful Auto Release run with no new release was a push with the skip marker. A
+newer prerelease is waiting for a gate or failed one: [release.md](release.md) "A release is stuck
+as a prerelease". A prerelease older than Latest was superseded; leave it.
+
+### Alerts, dependencies and the gate token
+
+The commands that list alerts and Dependabot pull requests are in the `security-maintenance` skill,
+"Find".
+
+- CodeQL, gosec, Trivy, OSV-Scanner and Scorecard findings appear only as code scanning alerts, the
+  license check's only in its job log. None of them fails CI.
+- Dependabot pull requests are not merged. Their bumps are committed to `main`, then the pull
+  request is closed. Never run `make deps-update`: it ignores the age rule and the held Azure SDKs.
+  Steps: [security-maintenance.md](security-maintenance.md) "Dependabot pull requests".
+- `E2E_GATE_TOKEN` expires. The symptom is a red `E2E Release Gate` job with
+  `HTTP 401: Bad credentials`, and a release that stays a prerelease. No command shows the expiry
+  date. Ask the owner to replace it, then re-run the failed jobs ([release.md](release.md)
+  "Release gates").
+
+### Performance
+
+The repo has no benchmarks and no performance targets. Measure before and after the change, on the
+same machine, and report both numbers.
+
+- Wall time of a run: in a scratch folder, `sigcomply init`, remove the `aws.*` sources so only
+  `manual.pdf` is left, then run this with the path of the built binary. It exits 1, because no
+  manual evidence is on file. It times planning, evaluation, signing and vault writes; collection
+  time is mostly the vendor's API and shows only in a live run.
+
+  ```sh
+  time <repo>/bin/sigcomply check --no-cloud
+  ```
+
+- CPU and memory profile of a package, here every policy through the real planner and evaluator:
+
+  ```sh
+  go test -run TestPolicyOutcomesGolden -count=20 -cpuprofile "$TMPDIR/cpu.out" -memprofile "$TMPDIR/mem.out" -o "$TMPDIR/frameworks.test" ./internal/frameworks/
+  go tool pprof -top "$TMPDIR/cpu.out"
+  go tool pprof -top -sample_index=alloc_space "$TMPDIR/mem.out"
+  ```
+
+- For a hot function, write a `Benchmark*` next to its tests and run it with
+  `go test -run '^$' -bench . -benchmem <package>`.
 
 ## Pre-launch rules
 

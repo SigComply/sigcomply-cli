@@ -93,7 +93,7 @@ packages outside the stack (`sign`, `log`, `evidence_types`, `frameworks`, `sour
 |---|---|
 | `main.go`, `cmd/sigcomply/` | Cobra commands; `cmd/sigcomply/templates/` holds the `init-ci` workflow templates |
 | `internal/` | Every package above; frameworks under `internal/frameworks/<fw>/`, sources under `internal/sources/<vendor>/` |
-| `plugin/` | The only non-`internal` package: the API project-local extensions compile against |
+| `plugin/` | The only package customer code may import: the API project-local extensions compile against |
 | `contracts/` | Vendor API spec snapshots for drift detection ([`contracts/README.md`](contracts/README.md)) |
 | `scripts/` | Fixture scan, contract fetch and diff, install script |
 | `examples/` | Copyable CI configs |

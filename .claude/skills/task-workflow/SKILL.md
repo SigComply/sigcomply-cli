@@ -27,9 +27,30 @@ you read both before step 1:
 
 If a "trivial" task turns out to change behaviour, it is standard. Restart at step 1.
 
-## 1. Research (fan out)
+### A task that spans repos
 
-Spawn read-only subagents in parallel, all in one message. Pick the streams that apply:
+Many tasks start in the folder that holds all five repos and touch more than one. Run one
+lifecycle for the task, with these differences:
+
+- Read `AGENTS.md` and the workflow doc of every repo you will change. A repo's `AGENTS.md` may
+  not load by itself when the session started outside that repo.
+- One plan covers every repo. It names the contract that ties the changes together and the push
+  order (`cross-repo-testing` skill), and has a gate, a docs list and a commit split per repo.
+- The gate, the commits and the push are per repo. Change into the repo first, as its own command,
+  and check `git remote -v` and `git status` before you commit or push.
+- Reviews cover the task, not one repo. Give each reviewer every repo path with its own
+  `origin/main..HEAD` range, and always run the contracts lens. The built-in `code-review`,
+  `security-review` and `simplify` skills see one git repo at a time, so run them inside each one
+  that needs it.
+- If a sibling repo isn't checked out here, don't guess its side. Make your side safe on its own if
+  you can, and report the sibling change as not done.
+- After the first push, wait until what it triggers is green before you push the repo that depends
+  on it. If it goes red, the rest stays unpushed until it is fixed.
+- The report lists every repo you pushed, and any you left unpushed.
+
+## 1. Research
+
+Find out what the change rests on before you plan it. Pick the streams that apply:
 
 - **Code map**: the files, callers and tests in the area you will change.
 - **Precedent**: how the codebase already does the same kind of thing. Use at least two search
@@ -39,17 +60,19 @@ Spawn read-only subagents in parallel, all in one message. Pick the streams that
 - **External**: library, API and tool docs, changelogs, known issues. Prefer primary sources.
 - **Cross-repo**: contracts with sibling SigComply repos (see `AGENTS.md`).
 
-Use `Explore` for wide sweeps and `general-purpose` for deep reads. Every brief follows
-"Subagent briefs" below. Treat each report as a lead: re-check any claim the plan will rest on
-before you rely on it. Two agents agreeing is not verification.
+Do a stream yourself when it takes a handful of searches or reads. Hand it to a read-only
+subagent when it means reading widely across files you won't need again, or when several large
+streams are independent; then start them together in one message. Use `Explore` for wide sweeps
+and `general-purpose` for deep reads. Every brief follows "Subagent briefs" below. Don't redo a
+subagent's work, but check at the source any claim the plan will rest on.
 
-## 2. Plan (plan mode, think hard)
+## 2. Plan (plan mode)
 
 Enter plan mode with the `EnterPlanMode` tool. If your harness has no plan mode, write the plan
 into the conversation, review it (step 3), and wait for the human's approval. Only in a headless
 or scheduled run, with no human to answer, continue without approval unless a "When to ask the
-human" trigger applies. Use ultrathink for
-this step. The plan contains:
+human" trigger applies. If the human's request already says to plan the task and carry it through
+to pushed, post the plan and go on. The plan contains:
 
 1. The problem in one sentence, without naming the solution, and the acceptance criteria.
 2. The approach, and at least one alternative you rejected (always consider "smaller") with why.
@@ -105,9 +128,9 @@ error. For each test, you should be able to name the production change it would 
 ## 6. Implement
 
 Write the least code that makes the tests pass, in the style of the surrounding code. Hand
-independent parts to parallel `general-purpose` subagents when that is faster. Give each one its
-own files, or use worktree isolation if they would touch the same files. You integrate their
-work and you own the result. Delegate wide reads so the main context stays focused.
+independent parts to parallel `general-purpose` subagents when each part is large enough to repay
+the briefing (one repo each, for example). Give each one its own files, or use worktree isolation
+if they would touch the same files. You integrate their work and you own the result.
 
 ## 7. Refactor
 
@@ -176,7 +199,11 @@ Push once per task or work unit: `git push origin main`. The workflow doc says w
 triggers (CI, deploy, release, pipeline runs). Watch it to the end. If it goes red because of
 your commits, fixing it comes before anything else; the fix runs through this same workflow,
 scaled to its size. If the failure predates your commits or comes from outside the repo (a flaky
-job, an outage, a missing secret), re-run it once, then report it and ask.
+job, an outage, a missing secret), re-run it once, then report it and ask. Ask before re-running
+anything the repo docs reserve for the human, such as an E2E gate.
+
+When the push deployed or released something, finish with the quick pass of the `ops-check` skill
+on the repos you pushed. A green deploy job shows that it started, not that it stays healthy.
 
 Then run any real-product check that step 9 deferred to after the push, or ask the human for its
 approval or result, as the workflow doc says. Report the result, or say it is still pending.
@@ -202,6 +229,10 @@ Use the same lifecycle with a different front end:
 3. Plan the fix (steps 2-3; a trivial fix skips them per step 0).
 4. Continue from step 5, with the reproduction as the first failing test.
 
+Work also arrives without a request. `ops-check` finds red scheduled runs, production errors and
+slow pages; `security-maintenance` handles vulnerable dependencies and scanner alerts. Each
+confirmed finding enters this lifecycle here.
+
 ## When to ask the human
 
 Ask when:
@@ -218,15 +249,16 @@ for steps this workflow already prescribes.
 
 ## Subagent briefs
 
-Subagents don't see this conversation, and `Explore` and `Plan` don't load `AGENTS.md`. Every
-brief states:
+Subagents don't see this conversation. `Explore` and `Plan` don't load `AGENTS.md`, and no subagent
+is sure to load it when the session started outside the repo, so name that file in the brief.
+Every brief states:
 
 - the role ("research", "lens review", "verifier") and the one-line goal;
 - read-only, or exactly which files it may edit; never commit, push or reset;
 - the absolute repo path and the files to read first;
 - the questions to answer;
 - the report format: `file:line` coordinates and commands with output, each claim marked
-  `verified:` or `inferred:`, and a word limit.
+  `verified:` or `inferred:`, conclusions first, no file dumps.
 
 Take coordinates from a report, then check and write the conclusions yourself.
 
@@ -239,4 +271,5 @@ Copy this into every plan:
       with the reason.
 - [ ] Agent-internal and customer-facing docs updated, or "none needed" stated with the reason.
 - [ ] `self-review` and `adversarial-review` done; valid findings fixed in follow-up commits.
-- [ ] Pushed to `main`; CI, and any deploy or release it triggers, observed green.
+- [ ] Pushed to `main` in every repo the task changed; CI, and any deploy or release it triggers,
+      observed green.

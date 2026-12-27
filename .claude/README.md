@@ -13,8 +13,10 @@ entry point and says when each one is used.
 | `skills/review-performance/` | Performance lens |
 | `skills/writing-docs/` | Plain-language rules for customer-facing and internal docs; docs lens |
 | `skills/cross-repo-testing/` | How the five repos test the product together: test layers per repo, tiers, contracts, test-account credentials and isolation, the checklist for adding a service integration; `check-shared-files.sh` checks that this shared set is identical in all five repos |
+| `skills/ops-check/` | Read-only health check of every repo's scheduled and `main` runs, production and the live site; triage, and which repo owns the fix |
+| `skills/security-maintenance/` | Scanner alerts, dependency updates, leaked secrets and private vulnerability reports |
 | `agents/lens-reviewer.md` | Read-only subagent that reviews through one lens |
-| `agents/finding-verifier.md` | Read-only subagent that tries to refute one finding |
+| `agents/finding-verifier.md` | Read-only subagent that tries to refute a finding |
 | `agents/adversarial-reviewer.md` | Read-only subagent that reviews commits with no task context |
 | `settings.json` | Deny rules for force pushes and hook bypasses (`--no-verify`, `-n`), with the flag anywhere in the command, and for commands that would print a test-account secret (`sops decrypt`, `sops -d`, `sops edit`, `sops exec-env`, `sops exec-file`, `security find-generic-password`, `pbpaste`). Best effort: other spellings (`git -c`, env vars, a script) get past them; the rules in `AGENTS.md`, `test-accounts/README.md` and the git hooks are the real controls. |
 
@@ -36,6 +38,31 @@ never reads that file on its own.
   built-in AGENTS.md plugin is disabled. It can also fail to load in the first session right after
   upgrading from v2.1.276 or earlier.
 - To check, run `/memory` and look for this repo's `AGENTS.md` in the list.
+
+## Sessions started above the repos
+
+A session started in the folder that holds all five repos loads that folder's settings, not a
+repo's. Claude Code loads no skills, subagents or deny rules from a subfolder at launch, and with
+its sandbox on it doesn't load nested skills later either. So that folder needs its own `.claude/`:
+
+- `settings.json`: a copy of this repo's `settings.json`, so the deny rules apply there too.
+- `skills/<name>/SKILL.md` and `agents/<name>.md`, one per shared skill and subagent. Each is a
+  pointer: the same frontmatter as the file here, and a body that tells Claude to read that file in
+  one of the repos by its absolute path. The text lives in one place, so only a changed name,
+  description or other frontmatter has to be copied.
+
+`check-shared-files.sh` compares the settings and the pointers when that folder has a `.claude/`.
+Don't rely on `permissions.additionalDirectories` for this: it doesn't load skills from a folder
+inside the one you started in. After a change, run `/skills` and look for `task-workflow`, and
+`/agents` for `lens-reviewer`.
+
+## Keeping these files healthy
+
+- After a new Claude model or a large change here, run `/doctor prompt-audit`. It looks for
+  instructions written for older models, dead references and rules that contradict each other.
+  Plain `/doctor` checks the installation and the settings. Test a proposed cut before you keep it.
+- Facts about a repo go in that repo's `AGENTS.md`, or in a doc it points to when only some tasks
+  need them.
 
 ## Shared across repos
 

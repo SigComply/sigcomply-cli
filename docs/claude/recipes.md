@@ -249,19 +249,15 @@ reach for the `rule:` escape hatch only for logic the DSL can't express.
    `internal/frameworks/`; a field only one version declares must be read
    behind `is_set`). Run `make test`.
 
-6. **Pin its outcome.** `TestPolicyOutcomesGolden`
-   (`internal/frameworks/policy_outcomes_test.go`) fails for a policy with
+6. **Pin its outcome.** `TestPolicyOutcomesGolden` fails for a policy with
    no golden entry. Add records to
    `internal/frameworks/testdata/policy-outcomes/records.json` so the new
    policy passes in the `compliant` scenario and fails in `noncompliant`
-   (values on and one past any threshold; the test enforces both, and
-   each record must name a source that emits its type), then run
-   `go test ./internal/frameworks/ -run TestPolicyOutcomesGolden -update`
-   and check the new entries say what the control means. A SOC 2 or ISO
-   27001 policy also changes the full-run payload goldens: run
-   `go test ./cmd/sigcomply/ -run TestBinaryE2E_CloudFullPayloadGoldens -update`
-   and copy both files to the dashboard repo
-   (`spec/fixtures/files/contract/cloud_full_<framework>.json`).
+   (values on and one past any threshold), regenerate, and check the new
+   entries say what the control means. A SOC 2 or ISO 27001 policy also
+   changes the full-run payload goldens, which the dashboard repo copies.
+   Commands and destinations:
+   [development-workflow.md](./development-workflow.md) "Test layers".
 
 ### Two-slot roster policy (identities checked against the roster)
 
@@ -350,11 +346,11 @@ see step 4 below.
    `manualSpecs()`. Adding the spec is enough — the framework test asserts
    every manual policy's `CatalogEntry` resolves, and the command test
    asserts the export satisfies the SPA contract. If you change the export
-   shape, update `sigcomply-evidence-spa/src/types/catalog.ts` too. The
-   policy-outcome golden needs an entry for the new policy: run
-   `go test ./internal/frameworks/ -run TestPolicyOutcomesGolden -update`,
-   then regenerate and copy the full-run payload goldens (step 6 of
-   "Adding a New Automated Policy").
+   shape, update `sigcomply-evidence-spa/src/types/catalog.ts` too. Then
+   regenerate the policy-outcome golden and the full-run payload goldens
+   (step 6 of "Adding a New Automated Policy"), and the catalog golden for
+   the SPA ([development-workflow.md](./development-workflow.md) "Test
+   layers").
 
 4. **Fan-out entries (one entry, N folders) — optional.** Set `fanOut` on
    the spec to make the entry collect one folder per member of a set the
