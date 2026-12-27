@@ -8,8 +8,10 @@ name: Contract Drift
 
 on:
   schedule:
-    # Weekly on Monday at 00:00 UTC (mirrors security.yml).
-    - cron: '0 0 * * 1'
+    # Weekly on Monday at 00:30 UTC. GitHub emails a failed scheduled run
+    # only to the account that last changed this cron line, so whoever edits
+    # it becomes the one who gets the alert.
+    - cron: '30 0 * * 1'
   workflow_dispatch: {}
 
 permissions:
