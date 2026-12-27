@@ -79,7 +79,7 @@ source or vendor, a test account, a CI secret or a test tier: `cross-repo-testin
 ## Next up
 
 `docs/claude/next-gcp-scc.md`: make `gcp.scc` read Google's newer Security Command Center scanners.
-It is the only open work item. Start there when asked what is next.
+It is the only open work item in this repo. Start there when asked what is next.
 
 ## Commands
 

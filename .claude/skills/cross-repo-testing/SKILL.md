@@ -17,7 +17,7 @@ repos. It is identical in all five repos.
 | `sigcomply` (SigComply Cloud) | private | Rails dashboard: receives counts, reports, auditor portal, billing | counts-only ingest, OIDC token checks, pages and reports, against the CLI's golden payloads; post-deploy smoke | `docs/TESTING.md`, `docs/WORKFLOW.md` |
 | `sigcomply-evidence-spa` | public | React SPA: form-to-PDF helper and `/verify`, no backend | the forms and `/verify` against the CLI's catalog, period and envelope goldens; post-deploy smoke of the live site | `docs/TESTING.md`, `docs/WORKFLOW.md` |
 | `sigcomply-cli-testing-project-github` | private | CLI release gate on GitHub Actions; holds the encrypted test-account store | the released binary run the way a customer runs it: generated workflow, S3 vault, keyless AWS, submission to SigComply Cloud, read-back | `AGENTS.md`, `docs/DEVELOPMENT.md`, `test-accounts/README.md` |
-| `sigcomply-cli-testing-project-gitlab` | private, job logs public | the same customer path on GitLab CI | GCS vault, keyless GCP, submission and read-back | `AGENTS.md`, `docs/DEVELOPMENT.md` |
+| `sigcomply-cli-testing-project-gitlab` | private; treat its job logs as public | the same customer path on GitLab CI | GCS vault, keyless GCP, submission and read-back | `AGENTS.md`, `docs/DEVELOPMENT.md` |
 
 A repo is checked out next to the others as `../<repo>` on a maintainer's machine. CI has only its
 own repo.
