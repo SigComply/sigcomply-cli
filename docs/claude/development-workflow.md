@@ -107,7 +107,9 @@ installs them.
 - pre-commit: gofmt on staged Go files, `go vet ./...`, `make lint` and `make test` (these four
   only when Go files are staged), a `go mod tidy` check (when `go.mod` or `go.sum` is staged), and
   `gitleaks protect --staged`.
-- pre-push: `make lint`, `go test -short -race ./...`, `gitleaks detect`.
+- pre-push: `make lint`, `go test -short -race ./...`, `gitleaks detect`. lefthook skips all three when a
+  push to an existing branch leaves no added or edited file: an empty commit, only deletions, or
+  commits that cancel out. "No matching push files" means nothing was checked, secrets included.
 - Only CI runs: the full suite without `-short`, the coverage floor, the cross-platform build
   matrix, the `security.yml` scanners, weekly `contract-drift.yml` and the live E2E tier
   (`live-e2e.yml`, per release candidate, and nightly when `LIVE_E2E_NIGHTLY` is `on`).
