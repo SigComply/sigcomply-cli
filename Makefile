@@ -25,11 +25,12 @@ GOFMT := gofmt
 # mise.toml; fall back to $(PATH), and override with
 # `make lint GOLINT=/path/to/golangci-lint`.
 GOLINT ?= $(shell mise which golangci-lint 2>/dev/null || command -v golangci-lint)
-# lefthook is pinned in mise.toml too.
-LEFTHOOK ?= $(shell mise which lefthook 2>/dev/null || command -v lefthook)
-# The golangci-lint version pinned in mise.toml, so `make tools` installs
-# the same build the hooks and CI use.
+# Not named LEFTHOOK: lefthook reads that variable as its on/off switch.
+LEFTHOOK_BIN ?= $(shell mise which lefthook 2>/dev/null || command -v lefthook)
+# The versions pinned in mise.toml, so `make tools` installs the same
+# builds the hooks and CI use.
 GOLANGCI_LINT_VERSION := $(shell sed -n 's/^golangci-lint = "\(.*\)"/\1/p' mise.toml)
+LEFTHOOK_VERSION := $(shell sed -n 's/^lefthook = "\(.*\)"/\1/p' mise.toml)
 
 # Default target
 .DEFAULT_GOAL := help
@@ -56,7 +57,8 @@ install: build ## Install binary to GOPATH/bin
 
 .PHONY: hooks-install
 hooks-install: ## Install git hooks via lefthook
-	$(LEFTHOOK) install
+	@test -n "$(LEFTHOOK_BIN)" || { echo "lefthook not found; run 'mise install' first" >&2; exit 1; }
+	$(LEFTHOOK_BIN) install
 
 .PHONY: clean
 clean: ## Clean build artifacts
@@ -171,7 +173,7 @@ deps-update: ## Update dependencies
 
 .PHONY: tools
 # Exact versions, never @latest: a fresh release is unvetted and may be
-# compromised. golangci-lint follows mise.toml (see GOLINT above);
+# compromised. golangci-lint and lefthook follow mise.toml;
 # govulncheck, gosec and syft match security.yml. Bump them together.
 tools: ## Install development tools
 	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v$(GOLANGCI_LINT_VERSION)
@@ -179,7 +181,7 @@ tools: ## Install development tools
 	go install github.com/sonatype-nexus-community/nancy/v2@v2.1.1
 	go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
 	go install github.com/anchore/syft/cmd/syft@v1.55.0
-	go install github.com/evilmartians/lefthook/v2@v2.2.2
+	go install github.com/evilmartians/lefthook/v2@v$(LEFTHOOK_VERSION)
 
 ##@ CI/CD
 

@@ -100,7 +100,9 @@ Run the gate yourself and read the output before you commit. The git hooks (left
 through proves nothing. If `ls .git/hooks` shows only `.sample` files, the hooks are missing; tell
 the human to run `make hooks-install`. Hooks started outside a shell that loads mise (an agent, an
 editor) need the pinned tools on PATH: set `rc:` in the gitignored `lefthook-local.yml` to a script
-that runs `eval "$(mise env -s bash)"`.
+that runs `eval "$(mise env -s bash)"` (with mise's absolute path if mise isn't on that PATH), then
+have the human run `make hooks-install` again: lefthook copies the `rc:` path into the hooks when it
+installs them.
 
 - pre-commit: gofmt on staged Go files, `go vet ./...`, `make lint` and `make test` (these four
   only when Go files are staged), a `go mod tidy` check (when `go.mod` or `go.sum` is staged), and

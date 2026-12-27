@@ -27,7 +27,8 @@ list a Semgrep finding that is suppressed in the code; check the line before you
   `// nosemgrep: <rule-id> -- <reason>`. A file that cannot carry a comment (JSON test data)
   goes into the `--exclude` list in the Semgrep step by exact path, with the reason in the
   comment above it. Never exclude a directory.
-- zizmor (it audits the workflows and `dependabot.yml`): fix the workflow. A finding accepted on
+- zizmor (it audits the workflows and `dependabot.yml`): reproduce it with the zizmor command in
+  [development-workflow.md](development-workflow.md), then fix the workflow. A finding accepted on
   purpose goes in `.github/zizmor.yml` or an inline `# zizmor: ignore[...]` with the reason.
 - Fuzz: each target in the job's matrix runs for two minutes. A target missing from its package
   fails the job, so a renamed target must be renamed in the matrix too. A crasher is uploaded as
