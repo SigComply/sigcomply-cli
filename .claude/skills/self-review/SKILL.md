@@ -111,7 +111,7 @@ Then judge the verdicts:
 
 ## 7. Record
 
-Keep a short record in the conversation for the final report:
+Keep a short working record. It goes in the final report only if the human asks for it:
 
 - lenses run, and lenses skipped with reasons;
 - what you drove in the real product and what you saw, before and after the fixes;

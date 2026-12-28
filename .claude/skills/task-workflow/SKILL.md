@@ -211,14 +211,13 @@ approval or result, as the workflow doc says. Report the result, or say it is st
 
 ## 14. Report
 
-Tell the human:
+Follow "Replies to the human" in `AGENTS.md`. In a few sentences, tell the human:
 
-- the commits, with one line each;
-- the verification evidence (commands and results, what you drove in the product, and what you
-  drove again after review fixes);
-- the review tally (lenses run, findings confirmed, refuted and fixed, adversarial triage);
-- the docs you updated;
-- anything skipped and why, and any follow-ups you did not do.
+- what changed, and which repos you pushed;
+- anything that failed, was skipped or is still unverified, and why;
+- any decision you need, and any follow-up that would otherwise be missed for good.
+
+Give the commit list, verification evidence and review tally only when the human asks.
 
 ## Debugging
 

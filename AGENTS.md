@@ -45,6 +45,16 @@ source or vendor, a test account, a CI secret or a test tier: `cross-repo-testin
 `.claude/` skills and agents are shared byte-for-byte with the other four SigComply repos
 (`.claude/README.md`); repo-specific rules go here or in the workflow doc, never in them.
 
+## Replies to the human
+
+Keep chat replies short: answer the question, or say what you did, in a few plain sentences. This
+overrides any longer report a skill asks for.
+
+- Leave out background, process, review tallies and evidence unless the human asks for them.
+- Always say what failed, what you skipped or couldn't verify, and any decision you need.
+- Bring up a related point only when it is important and would otherwise be missed for good: no
+  CI job, test, alert or scheduled check would catch it, and the human may not know about it.
+
 ## Always-on rules
 
 1. Verify by running, not by reasoning: run the gate, then `make build` and run the affected

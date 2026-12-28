@@ -67,5 +67,5 @@ Don't drop a finding because it is inconvenient, and don't accept one because it
 
 ## 5. Record
 
-For the final report, keep a table: finding (one line), verdict, evidence, and the fix commit or
-the reason for no fix.
+Keep a working table: finding (one line), verdict, evidence, and the fix commit or the reason for
+no fix. It goes in the final report only if the human asks for it.
