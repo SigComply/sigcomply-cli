@@ -51,7 +51,8 @@ Keep chat replies short: answer the question, or say what you did, in a few plai
 overrides any longer report a skill asks for.
 
 - Leave out background, process, review tallies and evidence unless the human asks for them.
-- Always say what failed, what you skipped or couldn't verify, and any decision you need.
+- Always say what failed, what you skipped or couldn't verify, real defects you found and didn't
+  fix, and any decision you need. A plan posted for approval stays complete.
 - Bring up a related point only when it is important and would otherwise be missed for good: no
   CI job, test, alert or scheduled check would catch it, and the human may not know about it.
 

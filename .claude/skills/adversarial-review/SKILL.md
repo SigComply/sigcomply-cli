@@ -68,4 +68,5 @@ Don't drop a finding because it is inconvenient, and don't accept one because it
 ## 5. Record
 
 Keep a working table: finding (one line), verdict, evidence, and the fix commit or the reason for
-no fix. It goes in the final report only if the human asks for it.
+no fix. The final report always names, in one line each, real findings you did not fix; share the
+rest only if the human asks.

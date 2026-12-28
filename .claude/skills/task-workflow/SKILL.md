@@ -215,6 +215,7 @@ Follow "Replies to the human" in `AGENTS.md`. In a few sentences, tell the human
 
 - what changed, and which repos you pushed;
 - anything that failed, was skipped or is still unverified, and why;
+- real defects you found and did not fix, one line each;
 - any decision you need, and any follow-up that would otherwise be missed for good.
 
 Give the commit list, verification evidence and review tally only when the human asks.

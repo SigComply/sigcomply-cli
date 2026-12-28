@@ -111,7 +111,8 @@ Then judge the verdicts:
 
 ## 7. Record
 
-Keep a short working record. It goes in the final report only if the human asks for it:
+The final report always names, in one line each, real findings you did not fix and open questions.
+Keep the rest as a short working record, and share it only if the human asks:
 
 - lenses run, and lenses skipped with reasons;
 - what you drove in the real product and what you saw, before and after the fixes;
